@@ -1,22 +1,28 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Alert, Badge, ButtonLink, Card, CardHeader, Field, StaticValue } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
+import { formatDateLabel } from "@/lib/holiday-dates";
 import { getTraining } from "@/features/program-pelatihan/api/pelatihan";
+import { PESERTA_BELUM_TERDAFTAR_HREF } from "@/features/peserta-belum-terdaftar/model/peserta";
 import { PesertaBiayaTable } from "./PesertaBiayaTable";
 import { getTrainingRealizationDetail } from "../api/laporan";
 import {
   countDays,
+  countEffectiveDays,
+  JENIS_BIAYA_PELATIHAN_LABEL,
   methodLabel,
   needsLocation,
   PESAN_PELATIHAN_NONAKTIF,
   toNumber,
 } from "../model/laporan";
+import { sectionBreadcrumb, type LaporanSection } from "../model/section";
 
 /** Satu isian hanya-baca: label di atas, nilai di bawah. */
 function Info({ label, children }: { label: string; children: ReactNode }) {
@@ -33,7 +39,13 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
  *
  * Alurnya: muat laporan -> dari situ dapat id pelatihan -> muat pelatihannya.
  */
-export function LaporanDetail({ laporanId }: { laporanId: string }) {
+interface LaporanDetailProps {
+  laporanId: string;
+  /** Halaman konsolidasi atau satu kategori PSDM */
+  section: LaporanSection;
+}
+
+export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
   const laporan = useAsyncData((signal) => getTrainingRealizationDetail(laporanId, signal), {
     deps: [laporanId],
   });
@@ -47,27 +59,26 @@ export function LaporanDetail({ laporanId }: { laporanId: string }) {
   const form = laporan.data?.form;
   const data = pelatihan.data;
   const listHref = trainingId
-    ? `/dashboard/laporan-psdm/pelatihan/${trainingId}`
-    : "/dashboard/laporan-psdm";
+    ? `${section.basePath}/pelatihan/${trainingId}`
+    : section.basePath;
 
   return (
     <div className="space-y-5">
       <Breadcrumb
         items={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Laporan Realisasi PSDM", href: "/dashboard/laporan-psdm" },
+          ...sectionBreadcrumb(section),
           { label: data?.nama ?? "Pelatihan", href: listHref },
           { label: "Detail Laporan" },
         ]}
       />
 
       <PageHeader
-        title="Detail Laporan Realisasi Pengembangan SDM"
+        title={`Detail ${section.reportTitle}`}
         description={data?.nama}
         action={
           // tombol ubah hanya untuk pelatihan yang masih aktif
           data?.aktif && (
-            <ButtonLink href={`/dashboard/laporan-psdm/${laporanId}/edit`} size="lg" icon={Pencil}>
+            <ButtonLink href={`${section.basePath}/${laporanId}/edit`} size="lg" icon={Pencil}>
               Ubah Laporan
             </ButtonLink>
           )
@@ -77,6 +88,22 @@ export function LaporanDetail({ laporanId }: { laporanId: string }) {
       {laporan.error && <Alert tone="error">Gagal memuat laporan: {laporan.error}</Alert>}
       {pelatihan.error && <Alert tone="error">Gagal memuat pelatihan: {pelatihan.error}</Alert>}
       {data && !data.aktif && <Alert tone="warning">{PESAN_PELATIHAN_NONAKTIF}</Alert>}
+      {laporan.data?.biayaPerluDicek && (
+        <Alert tone="warning" title="Biaya perlu dicek">
+          Biaya pelatihan di file upload hanya terisi untuk sebagian peserta, sehingga dipakai nilai terkecil
+          untuk semua peserta. Periksa biayanya; tanda ini hilang setelah laporan disimpan lewat form atau
+          diunggah ulang dengan biaya lengkap.
+        </Alert>
+      )}
+      {form?.peserta.some((peserta) => peserta.belumTerdaftar) && (
+        <Alert tone="info" title="Ada peserta yang belum terdaftar di data karyawan">
+          Lengkapi no SAP mereka di halaman{" "}
+          <Link href={PESERTA_BELUM_TERDAFTAR_HREF} className="font-medium underline">
+            Peserta Belum Terdaftar
+          </Link>
+          ; begitu cocok dengan data karyawan, peserta otomatis dipindahkan ke karyawan itu.
+        </Alert>
+      )}
 
       {!form ? (
         !laporan.error && (
@@ -114,8 +141,15 @@ export function LaporanDetail({ laporanId }: { laporanId: string }) {
             <CardHeader title="Waktu & Lokasi Pelatihan" />
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Info label="Tanggal Mulai">{formatDate(form.tanggalMulai)}</Info>
-              <Info label="Tanggal Akhir">
-                {formatDate(form.tanggalAkhir)} ({countDays(form.tanggalMulai, form.tanggalAkhir)} hari)
+              <Info label="Tanggal Akhir">{formatDate(form.tanggalAkhir)}</Info>
+              <Info label="Durasi">
+                {countDays(form.tanggalMulai, form.tanggalAkhir)} hari kalender −{" "}
+                {form.tanggalLibur.length} libur = {countEffectiveDays(form)} hari efektif
+              </Info>
+              <Info label="Tanggal Libur">
+                {form.tanggalLibur.length > 0
+                  ? form.tanggalLibur.map(formatDateLabel).join(", ")
+                  : "Tidak ada"}
               </Info>
               <Info label="Metode Pelatihan">{methodLabel(form.metode)}</Info>
               {needsLocation(form.metode) && (
@@ -143,10 +177,17 @@ export function LaporanDetail({ laporanId }: { laporanId: string }) {
           <Card padding="roomy">
             <CardHeader title="Biaya Pelatihan" />
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
-              <Info label="Kategori Biaya">{form.kategoriBiaya}</Info>
-              <Info label="Alokasi Biaya">{form.alokasiBiaya}</Info>
-              <Info label="Biaya Pelatihan per Peserta">
-                {formatRupiah(toNumber(form.biayaPelatihan))}
+              <Info label="Kategori Biaya">{laporan.data?.kategoriBiayaNama ?? "-"}</Info>
+              <Info label="Alokasi Biaya">{laporan.data?.alokasiBiayaNama ?? "-"}</Info>
+              <Info
+                label={
+                  form.jenisBiaya === "per_person"
+                    ? "Biaya Pelatihan per Peserta"
+                    : "Biaya Pelatihan per Kegiatan"
+                }
+              >
+                {formatRupiah(toNumber(form.biayaPelatihan))} (
+                {JENIS_BIAYA_PELATIHAN_LABEL[form.jenisBiaya]})
               </Info>
             </div>
           </Card>
@@ -164,6 +205,7 @@ export function LaporanDetail({ laporanId }: { laporanId: string }) {
             <div className="mt-5">
               <PesertaBiayaTable
                 peserta={form.peserta}
+                jenisBiaya={form.jenisBiaya}
                 biayaPelatihan={toNumber(form.biayaPelatihan)}
                 readOnly
               />

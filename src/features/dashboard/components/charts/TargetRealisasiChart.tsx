@@ -156,7 +156,7 @@ export function TargetRealisasiChart<T extends Datum>({
               <CartesianGrid
                 strokeDasharray="3 3"
                 vertical={false}
-                stroke="#e2e8f0"
+                stroke="#8C8C8C"
               />
               <XAxis
                 dataKey={categoryKey as string}

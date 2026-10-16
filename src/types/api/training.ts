@@ -3,6 +3,7 @@
  * diterima backend (snake_case). Bentuk yang dipakai komponen ada di
  * `src/features/program-pelatihan/model/pelatihan.ts`.
  */
+import type { EntityParticipantCount } from "./entity";
 
 /**
  * Kolom `hr_development_type`, `competency_type`, dan `learning_sector` di
@@ -72,6 +73,8 @@ export interface TrainingVendor {
 /** app/Http/Resources/TrainingResource.php */
 export interface TrainingResource {
   id: number;
+  /** Kode program, mis. "BODC-SC-47"; null kalau belum diisi */
+  code: string | null;
   name: string;
   hr_development_type: TrainingHrDevelopmentType | null;
   competency_type: TrainingCompetencyType | null;
@@ -84,6 +87,8 @@ export interface TrainingResource {
   tags: string[];
   /** Jumlah realisasi pelatihan; hanya ikut kalau backend menghitungnya */
   realizations_count?: number;
+  /** Peserta laporan per HO / Regional; hanya ikut kalau diminta (`with_participants_per_entity`) */
+  participants_per_entity?: EntityParticipantCount[];
   created_at: string;
   updated_at: string;
 }

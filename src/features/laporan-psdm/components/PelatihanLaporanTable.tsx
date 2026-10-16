@@ -20,8 +20,12 @@ import {
   BIDANG_LABEL,
   JENIS_KOMPETENSI_LABEL,
   JENIS_PSDM_LABEL,
+  type JenisPsdm,
   type Pelatihan,
 } from "@/features/program-pelatihan/model/pelatihan";
+import { pesertaEntityColumns } from "./pesertaEntityColumns";
+import type { EntityKolom } from "../api/laporan";
+import type { LaporanSection } from "../model/section";
 
 const col = createDataTableColumnHelper<Pelatihan>();
 
@@ -34,20 +38,44 @@ function optionsFrom(labels: Record<string, string>): FilterOption[] {
 }
 
 /**
- * Kolom tabel pelatihan di halaman Laporan Realisasi PSDM.
- * Kolom paling kanan berisi aksi untuk menambah atau melihat laporannya.
+ * Kolom tabel pelatihan di halaman Laporan Realisasi PSDM (konsolidasi atau
+ * per kategori). Kolom paling kanan berisi aksi untuk menambah atau melihat
+ * laporannya.
  *
  * Id kolom = nama parameter filter di backend, jadi filter yang dicentang
  * bisa langsung diteruskan ke API (lihat fetcher di LaporanPsdmList).
  */
-function buildColumns(startIndex: number, tagOptions: string[]) {
+function buildColumns(
+  startIndex: number,
+  tagOptions: string[],
+  section: LaporanSection,
+  entities: EntityKolom[],
+) {
+  const { only, except = [] } = section.jenisPsdm;
+  // Pilihan filter Kategori Pembelajaran (jenis pengembangan SDM pelatihan)
+  // hanya yang milik halaman ini; halaman yang hanya memuat satu jenis (mis.
+  // Agro Wallet) tidak perlu kolom ini sama sekali.
+  const jenisOptions = optionsFrom(JENIS_PSDM_LABEL).filter(
+    (option) =>
+      (!only || only.includes(option.value as JenisPsdm)) &&
+      !except.includes(option.value as JenisPsdm),
+  );
+
   return col.columns([
     rowNumberColumn<Pelatihan>(startIndex),
+    col.accessor((row) => row.penyelenggara ?? "", {
+      id: "vendor",
+      header: "Penyelenggara",
+      meta: {
+        search: { placeholder: "Cari penyelenggara..." },
+        cellClassName: "text-slate-700",
+      },
+      cell: ({ getValue }) => orDash(getValue() as string),
+    }),
     titleColumn<Pelatihan>({
       id: "name",
       header: "Nama Pelatihan",
       value: (row) => row.nama,
-      subtitle: (row) => row.penyelenggara,
       search: { placeholder: "Cari nama pelatihan..." },
       meta: { width: "min-w-72" },
     }),
@@ -63,12 +91,16 @@ function buildColumns(startIndex: number, tagOptions: string[]) {
       },
       cell: ({ row }) => <TagChipList tags={row.original.tags} />,
     }),
-    col.accessor((row) => row.jenisPsdmLabel, {
-      id: "hr_development_type",
-      header: "Jenis Pengembangan SDM",
-      meta: { filter: { options: optionsFrom(JENIS_PSDM_LABEL) }, nowrap: true },
-      cell: ({ getValue }) => <Badge tone="emerald">{getValue() as string}</Badge>,
-    }),
+    ...(jenisOptions.length > 1
+      ? [
+          col.accessor((row) => row.jenisPsdmLabel, {
+            id: "hr_development_type",
+            header: "Kategori Pembelajaran",
+            meta: { filter: { options: jenisOptions }, nowrap: true },
+            cell: ({ getValue }) => <Badge tone="emerald">{getValue() as string}</Badge>,
+          }),
+        ]
+      : []),
     col.accessor((row) => row.jenisKompetensiLabel, {
       id: "competency_type",
       header: "Jenis Kompetensi",
@@ -98,6 +130,8 @@ function buildColumns(startIndex: number, tagOptions: string[]) {
       // backend belum mengizinkan pengurutan berdasarkan jumlah realisasi
       enableSorting: false,
     },
+    // peserta seluruh laporan pelatihan ini (di kategori halaman ini) per entity
+    ...pesertaEntityColumns<Pelatihan>({ entities, perEntity: (row) => row.pesertaPerEntity }),
     col.accessor((row) => (row.aktif ? "Aktif" : "Non-aktif"), {
       id: "status",
       header: "Status",
@@ -114,14 +148,14 @@ function buildColumns(startIndex: number, tagOptions: string[]) {
         {
           label: "Tambah Laporan",
           icon: FilePlus,
-          href: `/dashboard/laporan-psdm/pelatihan/${row.id}/create`,
+          href: `${section.basePath}/pelatihan/${row.id}/create`,
           // pelatihan non-aktif tidak menerima laporan baru
           disabled: !row.aktif,
         },
         {
           label: row.aktif ? "Lihat / Ubah Laporan" : "Lihat Laporan",
           icon: FileText,
-          href: `/dashboard/laporan-psdm/pelatihan/${row.id}`,
+          href: `${section.basePath}/pelatihan/${row.id}`,
           // belum ada laporan yang bisa dilihat atau diubah
           disabled: row.jumlahRealisasi === 0,
         },
@@ -138,6 +172,10 @@ interface PelatihanLaporanTableProps {
   startIndex: number;
   /** Isi checklist filter kolom Tag, dari GET /api/trainings/tags */
   tagOptions: string[];
+  /** Halaman konsolidasi atau satu kategori PSDM — menentukan link aksi & kolom Kategori Pembelajaran */
+  section: LaporanSection;
+  /** Kolom peserta per entity (HO, Reg 1, ...) */
+  entities: EntityKolom[];
 }
 
 export function PelatihanLaporanTable({
@@ -147,16 +185,18 @@ export function PelatihanLaporanTable({
   loading = false,
   startIndex,
   tagOptions,
+  section,
+  entities,
 }: PelatihanLaporanTableProps) {
   const config = useMemo(
     () =>
       defineTableConfig<Pelatihan>({
-        columns: buildColumns(startIndex, tagOptions),
+        columns: buildColumns(startIndex, tagOptions, section, entities),
         getRowId: (row) => row.id,
-        tableClassName: "min-w-280",
+        tableClassName: "min-w-360",
         emptyMessage: "Tidak ada pelatihan yang cocok dengan pencarian atau filter.",
       }),
-    [startIndex, tagOptions],
+    [startIndex, tagOptions, section, entities],
   );
 
   return (

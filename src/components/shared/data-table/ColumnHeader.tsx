@@ -94,9 +94,9 @@ export function ColumnHeader<K extends string>({
               // teks
               "whitespace-nowrap uppercase tracking-wide",
               // interaksi
-              "hover:text-slate-600",
+              "hover:text-white",
               // keadaan
-              activeDirection && "text-slate-700",
+              activeDirection && "text-white",
             )}
           >
             {label}
@@ -104,8 +104,8 @@ export function ColumnHeader<K extends string>({
               className={cn(
                 "h-3 w-3 shrink-0",
                 activeDirection
-                  ? "text-emerald-600"
-                  : "text-slate-300 group-hover:text-slate-400",
+                  ? "text-emerald-300"
+                  : "text-emerald-400 group-hover:text-emerald-200",
               )}
             />
           </button>
@@ -126,8 +126,8 @@ export function ColumnHeader<K extends string>({
               "rounded",
               // keadaan
               filterActive
-                ? "bg-emerald-100 text-emerald-700"
-                : "text-slate-300 hover:bg-slate-100 hover:text-slate-500",
+                ? "bg-emerald-100 text-emerald-800"
+                : "text-emerald-300 hover:bg-emerald-800 hover:text-white",
             )}
           >
             <Filter className="h-3 w-3" />

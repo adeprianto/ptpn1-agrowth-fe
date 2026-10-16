@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
 import type { BreakdownItem } from "./dashboardDummyData";
 import {
   OVER_COLOR,
@@ -186,7 +187,7 @@ export function BreakdownPanel({ title, items, onClose }: BreakdownPanelProps) {
 
       <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full min-w-[640px] border-collapse text-xs">
-          <thead className="bg-slate-50 text-slate-500">
+          <thead className={TABLE_HEAD_CLASS}>
             <tr>
               <th className="px-3 py-2 text-left font-semibold">Kategori</th>
               <th className="px-3 py-2 text-right font-semibold">RKAP</th>

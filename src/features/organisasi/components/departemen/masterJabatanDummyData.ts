@@ -221,16 +221,3 @@ export function getEntityLabel(entityCode: string): string {
 export function getFunctionName(code: string): string {
   return jobFunctions.find((f) => f.code === code)?.name ?? code;
 }
-
-export function getAllEntityOptions(): {
-  code: string;
-  label: string;
-  isHo: boolean;
-}[] {
-  return [
-    { code: "HO", label: "Head Office", isHo: true },
-    ...regionalRows.map((r) => ({ code: r.kode, label: r.nama, isHo: false })),
-    { code: "UNIT-KEBUN", label: "Unit (Kebun)", isHo: false },
-    { code: "UNIT-PABRIK", label: "Unit (Pabrik)", isHo: false },
-  ];
-}

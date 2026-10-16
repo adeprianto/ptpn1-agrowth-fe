@@ -4,6 +4,7 @@ import { cn } from "cn";
 import { ColumnHeader } from "./ColumnHeader";
 import { useDataTableContext } from "./DataTableContext";
 import { DataTableSearchRow } from "./DataTableSearchRow";
+import { TABLE_HEAD_CLASS } from "./tableTheme";
 import {
   cellClassFromMeta,
   headerClassFromMeta,
@@ -21,7 +22,7 @@ export function DataTableHead() {
       {table.getHeaderGroups().map((group) => (
         <tr
           key={group.id}
-          className="border-b border-slate-300 text-xs font-medium text-slate-400"
+          className={cn("border-b border-emerald-900 text-xs font-medium", TABLE_HEAD_CLASS)}
         >
           {group.headers.map((header) => {
             const column = header.column;

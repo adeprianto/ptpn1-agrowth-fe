@@ -22,6 +22,8 @@ export function Header({ onOpenSidebar }: HeaderProps) {
     setLoggingOut(true);
     await logout();
     router.replace("/login");
+    // buang halaman dashboard yang tersimpan di cache router
+    router.refresh();
   }
 
   return (

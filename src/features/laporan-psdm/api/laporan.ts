@@ -1,19 +1,27 @@
+import type { SelectOption } from "@/components/ui";
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/http-client";
 import type {
+  CostAllocationEntity,
   TrainingRealizationResource,
+  TrainingRealizationCategorySummary,
   TrainingRealizationSummary,
 } from "@/types/api/training-realization";
+import type { RkapCategoryResource } from "@/types/api/rkap";
 import {
   toTrainingRealization,
   toTrainingRealizationFormValues,
   toTrainingRealizationPayload,
   toTrainingRealizationSummary,
+  type JenisBiayaPelatihan,
   type LaporanFormValues,
 } from "../model/laporan";
+import type { LaporanSection } from "../model/section";
 
 export interface LaporanQuery {
   /** Hanya laporan milik pelatihan ini */
   trainingId?: string;
+  /** Hanya laporan berkategori RKAP ini (kode, mis. "PSDM-AGROWALLET") */
+  kategoriRkap?: string;
   page?: number;
   perPage?: number;
 }
@@ -24,6 +32,7 @@ export async function getTrainingRealizationList(query: LaporanQuery = {}, signa
     "/api/training-realizations",
     {
       training_id: query.trainingId,
+      rkap_category: query.kategoriRkap,
       page: query.page,
       per_page: query.perPage,
     },
@@ -33,15 +42,74 @@ export async function getTrainingRealizationList(query: LaporanQuery = {}, signa
   return { rows: data.map(toTrainingRealization), meta };
 }
 
-/** GET /api/training-realizations/summary — angka di kartu ringkasan */
-export async function getTrainingRealizationSummary(signal?: AbortSignal) {
+/**
+ * GET /api/training-realizations/summary — angka di kartu ringkasan,
+ * hanya untuk jenis pengembangan SDM dan kategori RKAP milik halaman `section`.
+ */
+export async function getTrainingRealizationSummary(section: LaporanSection, signal?: AbortSignal) {
   const { data } = await apiGet<TrainingRealizationSummary>(
     "/api/training-realizations/summary",
-    undefined,
+    {
+      hr_development_type: section.jenisPsdm.only,
+      exclude_hr_development_type: section.jenisPsdm.except,
+      rkap_category: section.kategoriRkap,
+    },
     signal,
   );
 
   return toTrainingRealizationSummary(data);
+}
+
+/** Angka satu kartu di hub PSDM. */
+export interface RingkasanKategori {
+  jumlahLaporan: number;
+  totalBiaya: number;
+  totalPeserta: number;
+}
+
+const RINGKASAN_KOSONG: RingkasanKategori = { jumlahLaporan: 0, totalBiaya: 0, totalPeserta: 0 };
+
+function jumlahkan(rows: TrainingRealizationCategorySummary[]): RingkasanKategori {
+  return rows.reduce(
+    (hasil, row) => ({
+      jumlahLaporan: hasil.jumlahLaporan + row.reports,
+      totalBiaya: hasil.totalBiaya + row.total_cost,
+      totalPeserta: hasil.totalPeserta + row.total_participants,
+    }),
+    RINGKASAN_KOSONG,
+  );
+}
+
+/**
+ * GET /api/training-realizations/summary?with_categories=1 — angka seluruh
+ * kartu hub PSDM sekaligus. `untuk(section)` merangkum angka satu halaman
+ * dengan saringan yang sama dengan halamannya (kategori pembiayaan).
+ */
+export async function getRingkasanPerKategori(semua: LaporanSection, signal?: AbortSignal) {
+  const { data } = await apiGet<TrainingRealizationSummary>(
+    "/api/training-realizations/summary",
+    {
+      exclude_hr_development_type: semua.jenisPsdm.except,
+      with_categories: 1,
+    },
+    signal,
+  );
+
+  const perKategoriBiaya = data.categories ?? [];
+
+  const untuk = (section: LaporanSection): RingkasanKategori => {
+    const { kategoriRkap } = section;
+    if (kategoriRkap) return jumlahkan(perKategoriBiaya.filter((row) => row.code === kategoriRkap));
+
+    // konsolidasi: biaya & peserta dari total keseluruhan, termasuk laporan yang belum berkategori
+    return {
+      ...jumlahkan(perKategoriBiaya),
+      totalBiaya: data.total_cost,
+      totalPeserta: data.total_participants,
+    };
+  };
+
+  return { untuk };
 }
 
 /**
@@ -51,14 +119,93 @@ export async function getTrainingRealizationSummary(signal?: AbortSignal) {
 export async function getTrainingRealizationDetail(
   id: string,
   signal?: AbortSignal,
-): Promise<{ trainingId: string; form: LaporanFormValues }> {
+  /** Isi form dengan jenis biaya ini, mis. Program Budaya selalu per kegiatan */
+  jenisBiaya?: JenisBiayaPelatihan,
+): Promise<{
+  trainingId: string;
+  form: LaporanFormValues;
+  alokasiBiayaNama: string | null;
+  /** Nama kategori biaya; form hanya menyimpan id kategorinya */
+  kategoriBiayaNama: string;
+  /** Biaya pelatihan dari upload terisi sebagian -> "Biaya perlu dicek" */
+  biayaPerluDicek: boolean;
+}> {
   const { data } = await apiGet<TrainingRealizationResource>(
     `/api/training-realizations/${id}`,
     undefined,
     signal,
   );
 
-  return { trainingId: String(data.training_id), form: toTrainingRealizationFormValues(data) };
+  return {
+    trainingId: String(data.training_id),
+    form: toTrainingRealizationFormValues(data, jenisBiaya),
+    // form hanya menyimpan id entity; nama ini untuk halaman detail
+    alokasiBiayaNama: data.cost_allocation?.name ?? null,
+    kategoriBiayaNama: data.financing_category,
+    biayaPerluDicek: data.cost_needs_review,
+  };
+}
+
+/**
+ * GET /api/training-realizations/cost-allocations — pilihan Alokasi Biaya:
+ * Head Office lalu seluruh Regional (tidak dibatasi cakupan akun).
+ */
+export async function getCostAllocationOptions(signal?: AbortSignal): Promise<SelectOption[]> {
+  const { data } = await apiGet<CostAllocationEntity[]>(
+    "/api/training-realizations/cost-allocations",
+    undefined,
+    signal,
+  );
+
+  return data.map((entity) => ({ value: String(entity.id), label: entity.name }));
+}
+
+/** Satu kolom "peserta per entity" di tabel laporan PSDM. */
+export interface EntityKolom {
+  id: string;
+  /** Judul kolom yang dipendekkan, mis. "HO", "Reg 1" */
+  label: string;
+}
+
+/**
+ * Kolom peserta per entity: Head Office lalu seluruh Regional — sama dengan
+ * pilihan Alokasi Biaya, jadi memakai endpoint yang sama.
+ */
+export async function getEntityKolom(signal?: AbortSignal): Promise<EntityKolom[]> {
+  const { data } = await apiGet<CostAllocationEntity[]>(
+    "/api/training-realizations/cost-allocations",
+    undefined,
+    signal,
+  );
+
+  return data.map((entity) => ({
+    id: String(entity.id),
+    label: entity.type === "HEAD_OFFICE" ? "HO" : entity.name.replace(/^Regional\s*/i, "Reg "),
+  }));
+}
+
+export interface KategoriBiayaOption extends SelectOption {
+  /** Kode kategori RKAP, mis. "PSDM-AGROWALLET" */
+  kode: string;
+}
+
+/**
+ * GET /api/rkap/categories?input_mode=training_selected — pilihan Kategori
+ * Biaya laporan PSDM. Kursus Jabatan (PLDP) dan Program Budaya tidak ada di
+ * sini karena dicatat di halamannya sendiri.
+ */
+export async function getKategoriBiayaOptions(signal?: AbortSignal): Promise<KategoriBiayaOption[]> {
+  const { data } = await apiGet<RkapCategoryResource[]>(
+    "/api/rkap/categories",
+    { input_mode: "training_selected" },
+    signal,
+  );
+
+  return data.map((category) => ({
+    value: String(category.id),
+    label: category.name,
+    kode: category.code,
+  }));
 }
 
 /** POST /api/training-realizations — laporan + seluruh peserta sekaligus */

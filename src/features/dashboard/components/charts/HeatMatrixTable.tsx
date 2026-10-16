@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
 import { formatNumber, formatPercent } from "./dashboardDummyData";
 
 type Mode = "nilai" | "persen";
@@ -117,19 +118,19 @@ export function HeatMatrixTable({
       <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full min-w-[560px] border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-50 text-slate-500">
-              <th className="border-b border-slate-200 px-3 py-2.5 text-left font-semibold">
+            <tr className={TABLE_HEAD_CLASS}>
+              <th className="border-b border-emerald-800 px-3 py-2.5 text-left font-semibold">
                 {rowHeader}
               </th>
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className="border-b border-l border-slate-200 px-3 py-2.5 text-center font-semibold"
+                  className="border-b border-l border-emerald-800 px-3 py-2.5 text-center font-semibold"
                 >
                   {column.label}
                 </th>
               ))}
-              <th className="border-b border-l border-slate-200 bg-slate-100 px-3 py-2.5 text-center font-semibold text-slate-600">
+              <th className="border-b border-l border-emerald-800 bg-emerald-950 px-3 py-2.5 text-center font-semibold text-white">
                 Total
               </th>
             </tr>

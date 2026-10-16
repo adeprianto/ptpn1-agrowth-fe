@@ -1,7 +1,9 @@
 import {
+  BULAN,
   kategoriLabel,
   kategoriPerEntity,
   type BreakdownItem,
+  type TrendPoint,
 } from "./dashboardDummyData";
 
 export type { BreakdownItem };
@@ -27,27 +29,24 @@ export const ENTITY_OPTIONS = [
 
 export type EntityValue = (typeof ENTITY_OPTIONS)[number]["value"];
 
-export interface MonthlyCost {
-  bulan: string;
-  target: number;
-  realisasi: number;
+export interface MonthlyCost extends TrendPoint {
   detail: BreakdownItem[];
 }
 
-const BULAN = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
+/** Jumlahkan dua bulan beserta rincian kategorinya (mode "sampai bulan ini") */
+export const addMonthlyCost = (
+  prev: MonthlyCost,
+  current: MonthlyCost,
+): MonthlyCost => ({
+  ...current,
+  target: prev.target + current.target,
+  realisasi: prev.realisasi + current.realisasi,
+  detail: current.detail.map((item, index) => ({
+    ...item,
+    anggaran: prev.detail[index].anggaran + item.anggaran,
+    realisasi: prev.detail[index].realisasi + item.realisasi,
+  })),
+});
 
 // Skala biaya per bulan per kategori (kira-kira), HO jauh lebih besar
 const ENTITY_SCALE: Record<EntityValue, number> = {

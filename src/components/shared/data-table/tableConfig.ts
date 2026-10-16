@@ -8,8 +8,7 @@ export type TableDensity = "compact" | "normal";
  * Konfigurasi satu tabel: kolom plus semua pilihan tampilannya.
  *
  * Dipisah dari komponen supaya bisa didefinisikan sekali per modul, diekspor,
- * lalu dipakai ulang di halaman mana pun — termasuk dioverride sebagian lewat
- * `extendTableConfig`.
+ * lalu dipakai ulang di halaman mana pun.
  */
 export interface TableConfig<TRow extends RowData> {
   columns: DataTableColumnDef<TRow>[];
@@ -55,24 +54,6 @@ export function defineTableConfig<TRow extends RowData>(
   config: TableConfig<TRow>,
 ): TableConfig<TRow> {
   return config;
-}
-
-/**
- * Pakai ulang konfigurasi yang sudah ada dengan beberapa perubahan.
- *
- * @example
- * // tabel unit yang sama, tapi ringkas dan tanpa toolbar untuk halaman detail
- * const unitRingkas = extendTableConfig(unitTableConfig, {
- *   density: "compact",
- *   showToolbar: false,
- *   defaultPageSize: 5,
- * });
- */
-export function extendTableConfig<TRow extends RowData>(
-  base: TableConfig<TRow>,
-  overrides: Partial<TableConfig<TRow>>,
-): TableConfig<TRow> {
-  return { ...base, ...overrides };
 }
 
 /** Padding sel per kerapatan — dipakai header maupun isi supaya sejajar. */

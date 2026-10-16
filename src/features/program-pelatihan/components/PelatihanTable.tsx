@@ -74,14 +74,6 @@ export function createTrainingTableConfig({
     emptyMessage: "Belum ada program pelatihan yang cocok dengan pencarian atau filter.",
     columns: col.columns([
       rowNumberColumn<Pelatihan>(startIndex),
-      titleColumn<Pelatihan>({
-        id: "name",
-        header: "Nama Pelatihan",
-        value: (row) => row.nama,
-        subtitle: (row) => row.deskripsi,
-        search: { placeholder: "Cari nama pelatihan..." },
-        meta: { width: "min-w-64" },
-      }),
       col.accessor((row) => row.penyelenggara ?? "", {
         id: "vendor",
         header: "Penyelenggara",
@@ -90,6 +82,14 @@ export function createTrainingTableConfig({
           cellClassName: "text-slate-700",
         },
         cell: ({ getValue }) => orDash(getValue() as string),
+      }),
+      titleColumn<Pelatihan>({
+        id: "name",
+        header: "Nama Pelatihan",
+        value: (row) => row.nama,
+        subtitle: (row) => row.deskripsi,
+        search: { placeholder: "Cari nama pelatihan..." },
+        meta: { width: "min-w-64" },
       }),
       col.accessor((row) => row.tags.join(" "), {
         id: "tags",

@@ -5,24 +5,22 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Eye, EyeOff, Lock } from "lucide-react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import Image from "next/image";
-import { useAuthContext } from "./AuthProvider";
 import { apiPost } from "@/lib/http-client";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { mustBeEmail, requireText } from "@/lib/validation";
-import type { UserResource } from "@/types/api/user";
-import { toAuthUser } from "@/types/auth";
 
 export function LoginPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { setUser } = useAuthContext();
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   // User yang sudah punya sesi dialihkan ke dashboard oleh proxy (src/proxy.ts),
-  // jadi halaman ini tidak perlu memeriksanya lagi.
+  // jadi halaman ini tidak perlu memeriksanya lagi. `reason=expired` dikirim
+  // /api/auth/session-expired saat token ditolak backend.
+  const sesiBerakhir = searchParams.get("reason") === "expired";
 
   // Error 401 (kredensial salah) / 429 (rate limit) tampil di kotak merah di
   // atas form; error 422 dari backend otomatis menempel ke isiannya.
@@ -37,14 +35,13 @@ export function LoginPage() {
       password: requireText(form.password, "Kata Sandi"),
     }),
     onSubmit: async (form) => {
-      const { data } = await apiPost<UserResource>("/api/auth/login", {
+      await apiPost("/api/auth/login", {
         email: form.email.trim(),
         password: form.password,
         rememberMe,
       });
 
-      setUser(toAuthUser(data));
-
+      // data user diambil ulang di server oleh layout dashboard
       const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
       router.replace(callbackUrl);
     },
@@ -63,7 +60,7 @@ export function LoginPage() {
         <Image
           src="/images/panel-login.webp"
           alt="PTPN 1"
-          fill
+          fill={true}
           priority
           className="object-cover"
         />
@@ -124,6 +121,12 @@ export function LoginPage() {
             Silakan masukkan Email Perusahaan dan kata sandi Anda untuk
             mengakses portal Pengembangan SDM.
           </p>
+
+          {sesiBerakhir && !formError && (
+            <Alert tone="info" className="mt-6">
+              Sesi Anda telah berakhir. Silakan masuk kembali.
+            </Alert>
+          )}
 
           {formError && (
             <Alert tone="error" className="mt-6">

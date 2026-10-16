@@ -6,7 +6,18 @@ import {
   BookOpen,
   GraduationCap,
   FileText,
+  Award,
+  ClipboardCheck,
+  Lightbulb,
+  MessagesSquare,
+  Shapes,
+  UserCheck,
+  UserPlus,
+  UserX,
+  Target,
   type LucideIcon,
+  Handshake,
+  PieChart,
 } from "lucide-react";
 import type { Role } from "@/types/auth";
 
@@ -69,19 +80,33 @@ export const navigationConfig: NavGroup[] = [
         icon: Users,
         roles: ["HO", "REGIONAL", "UNIT"],
       },
+      {
+        // peserta laporan PSDM hasil upload yang belum ada di data karyawan
+        label: "Peserta Belum Terdaftar",
+        href: "/dashboard/peserta-belum-terdaftar",
+        icon: UserX,
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
+      {
+        label: "Master Kompetensi",
+        href: "/dashboard/kompetensi",
+        icon: Target,
+        // sama dengan master lain: belum ada pembatasan peran di backend
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
     ],
   },
   {
-    label: "Program Pengembangan",
+    label: "Master Program Pembelajaran",
     items: [
       {
-        label: "Penyelenggara Pelatihan",
+        label: "Penyelenggara",
         href: "/dashboard/penyelenggara-pelatihan",
         icon: GraduationCap,
         roles: ["HO", "REGIONAL", "UNIT"],
       },
       {
-        label: "Program Pelatihan",
+        label: "Program Pembelajaran",
         href: "/dashboard/program-pelatihan",
         icon: BookOpen,
         roles: ["HO", "REGIONAL", "UNIT"],
@@ -89,58 +114,73 @@ export const navigationConfig: NavGroup[] = [
     ],
   },
   {
-    label: "Realisasi Pengembangan",
+    label: "Realisasi Program Pembelajaran",
     items: [
       {
-        label: "Laporan PSDM",
+        label: "PSDM",
         href: "/dashboard/laporan-psdm",
         icon: FileText,
         roles: ["HO", "REGIONAL", "UNIT"],
       },
+      {
+        label: "PLDP",
+        href: "/dashboard/pldp",
+        icon: Award,
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
+      // Assessment, Rekrutmen, Onboarding, Inovasi & Riset, Konsultasi, dan
+      // Program Pengembangan Lain halamannya masih "Segera hadir" — lihat
+      // features/rkap/components/KategoriSegeraHadir
+      {
+        label: "Assessment",
+        href: "/dashboard/assessment",
+        icon: ClipboardCheck,
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
+      {
+        label: "Rekrutmen",
+        href: "/dashboard/rekrutmen",
+        icon: UserPlus,
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
+      {
+        label: "Onboarding",
+        href: "/dashboard/onboarding",
+        icon: UserCheck,
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
+      {
+        label: "Program Budaya",
+        href: "/dashboard/program-budaya",
+        icon: Handshake,
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
+      {
+        label: "Inovasi & Riset",
+        href: "/dashboard/inovasi-riset",
+        icon: Lightbulb,
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
+      {
+        label: "Konsultasi Pengembangan SDM",
+        href: "/dashboard/konsultasi-pengembangan-sdm",
+        icon: MessagesSquare,
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
+      {
+        label: "Program Pengembangan Lain",
+        href: "/dashboard/program-pengembangan-lain",
+        icon: Shapes,
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
+      {
+        label: "Realisasi RKAP",
+        href: "/dashboard/realisasi-rkap",
+        icon: PieChart,
+        // gabungan PSDM, PLDP, dan Program Budaya; akun Regional / Unit
+        // otomatis hanya melihat regionalnya sendiri (dibatasi backend)
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
     ],
   },
-  // {
-  //   label: "Validasi",
-  //   items: [
-  //     {
-  //       label: "Validasi Pelatihan",
-  //       href: "/validasi-pelatihan",
-  //       icon: ClipboardCheck,
-  //       roles: ["HO", "REGIONAL", "UNIT"],
-  //     },
-  //   ],
-  // },
-  // {
-  //   label: "Kompetensi",
-  //   items: [
-  //     {
-  //       label: "Master Kompeten",
-  //       href: "/kompetensi/master",
-  //       icon: BookOpen,
-  //       roles: ["HO"],
-  //     },
-  //   ],
-  // },
-  // {
-  //   label: "Pengembangan SDM",
-  //   items: [
-  //     {
-  //       label: "Program Pengembangan",
-  //       href: "/program-pengembangan/daftar",
-  //       icon: GraduationCap,
-  //       roles: ["HO", "REGIONAL", "UNIT"],
-  //     },
-  //   ],
-  // },
-  // {
-  //   label: "Laporan",
-  //   items: [
-  //     {
-  //       label: "Laporan",
-  //       href: "/laporan",
-  //       icon: FileText,
-  //       roles: ["HO", "REGIONAL", "UNIT"],
-  //     },
-  //   ],
-  // },
 ];

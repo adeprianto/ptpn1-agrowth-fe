@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import type { RowData } from "@tanstack/react-table";
-import { Badge, type BadgeTone } from "@/components/ui";
 import { formatNumber } from "@/lib/format";
 import { RowActionMenu, type RowAction } from "../RowActionMenu";
 import {
@@ -202,44 +201,6 @@ export function numberColumn<TRow extends RowData>({
     cell: ({ getValue }) => {
       const text = formatNumber(getValue() as number);
       return suffix ? `${text} ${suffix}` : text;
-    },
-  });
-}
-
-interface BadgeColumnOptions<TRow> {
-  id: string;
-  header: string;
-  value: (row: TRow) => string | null | undefined;
-  /** Warna badge per baris; default emerald */
-  tone?: (row: TRow) => BadgeTone;
-  /** Kotak cari di bawah judul kolom */
-  search?: ColumnSearchConfig;
-  /** Daftar centang di modal filter */
-  filter?: ColumnFilterConfig;
-  meta?: DataTableColumnMeta;
-}
-
-/** Kolom yang isinya satu badge, mis. status atau jenis unit. */
-export function badgeColumn<TRow extends RowData>({
-  id,
-  header,
-  value,
-  tone,
-  search,
-  filter,
-  meta,
-}: BadgeColumnOptions<TRow>): DataTableColumnDef<TRow> {
-  const col = createDataTableColumnHelper<TRow>();
-
-  return col.accessor((row) => value(row) ?? "", {
-    id,
-    header,
-    meta: { search, filter, nowrap: true, ...meta },
-    cell: ({ row, getValue }) => {
-      const text = getValue() as string;
-      if (!text) return <span className="text-slate-300">-</span>;
-
-      return <Badge tone={tone?.(row.original) ?? "emerald"}>{text}</Badge>;
     },
   });
 }

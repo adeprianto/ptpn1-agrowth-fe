@@ -22,9 +22,15 @@ export interface PelatihanQuery {
   /** Daftar centang — boleh lebih dari satu nilai */
   tags?: string[];
   jenisPsdm?: TrainingHrDevelopmentType[];
+  /** Buang jenis ini, mis. Laporan PSDM tanpa Program Budaya */
+  kecualiJenisPsdm?: TrainingHrDevelopmentType[];
   jenisKompetensi?: TrainingCompetencyType[];
   bidang?: TrainingLearningSector[];
   status?: string[];
+  /** Jumlah laporan & peserta hanya dari laporan berkategori RKAP ini (kode) */
+  kategoriRealisasi?: string;
+  /** Sertakan jumlah peserta laporan per HO / Regional */
+  pesertaPerEntity?: boolean;
   sort?: string;
   direction?: "asc" | "desc";
   page?: number;
@@ -45,9 +51,12 @@ export async function getTrainingList(
       tag: query.tag,
       tags: query.tags,
       hr_development_type: query.jenisPsdm,
+      exclude_hr_development_type: query.kecualiJenisPsdm,
       competency_type: query.jenisKompetensi,
       learning_sector: query.bidang,
       status: query.status,
+      realization_category: query.kategoriRealisasi,
+      with_participants_per_entity: query.pesertaPerEntity ? 1 : undefined,
       sort: query.sort,
       direction: query.direction,
       page: query.page,

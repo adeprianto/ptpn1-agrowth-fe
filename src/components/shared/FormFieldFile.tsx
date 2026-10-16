@@ -4,12 +4,14 @@ import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { FileSpreadsheet, FileUp, X } from "lucide-react";
 import { cn } from "cn";
 
-const ALLOWED_EXTENSIONS = ["xlsx", "xls", "csv"];
+const DEFAULT_EXTENSIONS = ["xlsx", "xls", "csv"];
 
 interface FormFieldFileProps {
   /** Dipanggil dengan file yang lolos validasi, atau `null` saat file dibatalkan */
   onFileSelect?: (file: File | null) => void;
   maxSizeMB?: number;
+  /** Ekstensi yang diterima (tanpa titik); bawaan .xlsx, .xls, .csv */
+  extensions?: string[];
 }
 
 /**
@@ -19,18 +21,28 @@ interface FormFieldFileProps {
  * Alurnya: file masuk (drop / pilih) -> `checkFile` -> kalau lolos, nama
  * file ditampilkan dan `onFileSelect` dipanggil.
  */
-export default function FormFieldFile({ onFileSelect, maxSizeMB = 50 }: FormFieldFileProps) {
+export default function FormFieldFile({
+  onFileSelect,
+  maxSizeMB = 50,
+  extensions = DEFAULT_EXTENSIONS,
+}: FormFieldFileProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // ".XLSX atau .XLS" / ".XLSX, .XLS, atau .CSV"
+  const labels = extensions.map((ext) => `.${ext.toUpperCase()}`);
+  const extensionLabel =
+    labels.length > 2
+      ? `${labels.slice(0, -1).join(", ")}, atau ${labels[labels.length - 1]}`
+      : labels.join(" atau ");
 
   /** Pesan error kalau file tidak boleh diunggah; `null` kalau lolos. */
   function checkFile(candidate: File): string | null {
     const extension = candidate.name.split(".").pop()?.toLowerCase() ?? "";
 
-    if (!ALLOWED_EXTENSIONS.includes(extension)) {
-      return "Format file tidak didukung. Harap unggah .XLSX, .XLS, atau .CSV";
+    if (!extensions.includes(extension)) {
+      return `Format file tidak didukung. Harap unggah ${extensionLabel}`;
     }
     if (candidate.size > maxSizeMB * 1024 * 1024) {
       return `Ukuran file melebihi batas maksimal (${maxSizeMB} MB)`;
@@ -102,7 +114,7 @@ export default function FormFieldFile({ onFileSelect, maxSizeMB = 50 }: FormFiel
         <input
           ref={inputRef}
           type="file"
-          accept=".xlsx,.xls,.csv"
+          accept={extensions.map((ext) => `.${ext}`).join(",")}
           onChange={handleChange}
           className="hidden"
         />
@@ -115,7 +127,7 @@ export default function FormFieldFile({ onFileSelect, maxSizeMB = 50 }: FormFiel
           {isDragging ? "Lepaskan berkas di sini" : "Tarik dan lepas berkas spreadsheet ke sini"}
         </h3>
         <p className="mb-6 text-sm text-slate-500">
-          Format file yang didukung: .XLSX, .XLS, atau .CSV (Maksimal {maxSizeMB} MB)
+          Format file yang didukung: {extensionLabel} (Maksimal {maxSizeMB} MB)
         </p>
 
         <button

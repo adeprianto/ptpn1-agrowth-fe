@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "cn";
-import { ColumnHeader, type SortState } from "@/components/shared/data-table";
+import { ColumnHeader, TABLE_HEAD_CLASS, type SortState } from "@/components/shared/data-table";
 import { formatPercent } from "@/features/dashboard/components/charts/dashboardDummyData";
 import {
   METRICS,
@@ -58,7 +58,7 @@ export function AnalitikTable({ rows, total, metric, groupLabel, onRowClick }: A
     <div className="overflow-x-auto">
       <table className="w-full min-w-160 text-sm">
         <thead>
-          <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium text-slate-500">
+          <tr className={`border-b border-emerald-900 text-left text-xs font-medium ${TABLE_HEAD_CLASS}`}>
             {/* klik judul kolom untuk mengurutkan: naik -> turun -> urutan asli */}
             <ColumnHeader label={groupLabel} sortKey="label" sort={sort} onSortChange={setSort} />
             {METRICS.map((m) => (

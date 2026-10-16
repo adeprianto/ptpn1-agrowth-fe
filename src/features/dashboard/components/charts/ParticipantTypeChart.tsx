@@ -113,7 +113,7 @@ export function ParticipantTypeChart() {
             <CartesianGrid
               strokeDasharray="3 3"
               vertical={false}
-              stroke="#e2e8f0"
+              stroke="#8C8C8C"
             />
             <XAxis
               dataKey="regional"

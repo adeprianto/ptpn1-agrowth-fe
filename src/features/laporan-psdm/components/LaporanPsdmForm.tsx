@@ -2,8 +2,15 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileSpreadsheet, Table2 } from "lucide-react";
+import {
+  CalendarRange,
+  FileSpreadsheet,
+  Shuffle,
+  Table2,
+  User,
+} from "lucide-react";
 import { FormPageLayout } from "@/components/shared/FormPageLayout";
+import { HolidayDatePicker } from "@/components/shared/HolidayDatePicker";
 import {
   Badge,
   Card,
@@ -11,36 +18,51 @@ import {
   CurrencyInput,
   Field,
   Input,
+  SegmentedControl,
   Select,
   StaticValue,
   TabBar,
   Textarea,
+  type SelectOption,
   type TabItem,
 } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { useFormValues } from "@/hooks/useFormValues";
-import { formatNumber } from "@/lib/format";
+import { formatNumber, formatRupiah } from "@/lib/format";
+import { pruneHolidays } from "@/lib/holiday-dates";
 import { notBefore, requireText, requireSelection } from "@/lib/validation";
 import { getTraining } from "@/features/program-pelatihan/api/pelatihan";
+import { AcakPesertaPerLevel } from "./AcakPesertaPerLevel";
 import { PesertaBiayaTable } from "./PesertaBiayaTable";
 import { PilihKaryawanTable } from "./PilihKaryawanTable";
 import { UnggahPesertaExcel } from "./UnggahPesertaExcel";
-import type { ImportResult } from "../api/importPeserta";
-import { createTrainingRealization, getTrainingRealizationDetail, updateTrainingRealization } from "../api/laporan";
+import { biayaImporDipakai, type ImportResult } from "../api/importPeserta";
 import {
-  ALOKASI_BIAYA_OPTIONS,
+  createTrainingRealization,
+  getCostAllocationOptions,
+  getKategoriBiayaOptions,
+  getTrainingRealizationDetail,
+  updateTrainingRealization,
+} from "../api/laporan";
+import {
   needsLocation,
   emptyLaporanForm,
+  participantFromEmployee,
   countDays,
-  KATEGORI_BIAYA_OPTIONS,
+  countEffectiveDays,
+  JENIS_BIAYA_PELATIHAN_LABEL,
+  PESAN_ADA_PESERTA_BELUM_TERDAFTAR,
   PESAN_PELATIHAN_NONAKTIF,
   METODE_OPTIONS,
   toNumber,
+  totalLearningCost,
   type BiayaPesertaField,
+  type JenisBiayaPelatihan,
   type LaporanFormValues,
   type Peserta,
 } from "../model/laporan";
+import { sectionBreadcrumb, type LaporanSection } from "../model/section";
 
 // Nama field di backend berbeda dengan key form, jadi error 422 perlu dipetakan.
 const FIELD_MAP = {
@@ -49,16 +71,37 @@ const FIELD_MAP = {
   learning_location: "alamat",
   start_date: "tanggalMulai",
   end_date: "tanggalAkhir",
-  financing_category: "kategoriBiaya",
-  cost_allocation: "alokasiBiaya",
+  holiday_dates: "tanggalLibur",
+  rkap_category_id: "kategoriBiaya",
+  learning_cost_type: "jenisBiaya",
+  cost_allocation_entity_id: "alokasiBiaya",
 } as const;
 
-/** Dua cara memilih peserta di bagian "Karyawan Peserta Pelatihan". */
-type CaraPilihPeserta = "tabel" | "excel";
+const JENIS_BIAYA_OPTIONS = [
+  {
+    value: "per_person" as const,
+    label: JENIS_BIAYA_PELATIHAN_LABEL.per_person,
+    icon: User,
+  },
+  {
+    value: "per_activity" as const,
+    label: JENIS_BIAYA_PELATIHAN_LABEL.per_activity,
+    icon: CalendarRange,
+  },
+];
+
+/** Cara memilih peserta di bagian "Karyawan Peserta Pelatihan". */
+type CaraPilihPeserta = "acak" | "tabel" | "excel";
 
 const PESERTA_TABS: TabItem<CaraPilihPeserta>[] = [
   { value: "tabel", label: "Pilih dari Tabel Karyawan", icon: Table2 },
   { value: "excel", label: "Unggah Excel", icon: FileSpreadsheet },
+];
+
+/** Program Budaya: acak per level jadi cara utama, pilih manual tetap ada. */
+const PESERTA_TABS_DENGAN_ACAK: TabItem<CaraPilihPeserta>[] = [
+  { value: "acak", label: "Acak per Level", icon: Shuffle },
+  ...PESERTA_TABS,
 ];
 
 interface LaporanPsdmFormProps {
@@ -66,6 +109,11 @@ interface LaporanPsdmFormProps {
   trainingId?: string;
   /** Mode ubah: id laporan yang diedit */
   laporanId?: string;
+  /**
+   * Halaman konsolidasi atau satu kategori PSDM — menentukan judul, link
+   * kembali, dan apakah Kategori Biaya dipilih sendiri atau terkunci
+   */
+  section: LaporanSection;
 }
 
 /**
@@ -73,74 +121,132 @@ interface LaporanPsdmFormProps {
  *
  * Urutan isinya mengikuti mockup:
  * 1. Rincian Pelatihan        — hanya tampil, dari program pelatihan
- * 2. Waktu & Lokasi Pelatihan
- * 3. Durasi Pelatihan         — jam/hari, sama untuk semua peserta
- * 4. Biaya Pelatihan          — biaya per peserta
- * 5. Karyawan Peserta         — centang karyawan dari direktori
+ * 2. Waktu & Lokasi Pelatihan — termasuk tanggal libur di antara mulai & akhir
+ * 3. Durasi Pelatihan         — jam/hari x hari efektif, sama untuk semua peserta
+ * 4. Biaya Pelatihan          — per peserta, atau per kegiatan yang dibagi rata
+ * 5. Karyawan Peserta         — centang karyawan dari direktori, unggah Excel,
+ *                               atau acak per level BOD (Program Budaya)
  * 6. Informasi Peserta & Alokasi Biaya Riil — biaya perjalanan dinas per peserta
  */
-export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFormProps) {
+export default function LaporanPsdmForm({
+  trainingId,
+  laporanId,
+  section,
+}: LaporanPsdmFormProps) {
   const router = useRouter();
   const isEdit = Boolean(laporanId);
-  const [pesertaTab, setPesertaTab] = useState<CaraPilihPeserta>("tabel");
+  // Jenis biaya yang dikunci halaman ini (Program Budaya: selalu per kegiatan)
+  const jenisBiayaTetap = section.form.jenisBiaya;
+  const pesertaTabs = section.form.pesertaAcak
+    ? PESERTA_TABS_DENGAN_ACAK
+    : PESERTA_TABS;
+  const [pesertaTab, setPesertaTab] = useState<CaraPilihPeserta>(
+    pesertaTabs[0].value,
+  );
 
   // Mode ubah: muat laporannya dulu, id pelatihannya ikut dari situ.
-  const laporan = useAsyncData((signal) => getTrainingRealizationDetail(laporanId as string, signal), {
-    deps: [laporanId],
-    enabled: isEdit,
-  });
+  const laporan = useAsyncData(
+    (signal) =>
+      getTrainingRealizationDetail(
+        laporanId as string,
+        signal,
+        jenisBiayaTetap,
+      ),
+    { deps: [laporanId, jenisBiayaTetap], enabled: isEdit },
+  );
 
   const idPelatihan = trainingId ?? laporan.data?.trainingId;
 
-  const pelatihan = useAsyncData((signal) => getTraining(idPelatihan as string, signal), {
-    deps: [idPelatihan],
-    enabled: Boolean(idPelatihan),
-  });
+  const pelatihan = useAsyncData(
+    (signal) => getTraining(idPelatihan as string, signal),
+    {
+      deps: [idPelatihan],
+      enabled: Boolean(idPelatihan),
+    },
+  );
+
+  // Pilihan Alokasi Biaya: Head Office dan seluruh Regional
+  const alokasiOptions = useAsyncData(getCostAllocationOptions);
+  // Pilihan Kategori Biaya: kategori RKAP yang dipilih lewat laporan PSDM.
+  // Halaman kategori tidak menampilkan pilihan: laporan baru otomatis
+  // berkategori halaman itu, laporan lama tetap kategori yang tersimpan
+  // (bisa berbeda, mis. pelatihan IHT yang dibiayai Agro Wallet).
+  const kategoriOptions = useAsyncData(getKategoriBiayaOptions);
+  const kategoriTerkunci =
+    section.kategoriRkap && !isEdit
+      ? kategoriOptions.data?.find((option) => option.kode === section.kategoriRkap)
+      : undefined;
 
   const [values, setValues] = useFormValues(
     laporan.data,
     (data) => data.form,
-    emptyLaporanForm,
+    jenisBiayaTetap
+      ? { ...emptyLaporanForm, jenisBiaya: jenisBiayaTetap }
+      : emptyLaporanForm,
   );
 
-  const kembaliKe = idPelatihan ? `/dashboard/laporan-psdm/pelatihan/${idPelatihan}` : "/dashboard/laporan-psdm";
+  const kembaliKe = idPelatihan
+    ? `${section.basePath}/pelatihan/${idPelatihan}`
+    : section.basePath;
 
-  const { submit, saving, errors, formError } = useFormSubmit<LaporanFormValues>({
-    fieldMap: FIELD_MAP,
-    successMessage: isEdit
-      ? "Perubahan laporan realisasi berhasil disimpan"
-      : "Laporan realisasi berhasil disimpan",
-    errorMessage: isEdit
-      ? "Perubahan laporan realisasi gagal disimpan"
-      : "Laporan realisasi gagal disimpan",
-    // Peserta tidak dicek di sini: tombol Simpan sudah mati selama belum ada
-    // karyawan yang dipilih (lihat `alasanTidakBisaSimpan`).
-    validate: (form) => ({
-      tanggalMulai: requireText(form.tanggalMulai, "Tanggal Mulai"),
-      tanggalAkhir:
-        requireText(form.tanggalAkhir, "Tanggal Akhir") ??
-        notBefore(form.tanggalAkhir, "Tanggal Akhir", form.tanggalMulai, "Tanggal Mulai"),
-      metode: requireSelection(form.metode, "Metode Pelatihan"),
-      jamExperiential: requireText(form.jamExperiential, "Experiential Learning"),
-      jamSocial: requireText(form.jamSocial, "Social Learning"),
-      jamFormal: requireText(form.jamFormal, "Formal Learning"),
-      kategoriBiaya: requireSelection(form.kategoriBiaya, "Kategori Biaya"),
-      alokasiBiaya: requireSelection(form.alokasiBiaya, "Alokasi Biaya"),
-      biayaPelatihan: requireText(form.biayaPelatihan, "Biaya Pelatihan"),
-    }),
-    onSubmit: async (form) => {
-      // tanpa ini toast "berhasil" muncul padahal tidak ada yang dikirim
-      if (!idPelatihan) throw new Error("Data pelatihan belum selesai dimuat. Coba lagi.");
+  const { submit, saving, errors, formError } =
+    useFormSubmit<LaporanFormValues>({
+      fieldMap: FIELD_MAP,
+      successMessage: isEdit
+        ? "Perubahan laporan realisasi berhasil disimpan"
+        : "Laporan realisasi berhasil disimpan",
+      errorMessage: isEdit
+        ? "Perubahan laporan realisasi gagal disimpan"
+        : "Laporan realisasi gagal disimpan",
+      // Peserta tidak dicek di sini: tombol Simpan sudah mati selama belum ada
+      // karyawan yang dipilih (lihat `alasanTidakBisaSimpan`).
+      validate: (form) => ({
+        tanggalMulai: requireText(form.tanggalMulai, "Tanggal Mulai"),
+        tanggalAkhir:
+          requireText(form.tanggalAkhir, "Tanggal Akhir") ??
+          notBefore(
+            form.tanggalAkhir,
+            "Tanggal Akhir",
+            form.tanggalMulai,
+            "Tanggal Mulai",
+          ),
+        metode: requireSelection(form.metode, "Metode Pelatihan"),
+        jamExperiential: requireText(
+          form.jamExperiential,
+          "Experiential Learning",
+        ),
+        jamSocial: requireText(form.jamSocial, "Social Learning"),
+        jamFormal: requireText(form.jamFormal, "Formal Learning"),
+        // halaman kategori: laporan baru diisi otomatis saat dikirim (lihat
+        // onSubmit), laporan lama memakai kategori yang tersimpan
+        kategoriBiaya: section.kategoriRkap
+          ? undefined
+          : requireSelection(form.kategoriBiaya, "Kategori Biaya"),
+        alokasiBiaya: requireSelection(form.alokasiBiaya, "Alokasi Biaya"),
+        biayaPelatihan: requireText(form.biayaPelatihan, "Biaya Pelatihan"),
+      }),
+      onSubmit: async (form) => {
+        // tanpa ini toast "berhasil" muncul padahal tidak ada yang dikirim
+        if (!idPelatihan)
+          throw new Error("Data pelatihan belum selesai dimuat. Coba lagi.");
 
-      if (laporanId) {
-        await updateTrainingRealization(laporanId, idPelatihan, form);
-      } else {
-        await createTrainingRealization(idPelatihan, form);
-      }
+        // Laporan baru di halaman kategori: kategori biaya otomatis mengikuti
+        // kategori halaman ini; laporan lama mengirim kategori yang tersimpan
+        if (section.kategoriRkap && !isEdit && !kategoriTerkunci)
+          throw new Error("Kategori biaya belum selesai dimuat. Coba lagi.");
+        const payload = kategoriTerkunci
+          ? { ...form, kategoriBiaya: kategoriTerkunci.value }
+          : form;
 
-      router.push(kembaliKe);
-    },
-  });
+        if (laporanId) {
+          await updateTrainingRealization(laporanId, idPelatihan, payload);
+        } else {
+          await createTrainingRealization(idPelatihan, payload);
+        }
+
+        router.push(kembaliKe);
+      },
+    });
 
   // --- Pengubah isian --------------------------------------------------------
   // Dibungkus useCallback supaya identitasnya tetap: tabel peserta memakai
@@ -157,15 +263,42 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
     [setValues],
   );
 
-  /** Hasil impor Excel mengganti seluruh daftar peserta (dan biaya pelatihan kalau diisi). */
+  /**
+   * Tanggal libur di luar rentang baru langsung dibuang, supaya libur yang
+   * sudah tidak terlihat tidak ikut terkirim.
+   */
+  const changeDate = useCallback(
+    (key: "tanggalMulai" | "tanggalAkhir", tanggal: string) =>
+      setValues((prev) => {
+        const next = { ...prev, [key]: tanggal };
+        return {
+          ...next,
+          tanggalLibur: pruneHolidays(prev.tanggalLibur, [
+            next.tanggalMulai,
+            next.tanggalAkhir,
+          ]),
+        };
+      }),
+    [setValues],
+  );
+
+  /**
+   * Hasil impor Excel mengganti seluruh daftar peserta. Biaya di file ikut
+   * diisi beserta jenisnya (template Program Budaya: per kegiatan, template
+   * lain: per peserta) — kecuali jenis biaya dikunci halaman ini dan jenis di
+   * file berbeda; biaya di file lalu diabaikan.
+   */
   const applyImport = useCallback(
     (result: ImportResult) =>
       setValues((prev) => ({
         ...prev,
         peserta: result.peserta,
-        biayaPelatihan: result.biayaPelatihan ?? prev.biayaPelatihan,
+        ...(biayaImporDipakai(result, jenisBiayaTetap) && {
+          jenisBiaya: result.jenisBiaya,
+          biayaPelatihan: result.biayaPelatihan as string,
+        }),
       })),
-    [setValues],
+    [setValues, jenisBiayaTetap],
   );
 
   const changeParticipantCost = useCallback(
@@ -190,34 +323,53 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
 
   // --- Nilai turunan untuk ditampilkan ----------------------------------------
 
-  const hari = countDays(values.tanggalMulai, values.tanggalAkhir);
+  const hariKalender = countDays(values.tanggalMulai, values.tanggalAkhir);
+  const hari = countEffectiveDays(values);
+  const nominalBiaya = toNumber(values.biayaPelatihan);
+  const jumlahPeserta = values.peserta.length;
+  const perPeserta = values.jenisBiaya === "per_person";
   const jamPerHari =
-    toNumber(values.jamExperiential) + toNumber(values.jamSocial) + toNumber(values.jamFormal);
+    toNumber(values.jamExperiential) +
+    toNumber(values.jamSocial) +
+    toNumber(values.jamFormal);
   const data = pelatihan.data;
+  // Laporan lama bisa berkategori yang kini tidak ada di dropdown (mis. Kursus
+  // Jabatan dari impor Excel): tetap ditampilkan supaya tidak terhapus diam-diam.
+  const kategoriSelectOptions: SelectOption[] = [...(kategoriOptions.data ?? [])];
+  if (
+    values.kategoriBiaya &&
+    laporan.data &&
+    !kategoriSelectOptions.some((option) => option.value === values.kategoriBiaya)
+  ) {
+    kategoriSelectOptions.push({ value: values.kategoriBiaya, label: laporan.data.kategoriBiayaNama });
+  }
   // Tombol Simpan dimatikan dengan alasan berikut (yang pertama cocok dipakai):
   // 1. pelatihannya non-aktif -> laporan dikunci
-  // 2. belum ada peserta yang dipilih
+  // 2. ada peserta belum terdaftar (hasil upload): form hanya mengenal karyawan,
+  //    jadi menyimpan di sini akan membuang peserta itu
+  // 3. belum ada peserta yang dipilih
   const alasanTidakBisaSimpan =
     data && !data.aktif
       ? PESAN_PELATIHAN_NONAKTIF
-      : values.peserta.length === 0
-        ? "Pilih minimal satu karyawan peserta untuk menyimpan."
-        : null;
+      : values.peserta.some((peserta) => peserta.belumTerdaftar)
+        ? PESAN_ADA_PESERTA_BELUM_TERDAFTAR
+        : values.peserta.length === 0
+          ? "Pilih minimal satu karyawan peserta untuk menyimpan."
+          : null;
   const judul = isEdit
-    ? "Ubah Laporan Realisasi Pengembangan SDM"
-    : "Tambah Laporan Realisasi Pengembangan SDM";
+    ? `Ubah ${section.reportTitle}`
+    : `Tambah ${section.reportTitle}`;
 
   return (
     <FormPageLayout
       variant="plain"
       breadcrumb={[
-        { label: "Dashboard", href: "/dashboard" },
-        { label: "Laporan Realisasi PSDM", href: "/dashboard/laporan-psdm" },
+        ...sectionBreadcrumb(section),
         { label: data?.nama ?? "Pelatihan", href: kembaliKe },
         { label: isEdit ? "Ubah Laporan" : "Tambah Laporan" },
       ]}
       title={judul}
-      description="Lengkapi Data Laporan Realisasi Pengembangan SDM"
+      description={`Lengkapi Data ${section.reportTitle}`}
       backHref={kembaliKe}
       loading={laporan.loading || pelatihan.loading}
       loadingLabel="Memuat data laporan..."
@@ -262,7 +414,10 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
 
       {/* 2. Waktu & Lokasi Pelatihan ---------------------------------------- */}
       <Card padding="roomy">
-        <CardHeader title="Waktu & Lokasi Pelatihan" description="Waktu dan lokasi pelatihan yang dilaksanakan" />
+        <CardHeader
+          title="Waktu & Lokasi Pelatihan"
+          description="Waktu dan lokasi pelatihan yang dilaksanakan"
+        />
 
         <div className="mt-5 space-y-5">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -272,7 +427,9 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
                 value={values.tanggalMulai}
                 invalid={Boolean(errors.tanggalMulai)}
                 disabled={saving}
-                onChange={(event) => setField("tanggalMulai", event.target.value)}
+                onChange={(event) =>
+                  changeDate("tanggalMulai", event.target.value)
+                }
               />
             </Field>
 
@@ -280,7 +437,9 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
               label="Tanggal Akhir"
               required
               error={errors.tanggalAkhir}
-              hint={hari > 0 ? `Durasi pelatihan ${hari} hari` : undefined}
+              hint={
+                hariKalender > 0 ? `${hariKalender} hari kalender` : undefined
+              }
             >
               <Input
                 type="date"
@@ -288,9 +447,29 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
                 min={values.tanggalMulai || undefined}
                 invalid={Boolean(errors.tanggalAkhir)}
                 disabled={saving}
-                onChange={(event) => setField("tanggalAkhir", event.target.value)}
+                onChange={(event) =>
+                  changeDate("tanggalAkhir", event.target.value)
+                }
               />
             </Field>
+          </div>
+
+          <div data-field-error={errors.tanggalLibur ? true : undefined}>
+            <p className="text-sm font-medium text-slate-700">Tanggal Libur</p>
+            <p className="mb-3 mt-0.5 text-xs text-slate-400">
+              Klik tanggal yang libur (bisa lebih dari satu). Sabtu/Minggu tidak
+              otomatis dihitung libur.
+            </p>
+            <HolidayDatePicker
+              startDate={values.tanggalMulai}
+              endDate={values.tanggalAkhir}
+              value={values.tanggalLibur}
+              onChange={(tanggalLibur) =>
+                setField("tanggalLibur", tanggalLibur)
+              }
+              disabled={saving}
+              error={errors.tanggalLibur}
+            />
           </div>
 
           <Field label="Metode Pelatihan" required error={errors.metode}>
@@ -343,7 +522,6 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
             label="Experiential Learning"
             required
             error={errors.jamExperiential}
-            hint="On the job, praktek langsung, action learning."
           >
             <Input
               type="number"
@@ -352,16 +530,13 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
               invalid={Boolean(errors.jamExperiential)}
               disabled={saving}
               placeholder="Jam/Hari"
-              onChange={(event) => setField("jamExperiential", event.target.value)}
+              onChange={(event) =>
+                setField("jamExperiential", event.target.value)
+              }
             />
           </Field>
 
-          <Field
-            label="Social Learning"
-            required
-            error={errors.jamSocial}
-            hint="Mentoring, diskusi kelompok, peer review."
-          >
+          <Field label="Social Learning" required error={errors.jamSocial}>
             <Input
               type="number"
               min={0}
@@ -373,12 +548,7 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
             />
           </Field>
 
-          <Field
-            label="Formal Learning"
-            required
-            error={errors.jamFormal}
-            hint="Presentasi materi, workshop kurikulum, tes."
-          >
+          <Field label="Formal Learning" required error={errors.jamFormal}>
             <Input
               type="number"
               min={0}
@@ -394,7 +564,8 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
         <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
           Total jam per peserta:{" "}
           <span className="font-semibold text-slate-800">
-            {jamPerHari} jam/hari × {hari} hari = {formatNumber(jamPerHari * hari)} jam
+            {jamPerHari} jam/hari × {hari} hari efektif ={" "}
+            {formatNumber(jamPerHari * hari)} jam
           </span>
         </p>
       </Card>
@@ -408,43 +579,112 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
 
         <div className="mt-5 space-y-5">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field label="Kategori Biaya" required error={errors.kategoriBiaya}>
-              <Select
-                value={values.kategoriBiaya}
-                invalid={Boolean(errors.kategoriBiaya)}
-                disabled={saving}
-                placeholder="Pilih..."
-                options={KATEGORI_BIAYA_OPTIONS}
-                onChange={(event) => setField("kategoriBiaya", event.target.value)}
-              />
-            </Field>
+            {section.kategoriRkap ? (
+              <Field
+                label="Kategori Biaya"
+                error={errors.kategoriBiaya ?? kategoriOptions.error ?? undefined}
+                hint={isEdit ? "Kategori laporan ini tidak berubah" : "Mengikuti kategori halaman ini"}
+              >
+                <StaticValue>
+                  {(isEdit ? laporan.data?.kategoriBiayaNama : kategoriTerkunci?.label) ?? "Memuat..."}
+                </StaticValue>
+              </Field>
+            ) : (
+              <Field label="Kategori Biaya" required error={errors.kategoriBiaya}>
+                <Select
+                  value={values.kategoriBiaya}
+                  invalid={Boolean(errors.kategoriBiaya)}
+                  disabled={saving}
+                  placeholder="Pilih..."
+                  options={kategoriSelectOptions}
+                  onChange={(event) =>
+                    setField("kategoriBiaya", event.target.value)
+                  }
+                />
+              </Field>
+            )}
 
             <Field label="Alokasi Biaya" required error={errors.alokasiBiaya}>
               <Select
                 value={values.alokasiBiaya}
                 invalid={Boolean(errors.alokasiBiaya)}
                 disabled={saving}
-                placeholder="Pilih..."
-                options={ALOKASI_BIAYA_OPTIONS}
-                onChange={(event) => setField("alokasiBiaya", event.target.value)}
+                placeholder="Pilih Head Office / Regional..."
+                options={alokasiOptions.data ?? []}
+                onChange={(event) =>
+                  setField("alokasiBiaya", event.target.value)
+                }
               />
             </Field>
           </div>
 
+          {/* dikunci halaman ini (Program Budaya selalu per kegiatan): tidak perlu dipilih */}
+          {!jenisBiayaTetap && (
+            <Field
+              label="Jenis Biaya Pelatihan"
+              required
+              error={errors.jenisBiaya}
+            >
+              <SegmentedControl<JenisBiayaPelatihan>
+                columns={2}
+                options={JENIS_BIAYA_OPTIONS}
+                value={values.jenisBiaya}
+                onChange={(jenis) => setField("jenisBiaya", jenis)}
+              />
+            </Field>
+          )}
+
           <Field
-            label="Biaya Pelatihan per Peserta"
+            label={
+              perPeserta
+                ? "Biaya Pelatihan per Peserta"
+                : "Biaya Pelatihan per Kegiatan"
+            }
             required
             error={errors.biayaPelatihan}
-            hint="Berlaku sama untuk setiap peserta yang dipilih"
+            hint={
+              perPeserta
+                ? "Berlaku sama untuk setiap peserta yang dipilih"
+                : "Satu nominal untuk seluruh kegiatan, dibagi rata ke setiap peserta"
+            }
           >
             <CurrencyInput
               value={values.biayaPelatihan}
               invalid={Boolean(errors.biayaPelatihan)}
               disabled={saving}
-              placeholder="Cth. 7.500.000"
+              placeholder={perPeserta ? "Cth. 7.500.000" : "Cth. 75.000.000"}
               onValueChange={(digits) => setField("biayaPelatihan", digits)}
             />
           </Field>
+
+          <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
+            {perPeserta ? (
+              <>
+                Total biaya pelatihan: {formatRupiah(nominalBiaya)} ×{" "}
+                {formatNumber(jumlahPeserta)} peserta ={" "}
+                <span className="font-semibold text-slate-800">
+                  {formatRupiah(
+                    totalLearningCost(
+                      values.jenisBiaya,
+                      nominalBiaya,
+                      jumlahPeserta,
+                    ),
+                  )}
+                </span>
+              </>
+            ) : jumlahPeserta > 0 ? (
+              <>
+                {formatRupiah(nominalBiaya)} ÷ {formatNumber(jumlahPeserta)}{" "}
+                peserta ≈{" "}
+                <span className="font-semibold text-slate-800">
+                  {formatRupiah(Math.floor(nominalBiaya / jumlahPeserta))} per
+                  peserta
+                </span>
+              </>
+            ) : (
+              "Pilih peserta untuk melihat pembagian biaya per peserta."
+            )}
+          </p>
         </div>
       </Card>
 
@@ -457,23 +697,48 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
               <Badge tone="emerald">{values.peserta.length} Dipilih</Badge>
             </span>
           }
-          description="Pilih karyawan dari tabel atau unggah daftar dari Excel. Pilihan tetap tersimpan saat berpindah tab, halaman, atau pencarian."
-          action={<TabBar tabs={PESERTA_TABS} value={pesertaTab} onChange={setPesertaTab} />}
+          description={
+            section.form.pesertaAcak
+              ? "Acak karyawan per level BOD, pilih dari tabel, atau unggah daftar dari Excel. Hasil acak tetap bisa ditambah/dikurangi lewat tabel karyawan."
+              : "Pilih karyawan dari tabel atau unggah daftar dari Excel. Pilihan tetap tersimpan saat berpindah tab, halaman, atau pencarian."
+          }
+          action={
+            <TabBar
+              tabs={pesertaTabs}
+              value={pesertaTab}
+              onChange={setPesertaTab}
+            />
+          }
         />
 
-        {/* Kedua tab selalu terpasang; yang tidak aktif hanya disembunyikan
+        {/* Semua tab selalu terpasang; yang tidak aktif hanya disembunyikan
             (`hidden`). Dengan begitu halaman, filter, dan pencarian tabel
             karyawan tidak ter-reset saat berpindah tab. */}
+        {section.form.pesertaAcak && (
+          <div className="mt-5" hidden={pesertaTab !== "acak"}>
+            <AcakPesertaPerLevel
+              onApply={changeParticipants}
+              toPeserta={participantFromEmployee}
+              disabled={saving}
+            />
+          </div>
+        )}
+
         <div className="mt-5" hidden={pesertaTab !== "tabel"}>
           <PilihKaryawanTable
             peserta={values.peserta}
             onChange={changeParticipants}
+            toPeserta={participantFromEmployee}
             disabled={saving}
           />
         </div>
 
         <div className="mt-5" hidden={pesertaTab !== "excel"}>
-          <UnggahPesertaExcel trainingId={idPelatihan} onImport={applyImport} />
+          <UnggahPesertaExcel
+            trainingId={idPelatihan}
+            onImport={applyImport}
+            jenisBiayaTetap={jenisBiayaTetap}
+          />
         </div>
       </Card>
 
@@ -483,7 +748,9 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
           title={
             <span className="flex items-center gap-2">
               Informasi Peserta & Alokasi Biaya Riil
-              <Badge tone="emerald">{values.peserta.length} Peserta Terpilih</Badge>
+              <Badge tone="emerald">
+                {values.peserta.length} Peserta Terpilih
+              </Badge>
             </span>
           }
           description="Isi biaya perjalanan dinas (transport, per diem, penginapan) untuk tiap peserta"
@@ -492,7 +759,8 @@ export default function LaporanPsdmForm({ trainingId, laporanId }: LaporanPsdmFo
         <div className="mt-5">
           <PesertaBiayaTable
             peserta={values.peserta}
-            biayaPelatihan={toNumber(values.biayaPelatihan)}
+            jenisBiaya={values.jenisBiaya}
+            biayaPelatihan={nominalBiaya}
             onCostChange={changeParticipantCost}
             onRemove={removeParticipant}
             disabled={saving}

@@ -64,16 +64,6 @@ function Amount({ value }: { value: number }) {
   );
 }
 
-function SisaValue({ anggaran, realisasi }: Row) {
-  const over = isOverTarget(realisasi, anggaran);
-  return (
-    <span style={over ? { color: OVER_COLOR } : undefined}>
-      {over && "+"}
-      <Amount value={Math.abs(anggaran - realisasi)} />
-    </span>
-  );
-}
-
 /**
  * Rincian realisasi biaya per HO/regional atau per kategori RKAP, dengan
  * kolom yang sama seperti panel rincian chart biaya. PSDM bisa dibuka-tutup.

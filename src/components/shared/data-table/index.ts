@@ -12,6 +12,7 @@
 
 // Lapisan komponen
 export { DataTable } from "./DataTable";
+export { TABLE_HEAD_CLASS } from "./tableTheme";
 export {
   DataTableProvider,
   useDataTableContext,
@@ -64,7 +65,6 @@ export {
 } from "./dataTableFeatures";
 export {
   actionsColumn,
-  badgeColumn,
   linkColumn,
   NUMBER_CELL_CLASS,
   numberColumn,
@@ -80,7 +80,6 @@ export {
   defineTableConfig,
   densityCellClass,
   densityPaddingXClass,
-  extendTableConfig,
   TABLE_CONFIG_DEFAULTS,
   type TableConfig,
   type TableDensity,

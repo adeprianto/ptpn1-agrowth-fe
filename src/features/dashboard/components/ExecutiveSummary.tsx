@@ -312,6 +312,27 @@ function TrainingHourSummaryCard() {
     row.realisasi > best.realisasi ? row : best,
   );
 
+  // RKAP (peserta × jam/orang) vs realisasi jam per level BOD
+  const jamRows = LEVELS.map((level) => ({
+    key: String(level),
+    label: <LevelName key="level" level={level} />,
+    rkapPeserta: sumBy(
+      pesertaPerRegional,
+      (row) => row.targetPeserta[levelKey(level)],
+    ),
+    rkapJam: targetJamPerLevel[level],
+    peserta: sumBy(pesertaPerRegional, (row) => row[levelKey(level)]),
+    jam: jamPerLevel(level),
+  }));
+  const jamTotal = {
+    key: "total",
+    label: "Total",
+    rkapPeserta: sumBy(jamRows, (row) => row.rkapPeserta),
+    rkapJam: target,
+    peserta,
+    jam: realisasi,
+  };
+
   return (
     <SummaryCard eyebrow="Kapabilitas" title="Konsolidasi Jam Pembelajaran">
       <p className="text-[11px] text-slate-500">Volume Pelaksanaan Jam</p>
@@ -361,52 +382,91 @@ function TrainingHourSummaryCard() {
         <MiniTable
           columns={[
             { label: "Level" },
-            { label: "Rata²", align: "right" },
-            { label: "Jam", sublabel: "% Jam", align: "right" },
-            { label: "RKAP", sublabel: "% RKAP", align: "right" },
+            {
+              key: "rkapPeserta",
+              group: "RKAP",
+              label: "Peserta",
+              align: "right",
+            },
+            {
+              key: "rkapJamOrang",
+              group: "RKAP",
+              label: "Jam/Orang",
+              align: "right",
+            },
+            {
+              key: "rkapJam",
+              group: "RKAP",
+              label: "Target Jam",
+              align: "right",
+            },
+            {
+              key: "realPeserta",
+              group: "Realisasi",
+              label: "Peserta",
+              sublabel: "% RKAP",
+              align: "right",
+            },
+            {
+              key: "realJamOrang",
+              group: "Realisasi",
+              label: "Jam/Orang",
+              align: "right",
+            },
+            {
+              key: "realJam",
+              group: "Realisasi",
+              label: "Total Realisasi",
+              sublabel: "% RKAP",
+              align: "right",
+            },
           ]}
-          rows={LEVELS.map((level) => {
-            const jam = jamPerLevel(level);
-            const pesertaLevel = sumBy(
-              pesertaPerRegional,
-              (row) => row[levelKey(level)],
-            );
-            return {
-              key: String(level),
-              cells: [
-                <LevelName key="level" level={level} />,
-                pesertaLevel > 0 ? formatDecimal(jam / pesertaLevel, 2) : "-",
-                <Stacked
-                  key="jam"
-                  main={formatNumber(jam)}
-                  sub={formatPercent(share(jam, realisasi))}
-                />,
-                <Stacked
-                  key="rkap"
-                  main={formatNumber(targetJamPerLevel[level])}
-                  sub={
-                    <CapaianValue
-                      percent={capaian(jam, targetJamPerLevel[level])}
-                    />
-                  }
-                />,
-              ],
-            };
-          })}
+          rows={[...jamRows, jamTotal].map((row) => ({
+            key: row.key,
+            emphasis: row.key === "total",
+            cells: [
+              row.label,
+              formatNumber(row.rkapPeserta),
+              formatDecimal(row.rkapJam / Math.max(row.rkapPeserta, 1), 1),
+              formatNumber(row.rkapJam),
+              <Stacked
+                key="peserta"
+                main={formatNumber(row.peserta)}
+                sub={
+                  <CapaianValue
+                    percent={capaian(row.peserta, row.rkapPeserta)}
+                  />
+                }
+              />,
+              row.peserta > 0 ? formatDecimal(row.jam / row.peserta, 1) : "-",
+              <Stacked
+                key="jam"
+                main={formatNumber(row.jam)}
+                sub={<CapaianValue percent={capaian(row.jam, row.rkapJam)} />}
+              />,
+            ],
+          }))}
           legend={[
             {
-              term: "RKAP / Jam",
-              description: "jumlah jam (RKAP jam vs realisasi jam)",
+              term: "RKAP Peserta",
+              description: "target jumlah orang yang ikut pelatihan",
+            },
+            {
+              term: "RKAP Jam/Orang",
+              description: "target jam pembelajaran per orang di level tsb",
+            },
+            {
+              term: "Target Jam",
+              description: "RKAP peserta × RKAP jam/orang",
+            },
+            {
+              term: "Realisasi Jam/Orang",
+              description: "total realisasi jam ÷ realisasi peserta",
             },
             {
               term: "% RKAP",
               description:
-                "realisasi jam dibanding RKAP jam level tsb (▲ = melebihi)",
-            },
-            { term: "% Jam", description: "porsi dari total jam pembelajaran" },
-            {
-              term: "Rata²",
-              description: "rata-rata jam per peserta di level tsb",
+                "realisasi dibanding RKAP-nya (▲ = melebihi)",
             },
           ]}
         />
@@ -434,10 +494,14 @@ export function ExecutiveSummary() {
         </div>
       </div>
 
-      {/* Baris 2: kepesertaan & kapabilitas berdampingan */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <ParticipantSummaryCard />
-        <TrainingHourSummaryCard />
+      {/* Baris 2: kepesertaan (4) & kapabilitas (6); tabel jam lebih lebar */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-10">
+        <div className="grid lg:col-span-4">
+          <ParticipantSummaryCard />
+        </div>
+        <div className="grid lg:col-span-6">
+          <TrainingHourSummaryCard />
+        </div>
       </div>
     </div>
   );

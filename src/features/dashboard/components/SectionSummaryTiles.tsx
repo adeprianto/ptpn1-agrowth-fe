@@ -62,10 +62,6 @@ const levelRange = (levels: readonly Level[]) =>
 export function CostSummaryTiles() {
   const { anggaran, realisasi, entityTertinggi } = ringkasanBiaya;
   const serapan = share(realisasi, anggaran);
-  const miliar = (entityTertinggi.realisasi / 1_000_000_000).toLocaleString(
-    "id-ID",
-    { maximumFractionDigits: 2 },
-  );
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -87,7 +83,7 @@ export function CostSummaryTiles() {
       />
       <KpiTile
         label="Entitas Realisasi Biaya Tertinggi"
-        value={`Rp ${miliar} Miliar`}
+        value={formatRupiah(entityTertinggi.realisasi)}
         caption={`${formatEntityName(entityTertinggi.regional)} (${entityTertinggi.kategoriTerbesar})`}
         captionColor={GREEN}
       />

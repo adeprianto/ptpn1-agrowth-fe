@@ -1,87 +1,46 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 
-import AuthUser, { toAuthUser } from "@/types/auth";
-import { apiGet, apiPost } from "@/lib/http-client";
-import type { UserResource } from "@/types/api/user";
+import type AuthUser from "@/types/auth";
+import { apiPost } from "@/lib/http-client";
 
 interface AuthContextValue {
-  user: AuthUser | null;
-  /** true selama pengecekan sesi pertama ke /api/auth/me */
-  loading: boolean;
-  /** Dipanggil setelah login berhasil supaya context langsung terisi */
-  setUser: (user: AuthUser) => void;
+  user: AuthUser;
+  /** Cabut token & buang cookie; navigasi ke /login diurus pemanggilnya */
   logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 /**
- * Menyimpan sesi untuk seluruh app. Token ada di cookie HttpOnly, jadi
- * satu-satunya cara tahu user sedang login adalah memanggil route handler
- * `/api/auth/me` — browser tidak pernah menyentuh backend langsung.
+ * Membagikan user yang sedang login ke komponen client di area dashboard.
+ *
+ * User-nya sudah diambil di server oleh layout dashboard (lib/session.ts),
+ * jadi provider ini tidak perlu memanggil /api/auth/me dan tidak punya
+ * keadaan "memuat".
  */
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<{ user: AuthUser | null; loading: boolean }>(
-    { user: null, loading: true },
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    apiGet<UserResource>("/api/auth/me", undefined, controller.signal)
-      .then(({ data }) => {
-        setState({ user: toAuthUser(data), loading: false });
-      })
-      .catch(() => {
-        // 401 = belum login. Error lain juga diperlakukan sebagai "tidak login"
-        // supaya app tidak menggantung di layar loading.
-        if (!controller.signal.aborted) {
-          setState({ user: null, loading: false });
-        }
-      });
-
-    return () => controller.abort();
-  }, []);
-
-  const setUser = useCallback((user: AuthUser) => {
-    setState({ user, loading: false });
-  }, []);
-
+export function AuthProvider({ user, children }: { user: AuthUser; children: ReactNode }) {
   const logout = useCallback(async () => {
     try {
       await apiPost("/api/auth/logout");
     } catch (error) {
       // Cookie tetap dibuang di sisi server pada kasus apa pun; kalaupun
-      // request gagal total, user tetap dikeluarkan dari state lokal.
+      // request gagal total, pemanggil tetap mengarahkan user ke /login.
       console.error("Logout gagal dikirim ke server:", error);
-    } finally {
-      setState({ user: null, loading: false });
     }
   }, []);
 
-  return (
-    <AuthContext.Provider
-      value={{ user: state.user, loading: state.loading, setUser, logout }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  const value = useMemo(() => ({ user, logout }), [user, logout]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuthContext(): AuthContextValue {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error("useAuthContext harus dipakai di dalam <AuthProvider>");
+    throw new Error("useAuthContext harus dipakai di dalam <AuthProvider> (area dashboard)");
   }
 
   return context;

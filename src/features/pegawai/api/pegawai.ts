@@ -10,6 +10,7 @@ import {
   toEmployeeDetail,
   toEmployeeFilterOptions,
   toEmployeeSummary,
+  type Pegawai,
   type PegawaiDetail,
   type PegawaiFilterOptions,
 } from "../model/pegawai";
@@ -111,4 +112,36 @@ export async function getEmployeeDetail(
   );
 
   return toEmployeeDetail(data);
+}
+
+/**
+ * GET /api/employees/random-sample — `total` pegawai acak dalam cakupan akun.
+ *
+ * `perLevel` = jumlah per level BOD, mis. { 1: 10, 4: 40 }; sisa `total` yang
+ * belum dibagi diambil acak dari semua level. Level yang kekurangan pegawai
+ * ditutup dari level lain, jadi jumlah hasilnya tetap `total` (selama pegawai
+ * dalam cakupan akun cukup). Hasil terurut dari level BOD lalu nama.
+ *
+ * `entityId` mempersempitnya ke satu entity beserta unit di bawahnya — dipakai
+ * laporan Program Budaya, yang pesertanya harus dari entity pelapor.
+ */
+export async function getRandomEmployees(
+  total: number,
+  perLevel: Record<number, number>,
+  entityId?: string,
+  signal?: AbortSignal,
+): Promise<Pegawai[]> {
+  const levels = Object.fromEntries(
+    Object.entries(perLevel)
+      .filter(([, jumlah]) => jumlah > 0)
+      .map(([level, jumlah]) => [`levels[${level}]`, jumlah]),
+  );
+
+  const { data } = await apiGet<EmployeeResource[]>(
+    "/api/employees/random-sample",
+    { total, entity_id: entityId, ...levels },
+    signal,
+  );
+
+  return data.map(toEmployee);
 }

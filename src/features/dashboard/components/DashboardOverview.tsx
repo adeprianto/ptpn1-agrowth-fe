@@ -15,13 +15,15 @@ import { RegionalParticipantsChart } from "./charts/RegionalParticipantsChart";
 import { TrainingHourChart } from "./charts/TrainingHourChart";
 import { CompetencyHourChart } from "./charts/CompetencyHourChart";
 import { CompetencyMatrixTable } from "./charts/CompetencyMatrixTable";
-import { LevelMatrixTable } from "./charts/LevelMatrixTable";
 import {
-  ENTITIES,
-  TAHUN_ANGGARAN,
-  jamPerRegional,
-  pesertaPerRegional,
-} from "./charts/dashboardDummyData";
+  ParticipantLevelMatrix,
+  TrainingHourLevelMatrix,
+} from "./charts/LevelMatrixTable";
+import {
+  ParticipantTrendChart,
+  TrainingHourTrendChart,
+} from "./charts/LevelTrendChart";
+import { ENTITIES, TAHUN_ANGGARAN } from "./charts/dashboardDummyData";
 
 export function DashboardOverview() {
   return (
@@ -63,7 +65,7 @@ export function DashboardOverview() {
 
         <DashboardCard
           title="Tren Biaya Pengembangan SDM"
-          subtitle="Melihat kenaikan/penurunan biaya per bulan/tahun"
+          subtitle="Melihat kenaikan/penurunan biaya per bulan atau akumulasi sampai bulan ini"
         >
           <DevelopmentCostTrendChart />
         </DashboardCard>
@@ -87,6 +89,13 @@ export function DashboardOverview() {
         </DashboardCard>
 
         <DashboardCard
+          title="Tren Peserta Pelatihan"
+          subtitle="Perkembangan RKAP dan realisasi peserta per bulan atau akumulasi sampai bulan ini"
+        >
+          <ParticipantTrendChart />
+        </DashboardCard>
+
+        <DashboardCard
           title="Distribusi Peserta Berdasarkan Level BOD"
           subtitle="Komposisi jenjang struktural kepemimpinan dan teknis di masing-masing regional"
         >
@@ -97,7 +106,7 @@ export function DashboardOverview() {
           title="Matrix Capaian per Level BOD & Regional"
           subtitle="Jumlah peserta per level BOD di tiap regional"
         >
-          <LevelMatrixTable data={pesertaPerRegional} measure="peserta" unit="orang" />
+          <ParticipantLevelMatrix />
         </DashboardCard>
       </DashboardSection>
 
@@ -117,15 +126,17 @@ export function DashboardOverview() {
         </DashboardCard>
 
         <DashboardCard
+          title="Tren Jam Pembelajaran"
+          subtitle="Perkembangan RKAP dan realisasi jam pembelajaran per bulan atau akumulasi sampai bulan ini"
+        >
+          <TrainingHourTrendChart />
+        </DashboardCard>
+
+        <DashboardCard
           title="Matrix Jam Pembelajaran per Level BOD & Regional"
           subtitle="Realisasi jam pembelajaran per level BOD di tiap regional"
         >
-          <LevelMatrixTable
-            data={jamPerRegional}
-            measure="jam pembelajaran"
-            unit="jam"
-            heatRgb="59, 130, 246"
-          />
+          <TrainingHourLevelMatrix />
         </DashboardCard>
 
         <DashboardCard

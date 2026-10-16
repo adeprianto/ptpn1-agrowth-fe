@@ -11,15 +11,29 @@
  * Form mengisi jam/hari dan biaya pelatihan sekali untuk semua peserta,
  * sedangkan biaya perjalanan dinas (transport, per diem, penginapan) diisi
  * per peserta di tabel "Informasi Peserta & Alokasi Biaya Riil".
+ *
+ * Biaya pelatihan bisa diisi per peserta, atau sekali per kegiatan yang lalu
+ * dibagi rata ke seluruh peserta (lihat `learningCostShare`). Total jam
+ * memakai hari efektif: hari kalender dikurangi tanggal libur yang ditandai.
  */
 import type { SelectOption } from "@/components/ui";
 import type {
+  LearningCostType,
   TrainingRealizationDetailResource,
   TrainingRealizationPayload,
   TrainingRealizationResource,
   TrainingRealizationSummary,
 } from "@/types/api/training-realization";
+import { toPesertaPerEntity, type PesertaPerEntity } from "@/features/organisasi/model/entity";
 import { getPlacementRegional, type Pegawai } from "@/features/pegawai/model/pegawai";
+import { effectiveDays } from "@/lib/holiday-dates";
+
+export type JenisBiayaPelatihan = LearningCostType;
+
+export const JENIS_BIAYA_PELATIHAN_LABEL: Record<JenisBiayaPelatihan, string> = {
+  per_person: "Per Peserta",
+  per_activity: "Per Kegiatan",
+};
 
 /* -------------------------------------------------------------------------- */
 /* 1. Pilihan dropdown                                                         */
@@ -31,26 +45,20 @@ export const METODE_OPTIONS: SelectOption[] = [
   { value: "hybrid", label: "Hybrid (Offline & Online)" },
 ];
 
-// Backend menyimpan kategori & alokasi sebagai teks biasa, jadi nilai yang
-// disimpan sama dengan labelnya. Tambah/ubah pilihannya cukup di sini.
-export const KATEGORI_BIAYA_OPTIONS: SelectOption[] = [
-  "PSDM - Pengembangan BOD & BOC",
-  "PSDM - Agro Wallet",
-  "PSDM - In House Training",
-  "PSDM - Public Training",
-  "PSDM - Kursus Jabatan",
-  "PSDM - Sertifikasi",
-  "PSDM - Program Study Banding",
-  "PSDM - Program Pendidikan Lanjut",
-].map((value) => ({ value, label: value }));
+// Pilihan Kategori Biaya diambil dari kategori RKAP (getKategoriBiayaOptions),
+// pilihan Alokasi Biaya dari data entity (getCostAllocationOptions).
 
-export const ALOKASI_BIAYA_OPTIONS: SelectOption[] = [
-  "Head Office",
-  "Regional",
-].map((value) => ({ value, label: value }));
+/**
+ * Label sel biaya per kegiatan di template Excel peserta (Program Budaya).
+ * Template menulisnya di kolom A, nominalnya di kolom B; impor mencari label
+ * ini untuk tahu bahwa biaya di file adalah per kegiatan.
+ */
+export const TEMPLATE_PER_KEGIATAN_LABEL = "Biaya Pelatihan per Kegiatan*";
 
 /** Label metode untuk tabel, mis. "offline" -> "Tatap Muka / Luring (Offline)". */
 export function methodLabel(metode: string): string {
+  // data lama hasil impor Excel tidak mencatat metode
+  if (!metode) return "-";
   return METODE_OPTIONS.find((option) => option.value === metode)?.label ?? metode;
 }
 
@@ -66,6 +74,10 @@ export function needsLocation(metode: string): boolean {
 export const PESAN_PELATIHAN_NONAKTIF =
   "Pelatihan ini non-aktif, sehingga laporannya hanya dapat dilihat — tidak dapat ditambah, diubah, maupun dihapus.";
 
+/** Laporan hasil upload yang memuat peserta belum terdaftar tidak bisa disimpan lewat form. */
+export const PESAN_ADA_PESERTA_BELUM_TERDAFTAR =
+  "Laporan ini memuat peserta yang belum terdaftar di data karyawan, sehingga tidak bisa diubah lewat form. Ubah lewat upload ulang Excel, atau lengkapi no SAP pesertanya di halaman Peserta Belum Terdaftar.";
+
 /* -------------------------------------------------------------------------- */
 /* 2. Bentuk data untuk komponen                                               */
 /* -------------------------------------------------------------------------- */
@@ -78,9 +90,22 @@ export interface Laporan {
   kota: string | null;
   tanggalMulai: string;
   tanggalAkhir: string;
+  /** Hari kalender dikurangi libur; pada data impor Excel nilainya dari file */
+  durasiHari: number;
+  /** Data impor yang tanggal liburnya belum ditandai -> badge "Perlu dicek" */
+  perluDicek: boolean;
+  /**
+   * Biaya pelatihan dari upload hanya terisi sebagian (dipakai nilai terkecil)
+   * -> badge "Biaya perlu dicek"; hilang setelah laporan disimpan lewat form
+   */
+  biayaPerluDicek: boolean;
   jumlahPeserta: number;
   totalJam: number;
   totalBiaya: number;
+  /** Nama kategori biaya (kategori RKAP) laporan ini */
+  kategoriBiaya: string;
+  /** Jumlah peserta per HO / Regional */
+  pesertaPerEntity: PesertaPerEntity;
 }
 
 /** Satu karyawan peserta beserta biaya perjalanan dinasnya. */
@@ -94,6 +119,11 @@ export interface Peserta {
   biayaTransport: number;
   biayaPerDiem: number;
   biayaPenginapan: number;
+  /**
+   * Peserta hasil upload yang belum ada di data karyawan. Hanya untuk
+   * ditampilkan; form laporan tidak bisa menyimpan peserta seperti ini.
+   */
+  belumTerdaftar?: boolean;
 }
 
 /** Kolom biaya per peserta yang bisa diubah di tabel. */
@@ -106,6 +136,8 @@ export type BiayaPesertaField = "biayaTransport" | "biayaPerDiem" | "biayaPengin
 export interface LaporanFormValues {
   tanggalMulai: string;
   tanggalAkhir: string;
+  /** Tanggal libur "YYYY-MM-DD" di antara mulai & akhir, terurut */
+  tanggalLibur: string[];
   metode: string;
   kota: string;
   alamat: string;
@@ -113,9 +145,12 @@ export interface LaporanFormValues {
   jamExperiential: string;
   jamSocial: string;
   jamFormal: string;
+  /** Id kategori RKAP; "" = belum dipilih. Program Budaya tidak memilih (selalu Program Budaya Perusahaan) */
   kategoriBiaya: string;
+  /** Id entity Head Office / Regional yang menanggung biaya; "" = belum dipilih */
   alokasiBiaya: string;
-  /** Biaya pelatihan untuk SATU peserta */
+  jenisBiaya: JenisBiayaPelatihan;
+  /** Per peserta: biaya SATU peserta. Per kegiatan: biaya seluruh kegiatan. */
   biayaPelatihan: string;
   peserta: Peserta[];
 }
@@ -123,6 +158,7 @@ export interface LaporanFormValues {
 export const emptyLaporanForm: LaporanFormValues = {
   tanggalMulai: "",
   tanggalAkhir: "",
+  tanggalLibur: [],
   metode: "",
   kota: "",
   alamat: "",
@@ -131,6 +167,7 @@ export const emptyLaporanForm: LaporanFormValues = {
   jamFormal: "",
   kategoriBiaya: "",
   alokasiBiaya: "",
+  jenisBiaya: "per_person",
   biayaPelatihan: "",
   peserta: [],
 };
@@ -138,7 +175,10 @@ export const emptyLaporanForm: LaporanFormValues = {
 export interface LaporanSummary {
   totalBiaya: number;
   totalJam: number;
+  /** Keikutsertaan: dihitung setiap kali ikut pelatihan */
   totalPeserta: number;
+  /** Karyawan unik */
+  totalKaryawan: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -163,6 +203,38 @@ export function countDays(tanggalMulai: string, tanggalAkhir: string): number {
   return selisih >= 0 ? Math.round(selisih / satuHari) + 1 : 0;
 }
 
+/** Hari efektif pelatihan: hari kalender dikurangi tanggal libur. */
+export function countEffectiveDays(
+  form: Pick<LaporanFormValues, "tanggalMulai" | "tanggalAkhir" | "tanggalLibur">,
+): number {
+  return effectiveDays(form.tanggalLibur, form.tanggalMulai, form.tanggalAkhir);
+}
+
+/**
+ * Biaya pelatihan yang ditanggung peserta ke-`index` (urutan di daftar).
+ *
+ * Per peserta: nominalnya sendiri. Per kegiatan: nominal dibagi rata ke
+ * `jumlahPeserta` dalam rupiah bulat; sisa pembagiannya ditambahkan Rp1 ke
+ * peserta-peserta pertama supaya jumlahnya tetap sama dengan nominal.
+ */
+export function learningCostShare(
+  jenis: JenisBiayaPelatihan,
+  nominal: number,
+  jumlahPeserta: number,
+  index: number,
+): number {
+  if (jenis === "per_person") return nominal;
+  if (jumlahPeserta === 0) return 0;
+
+  const bagian = Math.floor(nominal / jumlahPeserta);
+  return bagian + (index < nominal % jumlahPeserta ? 1 : 0);
+}
+
+/** Total biaya pelatihan seluruh peserta (sebelum biaya perjalanan dinas). */
+export function totalLearningCost(jenis: JenisBiayaPelatihan, nominal: number, jumlahPeserta: number): number {
+  return jenis === "per_person" ? nominal * jumlahPeserta : jumlahPeserta === 0 ? 0 : nominal;
+}
+
 /** Transport + per diem + penginapan untuk satu peserta. */
 export function totalTransportCost(peserta: Peserta): number {
   return peserta.biayaTransport + peserta.biayaPerDiem + peserta.biayaPenginapan;
@@ -181,13 +253,18 @@ export function toTrainingRealization(resource: TrainingRealizationResource): La
   return {
     id: String(resource.id),
     trainingId: resource.training_id === null ? null : String(resource.training_id),
-    metode: resource.learning_method,
+    metode: resource.learning_method ?? "",
     kota: resource.learning_city,
     tanggalMulai: resource.start_date,
     tanggalAkhir: resource.end_date,
+    durasiHari: resource.duration_days,
+    perluDicek: resource.duration_days_mismatch,
+    biayaPerluDicek: resource.cost_needs_review,
     jumlahPeserta: resource.total_participants,
     totalJam: resource.total_duration_learning_hours,
     totalBiaya: resource.total_cost,
+    kategoriBiaya: resource.financing_category,
+    pesertaPerEntity: toPesertaPerEntity(resource.participants_per_entity),
   };
 }
 
@@ -196,6 +273,7 @@ export function toTrainingRealizationSummary(resource: TrainingRealizationSummar
     totalBiaya: resource.total_cost,
     totalJam: resource.total_learning_hours,
     totalPeserta: resource.total_participants,
+    totalKaryawan: resource.unique_employees,
   };
 }
 
@@ -216,6 +294,22 @@ export function participantFromEmployee(pegawai: Pegawai): Peserta {
 
 function toParticipant(detail: TrainingRealizationDetailResource): Peserta {
   const employee = detail.employee;
+  const unregistered = detail.unregistered_participant;
+
+  if (detail.employee_id === null && unregistered) {
+    return {
+      pegawaiId: `belum-terdaftar-${unregistered.id}`,
+      nik: unregistered.sap ?? "-",
+      nama: unregistered.name ?? "(nama belum diisi)",
+      regional: "-",
+      penempatan: unregistered.entity?.name ?? "-",
+      jabatan: unregistered.position,
+      biayaTransport: detail.transport_cost,
+      biayaPerDiem: detail.perdiem_cost,
+      biayaPenginapan: detail.accomodation_cost,
+      belumTerdaftar: true,
+    };
+  }
 
   return {
     pegawaiId: String(detail.employee_id),
@@ -226,36 +320,54 @@ function toParticipant(detail: TrainingRealizationDetailResource): Peserta {
     jabatan: employee?.jabatan?.name ?? null,
     biayaTransport: detail.transport_cost,
     biayaPerDiem: detail.perdiem_cost,
-    biayaPenginapan: detail.travel_expense_cost,
+    biayaPenginapan: detail.accomodation_cost,
   };
 }
 
 /**
  * Isi form dari laporan yang sedang diedit.
  *
- * Backend menyimpan TOTAL jam per peserta (jam/hari x jumlah hari) dan biaya
+ * Backend menyimpan TOTAL jam per peserta (jam/hari x hari efektif) dan biaya
  * pelatihan per peserta. Karena semua peserta memakai nilai yang sama, nilai
- * form cukup dibaca dari peserta pertama lalu jamnya dibagi jumlah hari.
+ * form cukup dibaca dari peserta pertama lalu jamnya dibagi `duration_days`.
+ * Biaya per kegiatan dikembalikan dari jumlah biaya pelatihan semua peserta.
+ *
+ * `jenisBiayaPaksa` dipakai halaman yang mengunci jenis biaya (Program Budaya:
+ * selalu per kegiatan); laporan lama yang tersimpan per peserta ikut dibaca
+ * sebagai total biaya seluruh peserta.
  */
-export function toTrainingRealizationFormValues(resource: TrainingRealizationResource): LaporanFormValues {
+export function toTrainingRealizationFormValues(
+  resource: TrainingRealizationResource,
+  jenisBiayaPaksa?: JenisBiayaPelatihan,
+): LaporanFormValues {
   const details = resource.details ?? [];
   const pertama = details[0];
   const hari = resource.duration_days || 1;
   const perDay = (totalJam: number | undefined) =>
     pertama ? String(Math.round((totalJam ?? 0) / hari)) : "";
+  // data lama hasil impor Excel tidak mencatat jenisnya: dianggap per peserta
+  const jenisBiaya = jenisBiayaPaksa ?? resource.learning_cost_type ?? "per_person";
+  const biayaPelatihan =
+    jenisBiaya === "per_activity"
+      ? details.reduce((jumlah, detail) => jumlah + detail.learning_cost, 0)
+      : pertama?.learning_cost;
 
   return {
     tanggalMulai: resource.start_date,
     tanggalAkhir: resource.end_date,
-    metode: resource.learning_method,
+    tanggalLibur: resource.holiday_dates ?? [],
+    // metode & alokasi bisa kosong pada data lama hasil impor Excel
+    metode: resource.learning_method ?? "",
     kota: resource.learning_city ?? "",
     alamat: resource.learning_location ?? "",
     jamExperiential: perDay(pertama?.experiental_learning_hours),
     jamSocial: perDay(pertama?.social_learning_hours),
     jamFormal: perDay(pertama?.formal_learning_hours),
-    kategoriBiaya: resource.financing_category,
-    alokasiBiaya: resource.cost_allocation,
-    biayaPelatihan: pertama ? String(pertama.learning_cost) : "",
+    kategoriBiaya: resource.rkap_category_id === null ? "" : String(resource.rkap_category_id),
+    alokasiBiaya:
+      resource.cost_allocation_entity_id === null ? "" : String(resource.cost_allocation_entity_id),
+    jenisBiaya,
+    biayaPelatihan: biayaPelatihan === undefined ? "" : String(biayaPelatihan),
     peserta: details.map(toParticipant),
   };
 }
@@ -265,11 +377,13 @@ export function toTrainingRealizationPayload(
   trainingId: string,
   form: LaporanFormValues,
 ): TrainingRealizationPayload {
-  const hari = countDays(form.tanggalMulai, form.tanggalAkhir);
+  // jam dikalikan hari efektif; backend menghitung ulang angka yang sama untuk duration_days
+  const hari = countEffectiveDays(form);
   const jamExperiential = toNumber(form.jamExperiential);
   const jamSocial = toNumber(form.jamSocial);
   const jamFormal = toNumber(form.jamFormal);
   const biayaPelatihan = toNumber(form.biayaPelatihan);
+  const jumlahPeserta = form.peserta.length;
   const adaLokasi = needsLocation(form.metode);
   // tahun & bulan laporan mengikuti tanggal mulai, mis. "2026-03-16" -> 2026, 3
   const [tahun, bulan] = form.tanggalMulai.split("-").map(Number);
@@ -284,20 +398,22 @@ export function toTrainingRealizationPayload(
     month: bulan,
     start_date: form.tanggalMulai,
     end_date: form.tanggalAkhir,
-    duration_days: hari,
+    holiday_dates: form.tanggalLibur,
     learning_hours_per_day: jamExperiential + jamSocial + jamFormal,
-    financing_category: form.kategoriBiaya,
-    cost_allocation: form.alokasiBiaya,
-    details: form.peserta.map((peserta) => ({
+    rkap_category_id: form.kategoriBiaya ? Number(form.kategoriBiaya) : null,
+    learning_cost_type: form.jenisBiaya,
+    // sudah dipastikan terisi oleh validasi form sebelum sampai ke sini
+    cost_allocation_entity_id: Number(form.alokasiBiaya),
+    details: form.peserta.map((peserta, index) => ({
       employee_id: Number(peserta.pegawaiId),
       // yang disimpan backend adalah total jam selama pelatihan
       experiental_learning_hours: jamExperiential * hari,
       social_learning_hours: jamSocial * hari,
       formal_learning_hours: jamFormal * hari,
-      learning_cost: biayaPelatihan,
+      learning_cost: learningCostShare(form.jenisBiaya, biayaPelatihan, jumlahPeserta, index),
       transport_cost: peserta.biayaTransport,
       perdiem_cost: peserta.biayaPerDiem,
-      travel_expense_cost: peserta.biayaPenginapan,
+      accomodation_cost: peserta.biayaPenginapan,
     })),
   };
 }

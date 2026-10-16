@@ -41,6 +41,7 @@ interface CategoryRowProps {
 function CategoryRow({ label, anggaran, realisasi, toggle }: CategoryRowProps) {
   const percent = usage({ anggaran, realisasi });
   const overBudget = percent > 100;
+  const selisih = anggaran - realisasi;
 
   const content = (
     <>
@@ -61,12 +62,28 @@ function CategoryRow({ label, anggaran, realisasi, toggle }: CategoryRowProps) {
             </span>
           )}
         </span>
-        <span
-          className="flex shrink-0 items-center gap-1.5 font-semibold text-slate-700"
-          style={overBudget ? { color: OVER_COLOR } : undefined}
-        >
-          {overBudget && <OverBadge />}
-          {formatPercent(percent)}
+        <span className="flex shrink-0 items-center gap-2">
+          {/* Selisih = RKAP − realisasi; "+" oranye kalau realisasi melebihi */}
+          <span
+            className="whitespace-nowrap text-[11px] text-slate-400"
+            title={overBudget ? "Realisasi melebihi RKAP" : "Sisa RKAP"}
+          >
+            Selisih{" "}
+            <span
+              className="font-semibold text-emerald-700"
+              style={overBudget ? { color: OVER_COLOR } : undefined}
+            >
+              {selisih < 0 && "+"}
+              <Amount value={Math.abs(selisih)} />
+            </span>
+          </span>
+          <span
+            className="flex items-center gap-1.5 font-semibold text-slate-700"
+            style={overBudget ? { color: OVER_COLOR } : undefined}
+          >
+            {overBudget && <OverBadge />}
+            {formatPercent(percent)}
+          </span>
         </span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">

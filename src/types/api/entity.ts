@@ -62,3 +62,12 @@ export interface HeadOffice {
   jumlah_regional: number;
   jumlah_unit: number;
 }
+
+/**
+ * Jumlah peserta laporan PSDM dari satu Head Office / Regional; karyawan Unit
+ * dihitung ke Regional induknya (TrainingRealizationDetails::countPerEntity).
+ */
+export interface EntityParticipantCount {
+  entity_id: number;
+  participants: number;
+}

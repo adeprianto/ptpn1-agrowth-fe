@@ -1,5 +1,5 @@
-import LaporanPsdmList from "@/features/laporan-psdm/components/LaporanPsdmList";
+import { LaporanPsdmHub } from "@/features/laporan-psdm/components/LaporanPsdmHub";
 
-export default function LaporanPsdm() {
-    return <LaporanPsdmList />;
+export default function LaporanPsdmHubPage() {
+  return <LaporanPsdmHub />;
 }

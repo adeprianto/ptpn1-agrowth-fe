@@ -23,7 +23,6 @@ import {
   type PegawaiSortKey,
 } from "@/features/pegawai/api/pegawai";
 import { levelBodLabel, type Pegawai } from "@/features/pegawai/model/pegawai";
-import { participantFromEmployee, type Peserta } from "../model/laporan";
 
 const col = createDataTableColumnHelper<Pegawai>();
 
@@ -49,11 +48,26 @@ function scopeDescription(role: Role, namaKantor: string): string | null {
   return null;
 }
 
-interface PilihKaryawanTableProps {
+/** Bentuk minimal satu peserta: `pegawaiId` null untuk peserta tanpa data karyawan. */
+interface PesertaTerpilih {
+  pegawaiId: string | null;
+}
+
+interface PilihKaryawanTableProps<TPeserta extends PesertaTerpilih> {
   /** Karyawan yang sudah dicentang (dipegang oleh form) */
-  peserta: Peserta[];
+  peserta: TPeserta[];
   /** Dipanggil dengan daftar peserta yang baru setiap kali centang berubah */
-  onChange: (peserta: Peserta[]) => void;
+  onChange: (peserta: TPeserta[]) => void;
+  /**
+   * Ubah karyawan yang baru dicentang menjadi peserta form. Harus beridentitas
+   * tetap (fungsi di luar komponen atau useCallback) supaya tabel tidak dibuat ulang.
+   */
+  toPeserta: (pegawai: Pegawai) => TPeserta;
+  /**
+   * Batasi ke satu regional beserta unit di bawahnya, mis. regional pelapor
+   * laporan Program Budaya. Filter kolom Regional ikut disembunyikan.
+   */
+  regionalId?: string;
   disabled?: boolean;
 }
 
@@ -63,14 +77,32 @@ interface PilihKaryawanTableProps {
  * Data karyawan diambil per halaman dari API, sedangkan daftar yang
  * dicentang disimpan di form — jadi pilihan tidak hilang saat pindah halaman
  * atau mengganti pencarian.
+ *
+ * Dipakai form Laporan PSDM, form angkatan PLDP, dan laporan entity Program
+ * Budaya; masing-masing memberi
+ * `toPeserta` sendiri. Peserta tanpa `pegawaiId` (mis. alumni PLDP yang
+ * sudah tidak ada di data karyawan) tidak pernah tersentuh oleh centang.
  */
-export function PilihKaryawanTable({ peserta, onChange, disabled = false }: PilihKaryawanTableProps) {
+export function PilihKaryawanTable<TPeserta extends PesertaTerpilih>({
+  peserta,
+  onChange,
+  toPeserta,
+  regionalId,
+  disabled = false,
+}: PilihKaryawanTableProps<TPeserta>) {
   const { user } = useAuth();
-  const bolehFilter = FILTER_PER_ROLE[user.role];
+  const bolehFilter = useMemo(
+    () =>
+      regionalId
+        ? { ...FILTER_PER_ROLE[user.role], regional: false }
+        : FILTER_PER_ROLE[user.role],
+    [regionalId, user.role],
+  );
 
   const { tableState, rows, total, loading, error, startIndex } =
     useServerDataTable<Pegawai>({
       defaultSorting: [{ id: "name", desc: false }],
+      deps: [regionalId],
       // id kolom di tabel = nama parameter cari/filter/sort di backend
       fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
         getEmployeeList(
@@ -78,7 +110,7 @@ export function PilihKaryawanTable({ peserta, onChange, disabled = false }: Pili
             nik: filterText(filters.nik),
             name: filterText(filters.name),
             posisi: filterText(filters.posisi),
-            regionalIds: filterList(filters.regional),
+            regionalIds: regionalId ? [regionalId] : filterList(filters.regional),
             entityIds: filterList(filters.entity),
             levelBod: filterList(filters.level),
             sort: sort as PegawaiSortKey | undefined,
@@ -118,7 +150,7 @@ export function PilihKaryawanTable({ peserta, onChange, disabled = false }: Pili
     function toggleOne(pegawai: Pegawai, checked: boolean) {
       onChange(
         checked
-          ? [...peserta, participantFromEmployee(pegawai)]
+          ? [...peserta, toPeserta(pegawai)]
           : peserta.filter((item) => item.pegawaiId !== pegawai.id),
       );
     }
@@ -133,9 +165,9 @@ export function PilihKaryawanTable({ peserta, onChange, disabled = false }: Pili
               ...peserta,
               ...rows
                 .filter((pegawai) => !terpilih.has(pegawai.id))
-                .map(participantFromEmployee),
+                .map(toPeserta),
             ]
-          : peserta.filter((item) => !idHalamanIni.has(item.pegawaiId)),
+          : peserta.filter((item) => item.pegawaiId === null || !idHalamanIni.has(item.pegawaiId)),
       );
     }
 
@@ -216,7 +248,7 @@ export function PilihKaryawanTable({ peserta, onChange, disabled = false }: Pili
         }),
       ]),
     });
-  }, [peserta, onChange, rows, startIndex, bolehFilter, options, disabled]);
+  }, [peserta, onChange, toPeserta, rows, startIndex, bolehFilter, options, disabled]);
 
   const keterangan = scopeDescription(user.role, user.officeName);
 

@@ -9,12 +9,14 @@ import {
   NUMBER_CELL_CLASS,
   rowNumberColumn,
 } from "@/components/shared/data-table";
-import { CurrencyInput } from "@/components/ui";
+import { Badge, CurrencyInput } from "@/components/ui";
 import { formatRupiah, orDash } from "@/lib/format";
 import {
+  learningCostShare,
   participantTotalCost,
   totalTransportCost,
   type BiayaPesertaField,
+  type JenisBiayaPelatihan,
   type Peserta,
 } from "../model/laporan";
 
@@ -22,7 +24,9 @@ const col = createDataTableColumnHelper<Peserta>();
 
 interface PesertaBiayaTableProps {
   peserta: Peserta[];
-  /** Biaya pelatihan per peserta dari form — sama untuk semua peserta */
+  /** Cara biaya pelatihan diisi di form */
+  jenisBiaya: JenisBiayaPelatihan;
+  /** Nominal biaya pelatihan dari form: per peserta, atau total per kegiatan */
   biayaPelatihan: number;
   /** Ubah satu kolom biaya milik satu peserta (tidak dipakai saat `readOnly`) */
   onCostChange?: (pegawaiId: string, field: BiayaPesertaField, nilai: number) => void;
@@ -43,13 +47,20 @@ interface PesertaBiayaTableProps {
  */
 export function PesertaBiayaTable({
   peserta,
+  jenisBiaya,
   biayaPelatihan,
   onCostChange,
   onRemove,
   disabled = false,
   readOnly = false,
 }: PesertaBiayaTableProps) {
+  const jumlahPeserta = peserta.length;
+
   const config = useMemo(() => {
+    /** Bagian biaya pelatihan peserta di baris ke-`index` (urutan data, bukan urutan tampil). */
+    const biayaPelatihanOf = (index: number) =>
+      learningCostShare(jenisBiaya, biayaPelatihan, jumlahPeserta, index);
+
     /** Kolom kotak isian rupiah untuk satu jenis biaya perjalanan dinas. */
     const costColumn = (field: BiayaPesertaField, header: string) =>
       col.accessor(field, {
@@ -91,6 +102,17 @@ export function PesertaBiayaTable({
         col.accessor("nama", {
           header: "Nama Peserta",
           meta: { cellClassName: "font-medium text-slate-800" },
+          cell: ({ row }) => (
+            <span className="flex flex-wrap items-center gap-2">
+              {row.original.nama}
+              {/* peserta hasil upload yang belum ada di data karyawan */}
+              {row.original.belumTerdaftar && (
+                <Badge tone="amber" className="px-2 py-0.5">
+                  Belum terdaftar
+                </Badge>
+              )}
+            </span>
+          ),
         }),
         col.accessor("regional", {
           header: "Regional",
@@ -110,7 +132,7 @@ export function PesertaBiayaTable({
           id: "biayaPelatihan",
           header: "Biaya Pelatihan",
           meta: { align: "right", nowrap: true, cellClassName: "text-slate-700" },
-          cell: () => formatRupiah(biayaPelatihan),
+          cell: ({ row }) => formatRupiah(biayaPelatihanOf(row.index)),
         }),
         costColumn("biayaTransport", "Transport"),
         costColumn("biayaPerDiem", "Per Diem"),
@@ -129,7 +151,8 @@ export function PesertaBiayaTable({
           id: "total",
           header: "Total Biaya",
           meta: { align: "right", nowrap: true, cellClassName: "font-semibold text-slate-800" },
-          cell: ({ row }) => formatRupiah(participantTotalCost(row.original, biayaPelatihan)),
+          cell: ({ row }) =>
+            formatRupiah(participantTotalCost(row.original, biayaPelatihanOf(row.index))),
         }),
         // tombol keluarkan peserta hanya ada di form, bukan di halaman detail
         ...(readOnly
@@ -154,10 +177,12 @@ export function PesertaBiayaTable({
             ]),
       ]),
     });
-  }, [biayaPelatihan, onCostChange, onRemove, disabled, readOnly]);
+  }, [jenisBiaya, biayaPelatihan, jumlahPeserta, onCostChange, onRemove, disabled, readOnly]);
 
   const totalSemua = peserta.reduce(
-    (jumlah, item) => jumlah + participantTotalCost(item, biayaPelatihan),
+    (jumlah, item, index) =>
+      jumlah +
+      participantTotalCost(item, learningCostShare(jenisBiaya, biayaPelatihan, jumlahPeserta, index)),
     0,
   );
 

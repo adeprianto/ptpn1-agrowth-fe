@@ -8,6 +8,7 @@ import {
   type TrainingPayload,
   type TrainingResource,
 } from "@/types/api/training";
+import { toPesertaPerEntity, type PesertaPerEntity } from "@/features/organisasi/model/entity";
 
 export type {
   TrainingCompetencyType as JenisKompetensi,
@@ -36,6 +37,8 @@ export interface Pelatihan {
   aktif: boolean;
   /** Berapa kali pelatihan ini sudah direalisasikan */
   jumlahRealisasi: number;
+  /** Peserta seluruh laporannya per HO / Regional; kosong kalau tidak diminta */
+  pesertaPerEntity: PesertaPerEntity;
 }
 
 /** Isian form pelatihan; dipetakan ke `TrainingPayload` sebelum dikirim. */
@@ -75,6 +78,7 @@ export function toTraining(resource: TrainingResource): Pelatihan {
     tags: resource.tags,
     aktif: resource.status,
     jumlahRealisasi: resource.realizations_count ?? 0,
+    pesertaPerEntity: toPesertaPerEntity(resource.participants_per_entity),
   };
 }
 
@@ -106,7 +110,9 @@ export function toTrainingInput(row: Pelatihan): PelatihanInput {
     penyelenggaraId: row.penyelenggaraId ?? "",
     jenisPsdm: row.jenisPsdm as TrainingHrDevelopmentType,
     jenisKompetensi: row.jenisKompetensi as TrainingCompetencyType,
-    bidang: row.bidang as TrainingLearningSector,
+    // Data hasil impor Excel bisa tanpa bidang, atau bidangnya teks bebas di
+    // luar daftar pilihan; keduanya dikosongkan supaya dipilih ulang.
+    bidang: (row.bidang && row.bidang in BIDANG_LABEL ? row.bidang : "") as TrainingLearningSector,
     deskripsi: row.deskripsi ?? "",
     tags: row.tags,
     aktif: row.aktif,

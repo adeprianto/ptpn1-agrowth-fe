@@ -1,4 +1,5 @@
 import type {
+  EntityParticipantCount,
   EntityStatus,
   EntityTreeNode,
   EntityType,
@@ -82,4 +83,11 @@ export function toHeadOfficeDetail(resource: HeadOffice): HeadOfficeDetail {
     jumlahRegional: resource.jumlah_regional,
     jumlahUnit: resource.jumlah_unit,
   };
+}
+
+/** Peserta per entity (id Head Office / Regional -> jumlah peserta). */
+export type PesertaPerEntity = Record<string, number>;
+
+export function toPesertaPerEntity(counts: EntityParticipantCount[] | undefined): PesertaPerEntity {
+  return Object.fromEntries((counts ?? []).map((item) => [String(item.entity_id), item.participants]));
 }

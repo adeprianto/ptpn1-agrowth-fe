@@ -76,12 +76,27 @@ async function request<T>(
   path: string,
   { method = "GET", query, body, signal }: RequestOptions = {},
 ): Promise<ApiResponse<T>> {
+  // FormData (upload file) dikirim apa adanya; browser yang mengisi boundary multipart-nya
+  const isForm = body instanceof FormData;
   const response = await fetch(buildUrl(path, query), {
     method,
-    headers: body !== undefined ? { "Content-Type": "application/json" } : {},
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    headers: body !== undefined && !isForm ? { "Content-Type": "application/json" } : {},
+    body: isForm ? body : body !== undefined ? JSON.stringify(body) : undefined,
     signal,
   });
+
+  // Token ditolak backend di tengah pemakaian (kedaluwarsa / dicabut): buang
+  // cookie dan kembali ke login. Promise sengaja dibiarkan menggantung supaya
+  // pemanggil tidak sempat menampilkan toast error sebelum halaman berpindah.
+  // Rute /api/auth/* dikecualikan: 401 di login berarti kredensial salah.
+  if (response.status === 401 && !path.startsWith("/api/auth/")) {
+    // Tujuannya route handler (bukan halaman) yang membuang cookie lalu
+    // mengalihkan ke /login, dan cache router memang harus ikut dibuang —
+    // jadi muat ulang penuh di sini disengaja, bukan router.push().
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign("/api/auth/session-expired");
+    return new Promise<never>(() => {});
+  }
 
   const json = (await response.json().catch(() => null)) as ApiResponse<T> | null;
 
@@ -101,6 +116,10 @@ export const apiGet = <T>(path: string, query?: Query, signal?: AbortSignal) =>
 
 export const apiPost = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body ?? {} });
+
+/** POST multipart/form-data, mis. upload file Excel. */
+export const apiPostForm = <T>(path: string, form: FormData) =>
+  request<T>(path, { method: "POST", body: form });
 
 export const apiPut = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "PUT", body: body ?? {} });

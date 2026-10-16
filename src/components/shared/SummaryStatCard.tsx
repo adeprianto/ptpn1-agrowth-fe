@@ -5,6 +5,8 @@ interface SummaryStatCardProps {
   label: string;
   value: string | number;
   icon: LucideIcon;
+  /** Keterangan singkat cara menghitungnya, mis. "Satu orang dihitung sekali" */
+  hint?: string;
   /** Tampilan gelap untuk menandai kartu yang sedang dipilih, mis. metrik aktif */
   highlighted?: boolean;
 }
@@ -13,6 +15,7 @@ export function SummaryStatCard({
   label,
   value,
   icon: Icon,
+  hint,
   highlighted = false,
 }: SummaryStatCardProps) {
   return (
@@ -49,6 +52,16 @@ export function SummaryStatCard({
         >
           {value}
         </p>
+        {hint && (
+          <p
+            className={cn(
+              "mt-0.5 truncate text-xs",
+              highlighted ? "text-emerald-200" : "text-slate-400",
+            )}
+          >
+            {hint}
+          </p>
+        )}
       </div>
     </div>
   );

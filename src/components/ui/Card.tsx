@@ -30,7 +30,7 @@ interface CardProps {
  * @example
  * <Card>
  *   <CardHeader title="Daftar Unit" description="Semua unit di regional ini" />
- *   <CardBody>...</CardBody>
+ *   ...
  * </Card>
  */
 export function Card({
@@ -83,40 +83,6 @@ export function CardHeader({
         )}
       </div>
       {action}
-    </div>
-  );
-}
-
-export function CardBody({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return <div className={cn("mt-4", className)}>{children}</div>;
-}
-
-export function CardFooter({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        // tata letak
-        "flex flex-wrap items-center justify-end gap-2",
-        // jarak
-        "mt-5 pt-4",
-        // tampilan
-        "border-t border-slate-100",
-        className,
-      )}
-    >
-      {children}
     </div>
   );
 }

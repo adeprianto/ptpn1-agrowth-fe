@@ -3,7 +3,7 @@
  * di seluruh aplikasi — jangan panggil `toLocaleString` langsung di komponen.
  */
 
-const BULAN_PANJANG = [
+export const BULAN_PANJANG = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
   "Juli", "Agustus", "September", "Oktober", "November", "Desember",
 ];

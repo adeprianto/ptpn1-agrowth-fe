@@ -37,6 +37,15 @@ export const LEVEL_COLORS: Record<Level, string> = {
 
 type LevelValues = Record<LevelKey, number>;
 
+// Random ber-seed (hasil selalu sama) supaya tidak hydration mismatch
+function seededRandom(seed: number) {
+  let value = seed;
+  return () => {
+    value = (value * 9301 + 49297) % 233280;
+    return value / 233280;
+  };
+}
+
 // ── Kepesertaan ──────────────────────────────────────────────────────────
 // Jumlah peserta per entity per level BOD.
 // GET /api/v1/dashboard/peserta-per-regional
@@ -167,102 +176,60 @@ export const pesertaPerRegional: PesertaDatum[] = pesertaRaw.map(
 );
 
 // ── Jam pembelajaran ─────────────────────────────────────────────────────
-// Realisasi jam per entity per level BOD; realisasi per entity = jumlah level.
+// RKAP jam per orang di tiap level BOD. Target jam = RKAP peserta × jam/orang,
+// jadi target jam per entity & per level diturunkan dari target peserta.
 // GET /api/v1/dashboard/jam-pembelajaran
-const jamRaw: ({ regional: Entity; target: number } & LevelValues)[] = [
-  {
-    regional: "HO",
-    target: 150,
-    level1: 10,
-    level2: 15,
-    level3: 20,
-    level4: 25,
-    level5: 30,
-    level6: 25,
-  },
-  {
-    regional: "1",
-    target: 110,
-    level1: 5,
-    level2: 10,
-    level3: 20,
-    level4: 25,
-    level5: 30,
-    level6: 35,
-  },
-  {
-    regional: "2",
-    target: 200,
-    level1: 8,
-    level2: 15,
-    level3: 25,
-    level4: 35,
-    level5: 45,
-    level6: 52,
-  },
-  {
-    regional: "3",
-    target: 175,
-    level1: 6,
-    level2: 12,
-    level3: 22,
-    level4: 30,
-    level5: 38,
-    level6: 42,
-  },
-  {
-    regional: "5",
-    target: 70,
-    level1: 0,
-    level2: 2,
-    level3: 3,
-    level4: 4,
-    level5: 5,
-    level6: 6,
-  },
-  {
-    regional: "7",
-    target: 140,
-    level1: 3,
-    level2: 7,
-    level3: 12,
-    level4: 16,
-    level5: 20,
-    level6: 22,
-  },
-  {
-    regional: "8",
-    target: 280,
-    level1: 2,
-    level2: 6,
-    level3: 10,
-    level4: 16,
-    level5: 20,
-    level6: 26,
-  },
-];
+export const JAM_PER_ORANG_RKAP: Record<Level, number> = {
+  1: 40,
+  2: 40,
+  3: 32,
+  4: 32,
+  5: 24,
+  6: 20,
+};
 
 export type JamDatum = {
   regional: Entity;
   target: number;
   realisasi: number;
+  /** RKAP jam per level BOD (RKAP peserta × jam/orang) */
+  targetJam: LevelValues;
 } & LevelValues;
 
-export const jamPerRegional: JamDatum[] = jamRaw.map((row) => ({
-  ...row,
-  realisasi: sumLevels(row),
-}));
+// DUMMY — realisasi jam/orang dibuat di sekitar RKAP jam/orang, jadi sebagian
+// level bisa melebihi target kalau pesertanya juga melebihi.
+export const jamPerRegional: JamDatum[] = pesertaPerRegional.map(
+  (row, index) => {
+    const rand = seededRandom(index * 13 + 5);
+    const targetJam = {} as LevelValues;
+    const realisasiJam = {} as LevelValues;
+    for (const level of LEVELS) {
+      const key = levelKey(level);
+      targetJam[key] = row.targetPeserta[key] * JAM_PER_ORANG_RKAP[level];
+      realisasiJam[key] = Math.round(
+        row[key] * JAM_PER_ORANG_RKAP[level] * (0.55 + rand() * 0.6),
+      );
+    }
+    return {
+      regional: row.regional,
+      ...realisasiJam,
+      targetJam,
+      target: sumLevels(targetJam),
+      realisasi: sumLevels(realisasiJam),
+    };
+  },
+);
 
-// Target jam per level BOD (konsolidasi). Totalnya sama dengan jumlah
-// target per entity di atas.
-export const targetJamPerLevel: Record<Level, number> = {
-  1: 30,
-  2: 90,
-  3: 160,
-  4: 230,
-  5: 280,
-  6: 335,
-};
+// Target jam per level BOD (konsolidasi seluruh entity)
+export const targetJamPerLevel = Object.fromEntries(
+  LEVELS.map((level) => [
+    level,
+    jamPerRegional.reduce(
+      (sum, row) => sum + row.targetJam[levelKey(level)],
+      0,
+    ),
+  ]),
+) as Record<Level, number>;
 
 // ── Jam per bidang kompetensi ────────────────────────────────────────────
 // Bidang sama dengan pilihan "Bidang Pelatihan" di form program pelatihan.
@@ -278,8 +245,8 @@ export const BIDANG = [
 ] as const;
 export type Bidang = (typeof BIDANG)[number];
 
-// Target jam per bidang (konsolidasi PTPN); totalnya = total target jam
-const targetJamPerBidang: Record<Bidang, number> = {
+// Porsi target jam per bidang; jamnya dibagi dari total target jam
+const bobotTargetBidang: Record<Bidang, number> = {
   Tanaman: 250,
   Pengolahan: 220,
   Teknik: 200,
@@ -300,15 +267,6 @@ const bobotBidang: Record<Bidang, number> = {
   Umum: 60,
 };
 
-// Random ber-seed (hasil selalu sama) supaya tidak hydration mismatch
-function seededRandom(seed: number) {
-  let value = seed;
-  return () => {
-    value = (value * 9301 + 49297) % 233280;
-    return value / 233280;
-  };
-}
-
 export type JamBidangLevel = Record<Bidang, Record<LevelKey, number>>;
 
 /**
@@ -316,7 +274,7 @@ export type JamBidangLevel = Record<Bidang, Record<LevelKey, number>>;
  * (jamPerRegional) dibagi ke 7 bidang, jadi totalnya selalu cocok.
  */
 export const jamBidangPerEntity = Object.fromEntries(
-  jamRaw.map((row, entityIndex) => {
+  jamPerRegional.map((row, entityIndex) => {
     const rand = seededRandom(entityIndex * 31 + 7);
     const cube = Object.fromEntries(
       BIDANG.map((bidang) => [bidang, {} as Record<LevelKey, number>]),
@@ -359,6 +317,14 @@ export type JamBidangDatum = {
   realisasi: number;
 };
 
+// Target jam per bidang (konsolidasi PTPN); totalnya = total target jam
+const targetJamPerBidang = Object.fromEntries(
+  allocate(
+    jamPerRegional.reduce((sum, row) => sum + row.target, 0),
+    BIDANG.map((bidang) => bobotTargetBidang[bidang]),
+  ).map((value, index) => [BIDANG[index], value]),
+) as Record<Bidang, number>;
+
 export const jamPerBidang: JamBidangDatum[] = BIDANG.map((bidang) => ({
   bidang,
   target: targetJamPerBidang[bidang],
@@ -367,6 +333,134 @@ export const jamPerBidang: JamBidangDatum[] = BIDANG.map((bidang) => ({
     0,
   ),
 }));
+
+// ── Tren bulanan peserta & jam ───────────────────────────────────────────
+export const BULAN = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Agu",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+] as const;
+
+/** Satu titik tren: nilai RKAP & realisasi di satu bulan */
+export interface TrendPoint {
+  bulan: string;
+  target: number;
+  realisasi: number;
+}
+
+/** Titik tren yang juga menyimpan rincian per level BOD */
+export interface LevelTrendPoint extends TrendPoint {
+  targetLevel: LevelValues;
+  realisasiLevel: LevelValues;
+}
+
+/** Entity tertentu, atau "ALL" = konsolidasi seluruh PTPN 1 */
+export type EntityScope = Entity | "ALL";
+
+export const labelScope = (value: EntityScope) =>
+  value === "ALL" ? "Seluruh PTPN 1" : formatEntityName(value);
+
+/** Pilihan dropdown entitas, diawali konsolidasi "Seluruh PTPN 1" */
+export const ENTITY_SCOPE_OPTIONS = (["ALL", ...ENTITIES] as EntityScope[]).map(
+  (value) => ({ value, label: labelScope(value) }),
+);
+
+const addLevels = (a: LevelValues, b: LevelValues) =>
+  Object.fromEntries(
+    LEVELS.map((level) => [
+      levelKey(level),
+      a[levelKey(level)] + b[levelKey(level)],
+    ]),
+  ) as LevelValues;
+
+/** Jumlahkan dua titik tren (untuk mode "sampai bulan ini") */
+export const addLevelTrend = (
+  prev: LevelTrendPoint,
+  current: LevelTrendPoint,
+): LevelTrendPoint => ({
+  ...current,
+  target: prev.target + current.target,
+  realisasi: prev.realisasi + current.realisasi,
+  targetLevel: addLevels(prev.targetLevel, current.targetLevel),
+  realisasiLevel: addLevels(prev.realisasiLevel, current.realisasiLevel),
+});
+
+/**
+ * Bagi nilai setahun per entity × level ke 12 bulan. RKAP dibagi hampir
+ * rata, realisasi naik pelan sepanjang tahun. Jumlah 12 bulan selalu sama
+ * dengan nilai setahun.
+ */
+function buildLevelTrend<T extends { regional: Entity }>(
+  rows: T[],
+  targetOf: (row: T, key: LevelKey) => number,
+  realisasiOf: (row: T, key: LevelKey) => number,
+  seed: number,
+) {
+  const perEntity = Object.fromEntries(
+    rows.map((row, entityIndex) => {
+      const rand = seededRandom(seed + entityIndex * 19);
+      const bobotTarget = BULAN.map(() => 1 + rand() * 0.3);
+      const bobotRealisasi = BULAN.map(
+        (_, month) => (0.6 + month * 0.06) * (0.5 + rand()),
+      );
+      const targetParts = {} as Record<LevelKey, number[]>;
+      const realisasiParts = {} as Record<LevelKey, number[]>;
+      for (const level of LEVELS) {
+        const key = levelKey(level);
+        targetParts[key] = allocate(targetOf(row, key), bobotTarget);
+        realisasiParts[key] = allocate(realisasiOf(row, key), bobotRealisasi);
+      }
+      const points = BULAN.map((bulan, month) => {
+        const targetLevel = {} as LevelValues;
+        const realisasiLevel = {} as LevelValues;
+        for (const level of LEVELS) {
+          const key = levelKey(level);
+          targetLevel[key] = targetParts[key][month];
+          realisasiLevel[key] = realisasiParts[key][month];
+        }
+        return {
+          bulan,
+          target: sumLevels(targetLevel),
+          realisasi: sumLevels(realisasiLevel),
+          targetLevel,
+          realisasiLevel,
+        };
+      });
+      return [row.regional, points];
+    }),
+  ) as Record<Entity, LevelTrendPoint[]>;
+
+  // Konsolidasi = jumlah seluruh entity di bulan yang sama
+  const all = BULAN.map((_, month) =>
+    ENTITIES.map((entity) => perEntity[entity][month]).reduce(addLevelTrend),
+  );
+  return { ALL: all, ...perEntity } as Record<EntityScope, LevelTrendPoint[]>;
+}
+
+// GET /api/v1/dashboard/peserta/tren?entity=
+export const pesertaTrenPerEntity = buildLevelTrend(
+  pesertaPerRegional,
+  (row, key) => row.targetPeserta[key],
+  (row, key) => row[key],
+  101,
+);
+
+// GET /api/v1/dashboard/jam-pembelajaran/tren?entity=
+export const jamTrenPerEntity = buildLevelTrend(
+  jamPerRegional,
+  (row, key) => row.targetJam[key],
+  (row, key) => row[key],
+  211,
+);
 
 // ── Kategori biaya RKAP ──────────────────────────────────────────────────
 // 8 kategori pertama masuk grup PSDM, sisanya kategori biasa.

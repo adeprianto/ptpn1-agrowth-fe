@@ -3,7 +3,9 @@
  *
  * Alurnya (lihat `importParticipantsFromExcel`):
  * 1. Baca baris isian dari sheet "Data Peserta"
- * 2. Pastikan biaya pelatihan sama untuk semua baris (form hanya punya satu nilai)
+ * 2. Tentukan biaya pelatihan: template Program Budaya punya satu sel biaya
+ *    per kegiatan; template lain per peserta dan harus sama untuk semua baris
+ *    (form hanya punya satu nilai)
  * 3. Cari karyawannya lewat API berdasarkan NIK — otomatis dibatasi cakupan akun
  * 4. Susun daftar peserta; baris yang tidak bisa dipakai dicatat alasannya
  *
@@ -14,7 +16,12 @@ import type { Worksheet } from "exceljs";
 import { formatRupiah } from "@/lib/format";
 import { getEmployeeList } from "@/features/pegawai/api/pegawai";
 import type { Pegawai } from "@/features/pegawai/model/pegawai";
-import { participantFromEmployee, type Peserta } from "../model/laporan";
+import {
+  participantFromEmployee,
+  TEMPLATE_PER_KEGIATAN_LABEL,
+  type JenisBiayaPelatihan,
+  type Peserta,
+} from "../model/laporan";
 
 /** Satu baris isian di file, sebelum dicocokkan ke data karyawan. */
 interface RowIsian {
@@ -29,10 +36,27 @@ interface RowIsian {
 
 export interface ImportResult {
   peserta: Peserta[];
-  /** Biaya pelatihan per peserta dari file; `null` kalau kolomnya kosong semua */
+  /** Cara biaya dicatat di file: per kegiatan (template Program Budaya) atau per peserta */
+  jenisBiaya: JenisBiayaPelatihan;
+  /**
+   * Biaya pelatihan dari file sesuai `jenisBiaya`: total seluruh kegiatan,
+   * atau biaya satu peserta. `null` kalau tidak diisi.
+   */
   biayaPelatihan: string | null;
   /** Baris yang dilewati beserta alasannya, mis. "Baris 12: NIK 123 tidak ditemukan" */
   dilewati: string[];
+}
+
+/**
+ * Biaya dari file dipakai form? Ya kalau diisi, dan jenisnya sama dengan jenis
+ * yang dikunci halaman (Program Budaya: per kegiatan). Mis. template PSDM
+ * (per peserta) yang diunggah di Program Budaya biayanya diabaikan.
+ */
+export function biayaImporDipakai(
+  result: Pick<ImportResult, "jenisBiaya" | "biayaPelatihan">,
+  jenisBiayaTetap: JenisBiayaPelatihan | undefined,
+): boolean {
+  return result.biayaPelatihan !== null && (!jenisBiayaTetap || jenisBiayaTetap === result.jenisBiaya);
 }
 
 /** Jumlah NIK per request ke API, supaya alamat request tidak terlalu panjang. */
@@ -40,18 +64,29 @@ const NIK_PER_REQUEST = 100;
 
 export async function importParticipantsFromExcel(file: File): Promise<ImportResult> {
   // 1. Baca baris isian --------------------------------------------------------
-  const rows = await readRows(file);
+  const { rows, biayaPerKegiatan } = await readRows(file);
   if (rows.length === 0) {
     throw new Error("Tidak ada NIK yang diisi di file. Isi kolom NIK* di sheet Data Peserta.");
   }
 
-  // 2. Biaya pelatihan harus satu nilai (baris yang kosong biayanya diabaikan) --
-  const daftarBiaya = [...new Set(rows.map((row) => row.biayaPelatihan).filter((biaya) => biaya > 0))];
-  if (daftarBiaya.length > 1) {
-    throw new Error(
-      `Biaya Pelatihan di file berbeda-beda (${daftarBiaya.map(formatRupiah).join(", ")}). ` +
-        "Samakan biaya pelatihan untuk semua peserta, lalu unggah ulang.",
-    );
+  // 2. Biaya pelatihan ---------------------------------------------------------
+  //    Template per kegiatan: satu nominal, kolom biaya di tabel hanya rumus bagi rata.
+  //    Template per peserta: harus satu nilai (baris yang kosong biayanya diabaikan).
+  let jenisBiaya: JenisBiayaPelatihan = "per_person";
+  let biayaPelatihan: number | null = null;
+
+  if (biayaPerKegiatan !== null) {
+    jenisBiaya = "per_activity";
+    biayaPelatihan = biayaPerKegiatan > 0 ? biayaPerKegiatan : null;
+  } else {
+    const daftarBiaya = [...new Set(rows.map((row) => row.biayaPelatihan).filter((biaya) => biaya > 0))];
+    if (daftarBiaya.length > 1) {
+      throw new Error(
+        `Biaya Pelatihan di file berbeda-beda (${daftarBiaya.map(formatRupiah).join(", ")}). ` +
+          "Samakan biaya pelatihan untuk semua peserta, lalu unggah ulang.",
+      );
+    }
+    biayaPelatihan = daftarBiaya[0] ?? null;
   }
 
   // 3. Cari karyawan per NIK, sebanyak NIK_PER_REQUEST sekali minta ------------
@@ -91,7 +126,8 @@ export async function importParticipantsFromExcel(file: File): Promise<ImportRes
 
   return {
     peserta,
-    biayaPelatihan: daftarBiaya.length === 1 ? String(daftarBiaya[0]) : null,
+    jenisBiaya,
+    biayaPelatihan: biayaPelatihan === null ? null : String(biayaPelatihan),
     dilewati,
   };
 }
@@ -100,8 +136,13 @@ export async function importParticipantsFromExcel(file: File): Promise<ImportRes
  * Ambil baris isian dari sheet "Data Peserta". Letak tabel dicari lewat judul
  * kolom "NIK*" di kolom A, jadi tetap terbaca walau baris keterangan di atas
  * tabel bertambah atau berkurang.
+ *
+ * `biayaPerKegiatan` terisi (boleh 0) kalau file adalah template per kegiatan
+ * (Program Budaya), yaitu ada label `TEMPLATE_PER_KEGIATAN_LABEL` di atas tabel.
  */
-async function readRows(file: File): Promise<RowIsian[]> {
+async function readRows(
+  file: File,
+): Promise<{ rows: RowIsian[]; biayaPerKegiatan: number | null }> {
   // exceljs cukup besar, jadi baru dimuat saat user benar-benar memilih file
   const { default: ExcelJS } = await import("exceljs");
   const workbook = new ExcelJS.Workbook();
@@ -122,6 +163,15 @@ async function readRows(file: File): Promise<RowIsian[]> {
     throw new Error('Judul kolom "NIK*" tidak ditemukan. Gunakan file dari tombol Unduh Template.');
   }
 
+  let biayaPerKegiatan: number | null = null;
+  for (let r = 1; r < barisJudul; r++) {
+    const row = sheet.getRow(r);
+    if (row.getCell("A").text.trim() === TEMPLATE_PER_KEGIATAN_LABEL) {
+      biayaPerKegiatan = toNumber(row.getCell("B").value);
+      break;
+    }
+  }
+
   // Kolom sesuai template: A = NIK, G = Biaya Pelatihan, H = Transport,
   // I = Per Diem, J = Penginapan
   const rows: RowIsian[] = [];
@@ -140,7 +190,7 @@ async function readRows(file: File): Promise<RowIsian[]> {
     });
   }
 
-  return rows;
+  return { rows, biayaPerKegiatan };
 }
 
 function findHeaderRow(sheet: Worksheet): number | null {
@@ -154,5 +204,7 @@ function findHeaderRow(sheet: Worksheet): number | null {
 function toNumber(value: unknown): number {
   if (typeof value === "number") return Math.max(0, Math.round(value));
   if (typeof value === "string") return Number(value.replace(/\D/g, "")) || 0;
+  // sel berisi rumus (mis. =3000000*2): pakai hasil hitungannya
+  if (value && typeof value === "object" && "result" in value) return toNumber(value.result);
   return 0;
 }

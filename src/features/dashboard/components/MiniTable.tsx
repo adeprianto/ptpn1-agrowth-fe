@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
+import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
 
 export interface MiniTableColumn {
+  /** Kunci unik kolom; wajib kalau ada label kembar (mis. di grup berbeda) */
+  key?: string;
   label: string;
+  /** Judul grup di atas label; kolom berurutan dengan grup sama digabung */
+  group?: string;
   /** Label baris kedua di header, untuk nilai kecil di bawah angka utama */
   sublabel?: string;
   align?: "left" | "right" | "center";
@@ -48,6 +53,22 @@ const SIZES = {
   },
 } as const;
 
+const columnKey = (column: MiniTableColumn) => column.key ?? column.label;
+
+/** Gabungkan kolom berurutan yang grupnya sama jadi satu sel header */
+function groupSpans(columns: MiniTableColumn[]) {
+  const spans: { group?: string; span: number; key: string }[] = [];
+  for (const column of columns) {
+    const last = spans[spans.length - 1];
+    if (last && column.group && last.group === column.group) {
+      last.span += 1;
+    } else {
+      spans.push({ group: column.group, span: 1, key: columnKey(column) });
+    }
+  }
+  return spans;
+}
+
 const alignClass = (align: MiniTableColumn["align"]) =>
   align === "right"
     ? "text-right"
@@ -74,6 +95,8 @@ export function MiniTable({
   size = "compact",
 }: MiniTableProps) {
   const { table, cell, rowHeight, headerHeight } = SIZES[size];
+  const hasGroups = columns.some((column) => column.group);
+  const groupRowHeight = hasGroups ? 22 : 0;
 
   return (
     <div>
@@ -81,23 +104,43 @@ export function MiniTable({
         className="overflow-auto rounded-lg border border-slate-200"
         style={
           maxRows
-            ? { maxHeight: headerHeight + rowHeight * maxRows + 2 }
+            ? {
+                maxHeight:
+                  groupRowHeight + headerHeight + rowHeight * maxRows + 2,
+              }
             : undefined
         }
       >
         <table className={`w-full border-collapse ${table}`}>
-          <thead className="sticky top-0 z-10 bg-slate-50">
+          <thead className={`sticky top-0 z-10 ${TABLE_HEAD_CLASS}`}>
+            {hasGroups && (
+              <tr style={{ height: groupRowHeight }}>
+                {groupSpans(columns).map((item) => (
+                  <th
+                    key={item.key}
+                    colSpan={item.span}
+                    className={`text-center text-[9px] font-semibold uppercase tracking-wider text-emerald-100 ${cell} ${
+                      item.group
+                        ? "border-b border-l border-emerald-800 first:border-l-0"
+                        : ""
+                    }`}
+                  >
+                    {item.group}
+                  </th>
+                ))}
+              </tr>
+            )}
             <tr style={{ height: headerHeight }}>
               {columns.map((column) => (
                 <th
-                  key={column.label}
-                  className={`border-b border-slate-200 font-semibold leading-tight text-slate-500 ${cell} ${alignClass(
+                  key={columnKey(column)}
+                  className={`border-b border-emerald-800 font-semibold leading-tight text-emerald-50 ${cell} ${alignClass(
                     column.align,
                   )} ${column.nowrap ? "whitespace-nowrap" : ""}`}
                 >
                   {column.label}
                   {column.sublabel && (
-                    <span className="block text-[9px] font-normal text-slate-400">
+                    <span className="block text-[9px] font-normal text-emerald-200">
                       {column.sublabel}
                     </span>
                   )}
@@ -120,7 +163,7 @@ export function MiniTable({
                   const column = columns[index];
                   return (
                     <td
-                      key={column?.label ?? index}
+                      key={column ? columnKey(column) : index}
                       className={`tabular-nums text-slate-700 ${cell} ${alignClass(
                         column?.align,
                       )} ${column?.align && column.align !== "left" ? "whitespace-nowrap" : ""} ${

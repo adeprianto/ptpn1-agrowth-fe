@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { cn } from "cn";
 import { TagChip } from "./TagChip";
 
@@ -8,6 +8,12 @@ import { TagChip } from "./TagChip";
 const SEPARATOR = /[\s,]+/;
 
 interface TagInputProps {
+  /**
+   * "word" (default): spasi dan koma memisahkan tag — untuk tag satu kata.
+   * "line": hanya Enter (atau baris baru saat menempel) yang memisahkan —
+   * untuk butir berupa frasa, mis. nama skill "Perencanaan Pembibitan".
+   */
+  splitOn?: "word" | "line";
   value: string[];
   onChange: (tags: string[]) => void;
   placeholder?: string;
@@ -44,6 +50,7 @@ export function TagInput({
   invalid = false,
   maxLength = 100,
   id,
+  splitOn = "word",
 }: TagInputProps) {
   const [draft, setDraft] = useState("");
 
@@ -66,6 +73,12 @@ export function TagInput({
    * diketik, jadi dia yang tetap tinggal di kotak ketik.
    */
   function handleChange(text: string) {
+    // mode "line": kotak satu baris tidak pernah berisi baris baru (lihat handlePaste)
+    if (splitOn === "line") {
+      setDraft(text.slice(0, maxLength));
+      return;
+    }
+
     const parts = text.split(SEPARATOR);
     const unfinished = parts.pop() ?? "";
 
@@ -85,6 +98,22 @@ export function TagInput({
     if (event.key === "Backspace" && draft === "" && value.length > 0) {
       onChange(value.slice(0, -1));
     }
+  }
+
+  /**
+   * Mode "line": menempel beberapa baris sekaligus (mis. dari Excel) langsung
+   * jadi beberapa butir. Kotak input biasa membuang baris baru, jadi
+   * pemisahannya harus dilakukan sebelum teks masuk ke kotak.
+   */
+  function handlePaste(event: ClipboardEvent<HTMLInputElement>) {
+    if (splitOn !== "line") return;
+
+    const lines = event.clipboardData.getData("text").split(/\r?\n/);
+    if (lines.length < 2) return;
+
+    event.preventDefault();
+    addTags([draft + lines[0], ...lines.slice(1)]);
+    setDraft("");
   }
 
   function removeTag(tag: string) {
@@ -123,6 +152,7 @@ export function TagInput({
         placeholder={value.length === 0 ? placeholder : ""}
         onChange={(event) => handleChange(event.target.value)}
         onKeyDown={handleKeyDown}
+        onPaste={handlePaste}
         // kata yang sedang diketik ikut jadi tag saat fokus pindah, supaya
         // tidak hilang diam-diam ketika pengguna langsung menekan Simpan
         onBlur={() => {

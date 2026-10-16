@@ -127,8 +127,11 @@ export function useFormSubmit<TValues extends object>({
           const fieldErrors: FieldErrors<TValues> = {};
 
           for (const [field, messages] of Object.entries(caught.errors)) {
-            const key = fieldMap?.[field] ?? (field as keyof TValues);
-            if (key in values) fieldErrors[key] = messages[0];
+            // error per butir array ("holiday_dates.0", "holiday_dates.1", ...)
+            // digabung ke field induknya; pesan pertama yang dipakai
+            const base = field.replace(/\.\d+(\..*)?$/, "");
+            const key = fieldMap?.[field] ?? fieldMap?.[base] ?? (base as keyof TValues);
+            if (key in values && !fieldErrors[key]) fieldErrors[key] = messages[0];
           }
 
           setErrors(fieldErrors);

@@ -1,0 +1,406 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Clock, UserCheck, Users, Wallet } from "lucide-react";
+import { cn } from "cn";
+import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
+import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
+import { Alert, Badge, Card, CardHeader, Field, Select } from "@/components/ui";
+import { useAsyncData } from "@/hooks/useAsyncData";
+import { BULAN_PANJANG, formatNumber, formatRupiah } from "@/lib/format";
+import type {
+  RkapCategoryRealization,
+  RkapGroup,
+  RkapParticipantStats,
+  RkapPeriod,
+} from "@/types/api/rkap";
+import { getRealisasiRkap } from "../api/rkap";
+
+const BULAN_OPTIONS = BULAN_PANJANG.map((nama, index) => ({ value: String(index + 1), label: nama }));
+
+const PERIODE_OPTIONS: { value: RkapPeriod; label: string }[] = [
+  { value: "cumulative", label: "Kumulatif (Januari s/d bulan terpilih)" },
+  { value: "monthly", label: "Bulan terpilih saja" },
+];
+
+const KELOMPOK_LABEL: Record<RkapGroup, string> = {
+  PSDM: "PSDM",
+  NON_PSDM: "Non-PSDM",
+};
+
+/** Asal data tiap kategori, supaya jelas angka mana yang dicatat di halaman mana. */
+function sumberKategori(kategori: RkapCategoryRealization): string {
+  if (kategori.code === "PSDM-PLDP") return "Dari halaman PLDP";
+  if (kategori.code === "BUDAYA") return "Dari laporan Program Budaya";
+  if (kategori.input_mode === "training_selected") return "Dari laporan PSDM";
+  if (kategori.input_mode === "training_derived") return "Otomatis dari biaya perjalanan dinas laporan";
+  return "Belum ada form pencatatan";
+}
+
+/** Angka mata uang yang bisa kosong (anggaran belum diisi). */
+const rupiahOrDash = (value: number | null) => (value === null ? "-" : formatRupiah(value));
+
+/**
+ * Halaman Realisasi RKAP: biaya per kategori RKAP beserta peserta dan jam
+ * pembelajarannya, gabungan laporan PSDM, angkatan PLDP, dan Program Budaya.
+ *
+ * Anggaran & target tahun ini sengaja belum diisi, jadi kolom Anggaran / Sisa
+ * tampil "-" sampai data rkap_budgets tersedia.
+ */
+export default function RealisasiRkap() {
+  const sekarang = new Date();
+  const [tahun, setTahun] = useState(sekarang.getFullYear());
+  const [bulan, setBulan] = useState(sekarang.getMonth() + 1);
+  const [periode, setPeriode] = useState<RkapPeriod>("cumulative");
+  const [penanggungId, setPenanggungId] = useState("");
+
+  const { data, loading, error } = useAsyncData(
+    (signal) => getRealisasiRkap({ tahun, bulan, periode, penanggungId }, signal),
+    { deps: [tahun, bulan, periode, penanggungId] },
+  );
+
+  const filters = data?.filters;
+  const totals = data?.totals;
+  // Akun Regional / Unit hanya mendapat satu pilihan: regionalnya sendiri.
+  const bisaKonsolidasi = (filters?.budget_entities.length ?? 0) > 1;
+  const penanggungOptions = (filters?.budget_entities ?? []).map((entity) => ({
+    value: String(entity.id),
+    label: entity.name,
+  }));
+  const tahunOptions = (filters?.years ?? [tahun]).map((year) => ({ value: String(year), label: String(year) }));
+  const namaPeriode =
+    periode === "monthly"
+      ? `${BULAN_PANJANG[bulan - 1]} ${tahun}`
+      : `Januari – ${BULAN_PANJANG[bulan - 1]} ${tahun}`;
+  const namaPenanggung = filters?.budget_entity_name ?? "Konsolidasi PTPN 1";
+
+  const kelompok = (["PSDM", "NON_PSDM"] as RkapGroup[]).map((group) => ({
+    group,
+    rows: data?.categories.filter((kategori) => kategori.group === group) ?? [],
+  }));
+
+  return (
+    <div className="space-y-4">
+      <Breadcrumb items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Realisasi RKAP" }]} />
+
+      <PageHeader
+        title="Realisasi RKAP"
+        description="Biaya per kategori RKAP beserta peserta dan jam pembelajarannya, gabungan laporan PSDM, PLDP, dan Program Budaya"
+      />
+
+      {/* Filter ------------------------------------------------------------- */}
+      <Card>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Field label="Tahun Anggaran">
+            <Select
+              value={String(tahun)}
+              options={tahunOptions}
+              onChange={(event) => setTahun(Number(event.target.value))}
+            />
+          </Field>
+          <Field label="Sampai Bulan">
+            <Select
+              value={String(bulan)}
+              options={BULAN_OPTIONS}
+              onChange={(event) => setBulan(Number(event.target.value))}
+            />
+          </Field>
+          <Field label="Periode">
+            <Select
+              value={periode}
+              options={PERIODE_OPTIONS}
+              onChange={(event) => setPeriode(event.target.value as RkapPeriod)}
+            />
+          </Field>
+          <Field label="Penanggung Biaya">
+            <Select
+              value={bisaKonsolidasi ? penanggungId : (penanggungOptions[0]?.value ?? "")}
+              disabled={!bisaKonsolidasi}
+              placeholder={bisaKonsolidasi ? "Konsolidasi PTPN 1" : undefined}
+              options={penanggungOptions}
+              onChange={(event) => setPenanggungId(event.target.value)}
+            />
+          </Field>
+        </div>
+      </Card>
+
+      {error && <Alert tone="error">Gagal memuat realisasi RKAP: {error}</Alert>}
+
+      {totals && totals.budget === null && (
+        <Alert tone="info">
+          Anggaran dan target RKAP {tahun} belum diisi, jadi kolom Anggaran dan Sisa Anggaran
+          ditampilkan &quot;-&quot;. Realisasi tetap tercatat dari setiap laporan.
+        </Alert>
+      )}
+
+      {/* Ringkasan ---------------------------------------------------------- */}
+      <div>
+        <p className="mb-2 text-sm font-medium text-slate-500">
+          {namaPenanggung} · {namaPeriode}
+        </p>
+        <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4", loading && "opacity-60")}>
+          <SummaryStatCard
+            label="Total Realisasi Biaya"
+            value={totals ? formatRupiah(totals.realized) : "-"}
+            hint={totals?.budget ? `dari anggaran ${formatRupiah(totals.budget)}` : undefined}
+            icon={Wallet}
+          />
+          <SummaryStatCard
+            label="Total Jam Pembelajaran"
+            value={totals ? `${formatNumber(totals.learning_hours)} Jam` : "-"}
+            hint="Jam-orang seluruh keikutsertaan"
+            icon={Clock}
+          />
+          <SummaryStatCard
+            label="Total Keikutsertaan"
+            value={totals ? `${formatNumber(totals.participations)} Peserta` : "-"}
+            hint="Dihitung setiap kali ikut kegiatan"
+            icon={Users}
+          />
+          <SummaryStatCard
+            label="Karyawan Terlibat"
+            value={totals ? `${formatNumber(totals.unique_employees)} Orang` : "-"}
+            hint="Satu orang dihitung sekali"
+            icon={UserCheck}
+          />
+        </div>
+      </div>
+
+      {/* 1. Per kategori ---------------------------------------------------- */}
+      <Card padding="roomy">
+        <CardHeader
+          title="Realisasi per Kategori RKAP"
+          description="Biaya perjalanan dinas dicatat terpisah tanpa peserta, supaya orang dan jam tidak terhitung dua kali"
+        />
+        <ReportTable
+          className="mt-5"
+          minWidth="min-w-[960px]"
+          headers={[
+            { label: "No", className: "w-12" },
+            { label: "Kategori RKAP" },
+            { label: "Anggaran", align: "right" },
+            { label: "Realisasi Biaya", align: "right" },
+            { label: "Sisa Anggaran", align: "right" },
+            { label: "Kegiatan", align: "right" },
+            { label: "Keikutsertaan", align: "right" },
+            { label: "Karyawan Unik", align: "right" },
+            { label: "Jam Pembelajaran", align: "right" },
+          ]}
+          loading={loading && !data}
+        >
+          {kelompok.map(({ group, rows }) => (
+            <KelompokRows key={group} label={KELOMPOK_LABEL[group]} rows={rows} startIndex={group === "PSDM" ? 0 : kelompok[0].rows.length} />
+          ))}
+          {totals && (
+            <tr className="border-t-2 border-slate-300 bg-slate-50 font-semibold text-slate-800">
+              <td className="px-4 py-3" colSpan={2}>
+                Total {namaPenanggung}
+              </td>
+              <td className="px-4 py-3 text-right tabular-nums">{rupiahOrDash(totals.budget)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(totals.realized)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{rupiahOrDash(totals.remaining)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{formatNumber(totals.activities)}</td>
+              <StatCells stats={totals} />
+            </tr>
+          )}
+        </ReportTable>
+        <p className="mt-3 text-xs text-slate-400">
+          Karyawan unik pada baris Total dihitung ulang lintas kategori (bukan penjumlahan baris di atasnya),
+          karena satu karyawan bisa mengikuti beberapa kategori.
+        </p>
+      </Card>
+
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        {/* 2. Per sumber pencatatan ----------------------------------------- */}
+        <Card padding="roomy">
+          <CardHeader
+            title="Realisasi per Sumber Pencatatan"
+            description="Asal data: laporan PSDM, angkatan PLDP, dan laporan Program Budaya"
+          />
+          <ReportTable
+            className="mt-5"
+            minWidth="min-w-[640px]"
+            headers={[
+              { label: "Sumber" },
+              { label: "Kegiatan", align: "right" },
+              { label: "Realisasi Biaya", align: "right" },
+              { label: "Keikutsertaan", align: "right" },
+              { label: "Karyawan Unik", align: "right" },
+              { label: "Jam", align: "right" },
+            ]}
+            loading={loading && !data}
+          >
+            {data?.sources.map((source) => (
+              <tr key={source.key} className="border-b border-slate-100 last:border-0">
+                <td className="px-4 py-3 font-medium text-slate-800">{source.label}</td>
+                <td className="px-4 py-3 text-right tabular-nums">{formatNumber(source.activities)}</td>
+                <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(source.realized)}</td>
+                <StatCells stats={source} />
+              </tr>
+            ))}
+          </ReportTable>
+        </Card>
+
+        {/* 3. Per level BOD ------------------------------------------------- */}
+        <Card padding="roomy">
+          <CardHeader
+            title="Peserta & Jam per Level BOD"
+            description="Level saat mengikuti kegiatan; karyawan yang naik level bisa muncul di dua level"
+          />
+          <ReportTable
+            className="mt-5"
+            minWidth="min-w-[560px]"
+            headers={[
+              { label: "Level" },
+              { label: "Keikutsertaan", align: "right" },
+              { label: "Karyawan Unik", align: "right" },
+              { label: "Jam", align: "right" },
+              { label: "Rata-rata Jam / Orang", align: "right" },
+            ]}
+            loading={loading && !data}
+            emptyMessage="Belum ada peserta pada periode ini."
+          >
+            {data?.levels.map((level) => (
+              <tr key={level.label} className="border-b border-slate-100 last:border-0">
+                <td className="px-4 py-3 font-medium text-slate-800">{level.label}</td>
+                <StatCells stats={level} />
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {level.unique_employees > 0
+                    ? `${formatNumber(Math.round(level.learning_hours / level.unique_employees))} jam`
+                    : "-"}
+                </td>
+              </tr>
+            ))}
+          </ReportTable>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/** Baris judul kelompok (PSDM / Non-PSDM) lalu baris kategorinya. */
+function KelompokRows({
+  label,
+  rows,
+  startIndex,
+}: {
+  label: string;
+  rows: RkapCategoryRealization[];
+  startIndex: number;
+}) {
+  if (rows.length === 0) return null;
+
+  const subtotal = rows.reduce((jumlah, row) => jumlah + row.realized, 0);
+
+  return (
+    <>
+      <tr className="border-b border-slate-200 bg-emerald-50/70">
+        <td colSpan={3} className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-emerald-900">
+          {label}
+        </td>
+        <td className="px-4 py-2 text-right text-xs font-semibold tabular-nums text-emerald-900">
+          {formatRupiah(subtotal)}
+        </td>
+        <td colSpan={5} />
+      </tr>
+      {rows.map((row, index) => {
+        const kosong = row.activities === 0;
+
+        return (
+          <tr key={row.id} className={cn("border-b border-slate-100", kosong && "text-slate-400")}>
+            <td className="px-4 py-3 tabular-nums">{startIndex + index + 1}</td>
+            <td className="px-4 py-3">
+              <p className={cn("font-medium", kosong ? "text-slate-500" : "text-slate-800")}>{row.name}</p>
+              <p className="mt-0.5 text-xs text-slate-400">
+                {sumberKategori(row)}
+                {!row.counts_toward_target && (
+                  <Badge tone="slate" className="ml-2">
+                    Tidak dihitung ke target
+                  </Badge>
+                )}
+              </p>
+            </td>
+            <td className="px-4 py-3 text-right tabular-nums">{rupiahOrDash(row.budget)}</td>
+            <td className="px-4 py-3 text-right font-medium tabular-nums">{formatRupiah(row.realized)}</td>
+            <td className="px-4 py-3 text-right tabular-nums">{rupiahOrDash(row.remaining)}</td>
+            <td className="px-4 py-3 text-right tabular-nums">{formatNumber(row.activities)}</td>
+            <StatCells stats={row} />
+          </tr>
+        );
+      })}
+    </>
+  );
+}
+
+/** Kolom keikutsertaan, karyawan unik, dan jam — urutannya sama di semua tabel. */
+function StatCells({ stats }: { stats: RkapParticipantStats }) {
+  return (
+    <>
+      <td className="px-4 py-3 text-right tabular-nums">{formatNumber(stats.participations)}</td>
+      <td className="px-4 py-3 text-right tabular-nums">{formatNumber(stats.unique_employees)}</td>
+      <td className="px-4 py-3 text-right tabular-nums">{formatNumber(stats.learning_hours)}</td>
+    </>
+  );
+}
+
+interface ReportHeader {
+  label: string;
+  align?: "left" | "right";
+  className?: string;
+}
+
+/** Tabel laporan sederhana dengan judul berwarna tema, digulir horizontal di layar sempit. */
+function ReportTable({
+  headers,
+  children,
+  loading,
+  emptyMessage = "Belum ada data.",
+  minWidth,
+  className,
+}: {
+  headers: ReportHeader[];
+  children: ReactNode;
+  loading: boolean;
+  emptyMessage?: string;
+  /** Lebar minimum tabel sebelum digulir, mis. "min-w-[640px]" */
+  minWidth: string;
+  className?: string;
+}) {
+  const kosong = !loading && (!children || (Array.isArray(children) && children.flat().every((child) => !child)));
+
+  return (
+    <div className={cn("overflow-x-auto rounded-2xl border border-slate-300", className)}>
+      <table className={cn("w-full text-left text-sm text-slate-700", minWidth)}>
+        <thead>
+          <tr className={cn("text-xs font-medium uppercase tracking-wide", TABLE_HEAD_CLASS)}>
+            {headers.map((header) => (
+              <th
+                key={header.label}
+                className={cn(
+                  "whitespace-nowrap px-4 py-3",
+                  header.align === "right" && "text-right",
+                  header.className,
+                )}
+              >
+                {header.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {loading || kosong ? (
+            <tr>
+              <td colSpan={headers.length} className="px-4 py-10 text-center text-sm text-slate-400">
+                {loading ? "Memuat data..." : emptyMessage}
+              </td>
+            </tr>
+          ) : (
+            children
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}

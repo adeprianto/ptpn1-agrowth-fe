@@ -44,7 +44,7 @@ export function BudgetCategoryPanel() {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <DashboardCard
         title={`${data.length} Kategori Biaya RKAP`}
-        subtitle={`Realisasi tiap kategori terhadap RKAP — ${labelPilihan(entity)}`}
+        subtitle={`Realisasi, RKAP, dan selisih tiap kategori — ${labelPilihan(entity)}`}
         headerAction={select}
       >
         <BudgetCategoryList data={data} />

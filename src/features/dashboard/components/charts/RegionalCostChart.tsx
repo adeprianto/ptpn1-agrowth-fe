@@ -19,6 +19,7 @@ import {
   biayaPerRegional as data,
   formatCompact,
   formatEntityName,
+  formatPercent,
   type BiayaRegionalDatum,
 } from "./dashboardDummyData";
 import {
@@ -28,9 +29,10 @@ import {
   OverTargetNotice,
   SerapanBadge,
   capaian,
+  capaianTone,
   isOverTarget,
 } from "./overTarget";
-import { DIMMED_OPACITY, highlightTick } from "./overTargetBarShape";
+import { DIMMED_OPACITY } from "./overTargetBarShape";
 import { BreakdownPanel } from "./BreakdownPanel";
 
 const COLORS = {
@@ -55,6 +57,66 @@ const formatAxisTick = (value: number) => {
     compactDisplay: "short",
   }).format(value);
 };
+
+/**
+ * Tick sumbu X: nama entity + pil serapan RKAP di bawahnya, supaya serapan
+ * terbaca tanpa perlu hover. Entity terpilih ditebalkan, lainnya dipudarkan.
+ */
+function serapanTick(selected: string | null) {
+  function SerapanTick(props: {
+    x?: number | string;
+    y?: number | string;
+    payload?: { value?: string | number };
+  }) {
+    const value = String(props.payload?.value ?? "");
+    const datum = data.find((item) => item.regional === value);
+    const percent = datum ? capaian(datum.realisasi, datum.target) : 0;
+    const over = percent > 100;
+    const tone = capaianTone(percent);
+    const active = selected !== null && value === selected;
+    const dimmed = selected !== null && !active;
+    const label = `${over ? "▲" : ""}${formatPercent(percent)}`;
+    const width = label.length * 5.8 + 12;
+    const x = Number(props.x);
+    const y = Number(props.y);
+
+    return (
+      <g opacity={dimmed ? 0.45 : 1}>
+        <text
+          x={x}
+          y={y}
+          dy={12}
+          textAnchor="middle"
+          fontSize={12}
+          fontWeight={active ? 700 : 400}
+          fill={active ? "#0f172a" : "#475569"}
+        >
+          {formatRegionalLabel(value)}
+        </text>
+        <rect
+          x={x - width / 2}
+          y={y + 19}
+          width={width}
+          height={16}
+          rx={8}
+          fill={tone.background}
+        />
+        <text
+          x={x}
+          y={y + 27}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={10}
+          fontWeight={600}
+          fill={tone.text}
+        >
+          {label}
+        </text>
+      </g>
+    );
+  }
+  return SerapanTick;
+}
 
 function CustomTooltip({ active, payload, label }: ChartTooltipProps) {
   if (!active || !payload?.length) {
@@ -153,8 +215,11 @@ export function RegionalCostChart() {
           { color: OVER_COLOR, label: "Melebihi RKAP" },
         ]}
       />
+      <p className="mb-1 text-right text-[11px] text-slate-400">
+        Persentase di bawah nama entitas = serapan RKAP (realisasi ÷ RKAP).
+      </p>
 
-      <div className="h-72 w-full">
+      <div className="h-80 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={data}
@@ -186,7 +251,9 @@ export function RegionalCostChart() {
               dataKey="regional"
               axisLine={false}
               tickLine={false}
-              tick={highlightTick(selectedRegional, formatRegionalLabel)}
+              height={44}
+              interval={0}
+              tick={serapanTick(selectedRegional)}
             />
 
             <YAxis

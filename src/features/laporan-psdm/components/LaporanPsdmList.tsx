@@ -1,10 +1,22 @@
 "use client";
 
-import { Clock, FilePlus, Hourglass, Trash2, Users, Wallet } from "lucide-react";
+import {
+  Clock,
+  FilePlus,
+  Hourglass,
+  Trash2,
+  UserCheck,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
-import { filterList, filterText, useServerDataTable } from "@/components/shared/data-table";
+import {
+  filterList,
+  filterText,
+  useServerDataTable,
+} from "@/components/shared/data-table";
 import { Alert, ButtonLink } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatNumber, formatRupiah } from "@/lib/format";
@@ -19,62 +31,114 @@ import type {
   Pelatihan,
 } from "@/features/program-pelatihan/model/pelatihan";
 import { PelatihanLaporanTable } from "./PelatihanLaporanTable";
-import { getTrainingRealizationSummary } from "../api/laporan";
+import { UploadLaporanPsdm } from "./UploadLaporanPsdm";
+import {
+  getEntityKolom,
+  getTrainingRealizationSummary,
+  type EntityKolom,
+} from "../api/laporan";
+import {
+  LAPORAN_PSDM_SEMUA,
+  sectionBreadcrumb,
+  type LaporanSection,
+} from "../model/section";
+
+// identitas tetap selama kolom entity belum dimuat, supaya kolom tabel tidak dibangun ulang
+const EMPTY_ENTITIES: EntityKolom[] = [];
 
 /**
- * Halaman awal Laporan Realisasi PSDM.
+ * Daftar pelatihan Laporan Realisasi PSDM — halaman konsolidasi (semua
+ * kategori) atau satu kategori RKAP, ditentukan `section` (lihat
+ * model/section.ts). Di halaman kategori, angka ringkasan, jumlah laporan, dan
+ * peserta per entity hanya dari laporan berkategori itu.
  *
  * Alurnya: pilih pelatihan di tabel -> menu aksi di kolom paling kanan ->
  * "Tambah Laporan" (form baru) atau "Lihat / Ubah Laporan" (daftar laporan
  * pelatihan itu, tempat edit & hapus).
  */
-export default function LaporanPsdmList() {
-  const { tableState, rows, total, loading, error, startIndex } =
+export default function LaporanPsdmList({ section }: { section: LaporanSection }) {
+  const { tableState, rows, total, loading, error, startIndex, refresh } =
     useServerDataTable<Pelatihan>({
+      deps: [section.basePath],
       fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
         getTrainingList(
           {
             // id kolom di tabel = nama parameter cari/filter di backend
             nama: filterText(filters.name),
+            penyelenggara: filterText(filters.vendor),
             tag: filterText(filters.tags),
             tags: filterList(filters.tags),
-            jenisPsdm: filterList(filters.hr_development_type) as JenisPsdm[] | undefined,
+            // tanpa centang filter: batasi ke jenis milik halaman ini
+            jenisPsdm:
+              (filterList(filters.hr_development_type) as
+                | JenisPsdm[]
+                | undefined) ?? section.jenisPsdm.only,
+            kecualiJenisPsdm: section.jenisPsdm.except,
             jenisKompetensi: filterList(filters.competency_type) as
               | JenisKompetensi[]
               | undefined,
-            bidang: filterList(filters.learning_sector) as BidangPelatihan[] | undefined,
+            bidang: filterList(filters.learning_sector) as
+              | BidangPelatihan[]
+              | undefined,
+            // halaman kategori: hanya pelatihan yang punya laporan berkategori pembiayaan ini
+            kategoriRealisasi: section.kategoriRkap,
+            pesertaPerEntity: true,
             sort,
             direction,
             page,
             perPage,
           },
           signal,
-        ).then((res) => ({ rows: res.rows, total: res.meta?.total ?? res.rows.length })),
+        ).then((res) => ({
+          rows: res.rows,
+          total: res.meta?.total ?? res.rows.length,
+        })),
     });
 
-  const { data: summary } = useAsyncData(getTrainingRealizationSummary);
+  const { data: summary, refresh: refreshSummary } = useAsyncData(
+    (signal) => getTrainingRealizationSummary(section, signal),
+    {
+      // objek section dari halaman server bisa berganti identitas; basePath-nya tidak
+      deps: [section.basePath],
+    },
+  );
   // isi checklist filter kolom Tag
   const { data: tags } = useAsyncData(getTrainingTags);
+  // kolom peserta per entity (HO, Reg 1, ...)
+  const { data: entities } = useAsyncData(getEntityKolom);
 
   // Tampilan kosong hanya kalau memang belum ada pelatihan sama sekali,
   // bukan karena hasil pencarian kosong.
-  const belumAdaPelatihan = !loading && !error && total === 0 && !tableState.isDirty;
+  const belumAdaPelatihan =
+    !loading && !error && total === 0 && !tableState.isDirty;
 
   return (
     <div className="space-y-4">
-      <Breadcrumb
-        items={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Laporan Realisasi PSDM" },
-        ]}
-      />
+      <Breadcrumb items={sectionBreadcrumb(section)} />
 
       <PageHeader
-        title="Laporan Realisasi PSDM"
-        description="Pilih pelatihan, lalu tambahkan atau ubah laporan realisasinya lewat menu aksi"
+        title={section.title}
+        description={
+          section.kategoriRkap
+            ? "Pilih pelatihan, lalu tambahkan atau ubah laporan realisasi kategori ini lewat menu aksi, atau upload banyak laporan sekaligus dari Excel"
+            : "Laporan realisasi PSDM seluruh kategori. Pilih pelatihan, lalu tambahkan atau ubah laporannya lewat menu aksi"
+        }
+        action={
+          // upload per kategori pembiayaan: kategori diambil dari halaman, bukan dari file
+          section.kategoriRkap && (
+            <UploadLaporanPsdm
+              kodeKategori={section.kategoriRkap}
+              namaKategori={section.title}
+              onSaved={() => {
+                refresh();
+                refreshSummary();
+              }}
+            />
+          )
+        }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryStatCard
           label="Total Realisasi Biaya"
           value={summary ? formatRupiah(summary.totalBiaya) : "-"}
@@ -86,16 +150,25 @@ export default function LaporanPsdmList() {
           icon={Clock}
         />
         <SummaryStatCard
-          label="Total Peserta"
-          value={summary ? formatNumber(summary.totalPeserta) : "-"}
+          label="Total Keikutsertaan"
+          value={
+            summary ? `${formatNumber(summary.totalPeserta)} Peserta` : "-"
+          }
           icon={Users}
+        />
+        <SummaryStatCard
+          label="Karyawan Terlibat"
+          value={summary ? `${formatNumber(summary.totalKaryawan)} Orang` : "-"}
+          icon={UserCheck}
         />
       </div>
 
-      {error && <Alert tone="error">Gagal memuat data pelatihan: {error}</Alert>}
+      {error && (
+        <Alert tone="error">Gagal memuat data pelatihan: {error}</Alert>
+      )}
 
       {belumAdaPelatihan ? (
-        <BelumAdaPelatihan />
+        <BelumAdaPelatihan section={section} />
       ) : (
         <PelatihanLaporanTable
           rows={rows}
@@ -104,6 +177,8 @@ export default function LaporanPsdmList() {
           loading={loading}
           startIndex={startIndex}
           tagOptions={tags ?? []}
+          section={section}
+          entities={entities ?? EMPTY_ENTITIES}
         />
       )}
     </div>
@@ -111,7 +186,7 @@ export default function LaporanPsdmList() {
 }
 
 /** Tampilan saat belum ada satu pun program pelatihan yang bisa dilaporkan. */
-function BelumAdaPelatihan() {
+function BelumAdaPelatihan({ section }: { section: LaporanSection }) {
   return (
     <div className="relative mx-auto w-full overflow-hidden rounded-lg border border-slate-300 bg-white p-5 shadow-sm sm:p-10">
       {/* Latar belakang gradien kiri & kanan */}
@@ -146,17 +221,38 @@ function BelumAdaPelatihan() {
         </span>
 
         <h2 className="mb-4 text-3xl font-bold text-[#003d2b]">
-          Belum Ada Data Laporan Realisasi PSDM
+          Belum Ada Data {section.title}
         </h2>
-        <p className="mb-10 max-w-3xl text-sm leading-relaxed text-gray-600">
-          Laporan realisasi dibuat dari program pelatihan. Belum ada program
-          pelatihan yang tersedia — tambahkan program pelatihan terlebih dahulu,
-          lalu kembali ke halaman ini untuk melaporkan realisasinya.
-        </p>
+        {section.kategoriRkap ? (
+          <>
+            <p className="mb-10 max-w-3xl text-sm leading-relaxed text-gray-600">
+              Belum ada laporan realisasi dengan kategori pembiayaan ini.
+              Upload laporan dari Excel lewat tombol di atas, atau tambahkan
+              laporan dari halaman Semua Kategori dan pilih kategori biaya ini
+              di form. Pelatihannya akan tampil di sini.
+            </p>
 
-        <ButtonLink href="/dashboard/program-pelatihan/create" size="lg" icon={FilePlus}>
-          Tambah Program Pelatihan
-        </ButtonLink>
+            <ButtonLink href={LAPORAN_PSDM_SEMUA.basePath} size="lg" icon={FilePlus}>
+              Buka Semua Kategori
+            </ButtonLink>
+          </>
+        ) : (
+          <>
+            <p className="mb-10 max-w-3xl text-sm leading-relaxed text-gray-600">
+              Laporan realisasi dibuat dari program pelatihan. Belum ada program
+              pelatihan yang tersedia — tambahkan program pelatihan terlebih dahulu,
+              lalu kembali ke halaman ini untuk melaporkan realisasinya.
+            </p>
+
+            <ButtonLink
+              href="/dashboard/program-pelatihan/create"
+              size="lg"
+              icon={FilePlus}
+            >
+              Tambah Program Pelatihan
+            </ButtonLink>
+          </>
+        )}
       </div>
     </div>
   );
