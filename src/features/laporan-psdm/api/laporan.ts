@@ -191,8 +191,9 @@ export interface KategoriBiayaOption extends SelectOption {
 
 /**
  * GET /api/rkap/categories?input_mode=training_selected — pilihan Kategori
- * Biaya laporan PSDM. Kursus Jabatan (PLDP) dan Program Budaya tidak ada di
- * sini karena dicatat di halamannya sendiri.
+ * Pembiayaan di form Program Pembelajaran (laporan PSDM mewarisinya). Kursus
+ * Jabatan (PLDP) dan Program Budaya tidak ada di sini karena dicatat di
+ * halamannya sendiri.
  */
 export async function getKategoriBiayaOptions(signal?: AbortSignal): Promise<KategoriBiayaOption[]> {
   const { data } = await apiGet<RkapCategoryResource[]>(

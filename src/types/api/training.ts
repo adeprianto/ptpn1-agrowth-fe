@@ -77,6 +77,9 @@ export interface TrainingResource {
   code: string | null;
   name: string;
   hr_development_type: TrainingHrDevelopmentType | null;
+  /** Kategori pembiayaan (kategori RKAP) bawaan program; null pada data lama */
+  rkap_category_id: number | null;
+  rkap_category?: { id: number; code: string; name: string } | null;
   competency_type: TrainingCompetencyType | null;
   learning_sector: TrainingLearningSector | null;
   description: string | null;
@@ -108,6 +111,8 @@ export interface TrainingPayload {
    */
   vendor_id: number;
   hr_development_type: TrainingHrDevelopmentType;
+  /** Wajib kecuali Program Budaya (backend mengisinya sendiri) */
+  rkap_category_id: number | null;
   competency_type: TrainingCompetencyType;
   learning_sector: TrainingLearningSector;
   description: string | null;

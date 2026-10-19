@@ -22,6 +22,8 @@ export interface PelatihanQuery {
   /** Daftar centang — boleh lebih dari satu nilai */
   tags?: string[];
   jenisPsdm?: TrainingHrDevelopmentType[];
+  /** Id kategori pembiayaan bawaan program */
+  kategoriPembiayaan?: string[];
   /** Buang jenis ini, mis. Laporan PSDM tanpa Program Budaya */
   kecualiJenisPsdm?: TrainingHrDevelopmentType[];
   jenisKompetensi?: TrainingCompetencyType[];
@@ -52,6 +54,7 @@ export async function getTrainingList(
       tags: query.tags,
       hr_development_type: query.jenisPsdm,
       exclude_hr_development_type: query.kecualiJenisPsdm,
+      rkap_category_id: query.kategoriPembiayaan,
       competency_type: query.jenisKompetensi,
       learning_sector: query.bidang,
       status: query.status,
@@ -100,12 +103,18 @@ export async function createTraining(input: PelatihanInput) {
 
 /** PUT /api/trainings/{id} */
 export async function updateTraining(id: string, input: PelatihanInput) {
-  const { data } = await apiPut<TrainingResource>(
+  const response = await apiPut<TrainingResource>(
     `/api/trainings/${id}`,
     toTrainingPayload(input),
   );
+  // hanya dikirim saat kategori pembiayaan diganti
+  const meta = response.meta as { existing_reports?: number } | undefined;
 
-  return toTraining(data);
+  return {
+    pelatihan: toTraining(response.data),
+    /** Laporan lama yang tetap di kategori sebelumnya; null = kategori tidak diganti */
+    laporanLama: meta?.existing_reports ?? null,
+  };
 }
 
 /** DELETE /api/trainings/{id} */

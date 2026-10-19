@@ -226,15 +226,20 @@ function BelumAdaPelatihan({ section }: { section: LaporanSection }) {
         {section.kategoriRkap ? (
           <>
             <p className="mb-10 max-w-3xl text-sm leading-relaxed text-gray-600">
-              Belum ada laporan realisasi dengan kategori pembiayaan ini.
-              Upload laporan dari Excel lewat tombol di atas, atau tambahkan
-              laporan dari halaman Semua Kategori dan pilih kategori biaya ini
-              di form. Pelatihannya akan tampil di sini.
+              Belum ada program pelatihan berkategori pembiayaan ini. Program
+              tampil di sini setelah kategori pembiayaannya diatur ke kategori
+              ini di form Program Pelatihan; laporannya lalu bisa ditambah
+              lewat form atau upload Excel di atas.
             </p>
 
-            <ButtonLink href={LAPORAN_PSDM_SEMUA.basePath} size="lg" icon={FilePlus}>
-              Buka Semua Kategori
-            </ButtonLink>
+            <div className="flex flex-wrap justify-center gap-3">
+              <ButtonLink href="/dashboard/program-pelatihan/create" size="lg" icon={FilePlus}>
+                Tambah Program Pelatihan
+              </ButtonLink>
+              <ButtonLink href={LAPORAN_PSDM_SEMUA.basePath} size="lg" variant="outline">
+                Buka Semua Kategori
+              </ButtonLink>
+            </div>
           </>
         ) : (
           <>

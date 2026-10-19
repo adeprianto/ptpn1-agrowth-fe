@@ -45,8 +45,8 @@ export const METODE_OPTIONS: SelectOption[] = [
   { value: "hybrid", label: "Hybrid (Offline & Online)" },
 ];
 
-// Pilihan Kategori Biaya diambil dari kategori RKAP (getKategoriBiayaOptions),
-// pilihan Alokasi Biaya dari data entity (getCostAllocationOptions).
+// Kategori pembiayaan laporan mengikuti program (diisi backend), pilihan
+// Alokasi Biaya dari data entity (getCostAllocationOptions).
 
 /**
  * Label sel biaya per kegiatan di template Excel peserta (Program Budaya).
@@ -73,6 +73,10 @@ export function needsLocation(metode: string): boolean {
  */
 export const PESAN_PELATIHAN_NONAKTIF =
   "Pelatihan ini non-aktif, sehingga laporannya hanya dapat dilihat — tidak dapat ditambah, diubah, maupun dihapus.";
+
+/** Laporan baru butuh kategori pembiayaan program; pesannya sama dengan backend. */
+export const PESAN_PROGRAM_TANPA_KATEGORI =
+  "Program ini belum punya kategori pembiayaan. Lengkapi di Program Pembelajaran dulu.";
 
 /** Laporan hasil upload yang memuat peserta belum terdaftar tidak bisa disimpan lewat form. */
 export const PESAN_ADA_PESERTA_BELUM_TERDAFTAR =
@@ -145,8 +149,6 @@ export interface LaporanFormValues {
   jamExperiential: string;
   jamSocial: string;
   jamFormal: string;
-  /** Id kategori RKAP; "" = belum dipilih. Program Budaya tidak memilih (selalu Program Budaya Perusahaan) */
-  kategoriBiaya: string;
   /** Id entity Head Office / Regional yang menanggung biaya; "" = belum dipilih */
   alokasiBiaya: string;
   jenisBiaya: JenisBiayaPelatihan;
@@ -165,7 +167,6 @@ export const emptyLaporanForm: LaporanFormValues = {
   jamExperiential: "",
   jamSocial: "",
   jamFormal: "",
-  kategoriBiaya: "",
   alokasiBiaya: "",
   jenisBiaya: "per_person",
   biayaPelatihan: "",
@@ -363,7 +364,6 @@ export function toTrainingRealizationFormValues(
     jamExperiential: perDay(pertama?.experiental_learning_hours),
     jamSocial: perDay(pertama?.social_learning_hours),
     jamFormal: perDay(pertama?.formal_learning_hours),
-    kategoriBiaya: resource.rkap_category_id === null ? "" : String(resource.rkap_category_id),
     alokasiBiaya:
       resource.cost_allocation_entity_id === null ? "" : String(resource.cost_allocation_entity_id),
     jenisBiaya,
@@ -400,7 +400,6 @@ export function toTrainingRealizationPayload(
     end_date: form.tanggalAkhir,
     holiday_dates: form.tanggalLibur,
     learning_hours_per_day: jamExperiential + jamSocial + jamFormal,
-    rkap_category_id: form.kategoriBiaya ? Number(form.kategoriBiaya) : null,
     learning_cost_type: form.jenisBiaya,
     // sudah dipastikan terisi oleh validasi form sebelum sampai ke sini
     cost_allocation_entity_id: Number(form.alokasiBiaya),

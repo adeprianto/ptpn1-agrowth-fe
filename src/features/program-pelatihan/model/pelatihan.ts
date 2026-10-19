@@ -28,6 +28,10 @@ export interface Pelatihan {
   penyelenggara: string | null;
   jenisPsdm: TrainingHrDevelopmentType | null;
   jenisPsdmLabel: string;
+  /** Kategori pembiayaan bawaan program (id kategori RKAP); null pada data lama */
+  kategoriPembiayaanId: string | null;
+  /** Nama kategori pembiayaan, mis. "PSDM - Pengembangan BOD & BOC" */
+  kategoriPembiayaan: string | null;
   jenisKompetensi: TrainingCompetencyType | null;
   jenisKompetensiLabel: string;
   bidang: TrainingLearningSector | null;
@@ -46,6 +50,8 @@ export interface PelatihanInput {
   nama: string;
   penyelenggaraId: string;
   jenisPsdm: TrainingHrDevelopmentType;
+  /** Id kategori RKAP; kosong hanya untuk Program Budaya (diisi backend) */
+  kategoriPembiayaan: string;
   jenisKompetensi: TrainingCompetencyType;
   bidang: TrainingLearningSector;
   deskripsi: string;
@@ -70,6 +76,8 @@ export function toTraining(resource: TrainingResource): Pelatihan {
     penyelenggara: resource.vendor?.name ?? null,
     jenisPsdm: resource.hr_development_type,
     jenisPsdmLabel: labelOf(JENIS_PSDM_LABEL, resource.hr_development_type),
+    kategoriPembiayaanId: resource.rkap_category_id === null ? null : String(resource.rkap_category_id),
+    kategoriPembiayaan: resource.rkap_category?.name ?? null,
     jenisKompetensi: resource.competency_type,
     jenisKompetensiLabel: labelOf(JENIS_KOMPETENSI_LABEL, resource.competency_type),
     bidang: resource.learning_sector,
@@ -94,6 +102,7 @@ export function toTrainingPayload(input: PelatihanInput): TrainingPayload {
     // sudah dipastikan terisi oleh validasi form sebelum sampai ke sini
     vendor_id: Number(input.penyelenggaraId),
     hr_development_type: input.jenisPsdm,
+    rkap_category_id: input.kategoriPembiayaan ? Number(input.kategoriPembiayaan) : null,
     competency_type: input.jenisKompetensi,
     learning_sector: input.bidang,
     description: orNull(input.deskripsi),
@@ -109,6 +118,7 @@ export function toTrainingInput(row: Pelatihan): PelatihanInput {
     nama: row.nama,
     penyelenggaraId: row.penyelenggaraId ?? "",
     jenisPsdm: row.jenisPsdm as TrainingHrDevelopmentType,
+    kategoriPembiayaan: row.kategoriPembiayaanId ?? "",
     jenisKompetensi: row.jenisKompetensi as TrainingCompetencyType,
     // Data hasil impor Excel bisa tanpa bidang, atau bidangnya teks bebas di
     // luar daftar pilihan; keduanya dikosongkan supaya dipilih ulang.

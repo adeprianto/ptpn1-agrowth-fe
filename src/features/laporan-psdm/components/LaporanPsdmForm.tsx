@@ -23,7 +23,6 @@ import {
   StaticValue,
   TabBar,
   Textarea,
-  type SelectOption,
   type TabItem,
 } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
@@ -41,7 +40,6 @@ import { biayaImporDipakai, type ImportResult } from "../api/importPeserta";
 import {
   createTrainingRealization,
   getCostAllocationOptions,
-  getKategoriBiayaOptions,
   getTrainingRealizationDetail,
   updateTrainingRealization,
 } from "../api/laporan";
@@ -54,6 +52,7 @@ import {
   JENIS_BIAYA_PELATIHAN_LABEL,
   PESAN_ADA_PESERTA_BELUM_TERDAFTAR,
   PESAN_PELATIHAN_NONAKTIF,
+  PESAN_PROGRAM_TANPA_KATEGORI,
   METODE_OPTIONS,
   toNumber,
   totalLearningCost,
@@ -72,7 +71,6 @@ const FIELD_MAP = {
   start_date: "tanggalMulai",
   end_date: "tanggalAkhir",
   holiday_dates: "tanggalLibur",
-  rkap_category_id: "kategoriBiaya",
   learning_cost_type: "jenisBiaya",
   cost_allocation_entity_id: "alokasiBiaya",
 } as const;
@@ -109,10 +107,7 @@ interface LaporanPsdmFormProps {
   trainingId?: string;
   /** Mode ubah: id laporan yang diedit */
   laporanId?: string;
-  /**
-   * Halaman konsolidasi atau satu kategori PSDM — menentukan judul, link
-   * kembali, dan apakah Kategori Biaya dipilih sendiri atau terkunci
-   */
+  /** Halaman konsolidasi atau satu kategori PSDM — menentukan judul dan link kembali */
   section: LaporanSection;
 }
 
@@ -167,15 +162,6 @@ export default function LaporanPsdmForm({
 
   // Pilihan Alokasi Biaya: Head Office dan seluruh Regional
   const alokasiOptions = useAsyncData(getCostAllocationOptions);
-  // Pilihan Kategori Biaya: kategori RKAP yang dipilih lewat laporan PSDM.
-  // Halaman kategori tidak menampilkan pilihan: laporan baru otomatis
-  // berkategori halaman itu, laporan lama tetap kategori yang tersimpan
-  // (bisa berbeda, mis. pelatihan IHT yang dibiayai Agro Wallet).
-  const kategoriOptions = useAsyncData(getKategoriBiayaOptions);
-  const kategoriTerkunci =
-    section.kategoriRkap && !isEdit
-      ? kategoriOptions.data?.find((option) => option.kode === section.kategoriRkap)
-      : undefined;
 
   const [values, setValues] = useFormValues(
     laporan.data,
@@ -217,11 +203,6 @@ export default function LaporanPsdmForm({
         ),
         jamSocial: requireText(form.jamSocial, "Social Learning"),
         jamFormal: requireText(form.jamFormal, "Formal Learning"),
-        // halaman kategori: laporan baru diisi otomatis saat dikirim (lihat
-        // onSubmit), laporan lama memakai kategori yang tersimpan
-        kategoriBiaya: section.kategoriRkap
-          ? undefined
-          : requireSelection(form.kategoriBiaya, "Kategori Biaya"),
         alokasiBiaya: requireSelection(form.alokasiBiaya, "Alokasi Biaya"),
         biayaPelatihan: requireText(form.biayaPelatihan, "Biaya Pelatihan"),
       }),
@@ -230,18 +211,11 @@ export default function LaporanPsdmForm({
         if (!idPelatihan)
           throw new Error("Data pelatihan belum selesai dimuat. Coba lagi.");
 
-        // Laporan baru di halaman kategori: kategori biaya otomatis mengikuti
-        // kategori halaman ini; laporan lama mengirim kategori yang tersimpan
-        if (section.kategoriRkap && !isEdit && !kategoriTerkunci)
-          throw new Error("Kategori biaya belum selesai dimuat. Coba lagi.");
-        const payload = kategoriTerkunci
-          ? { ...form, kategoriBiaya: kategoriTerkunci.value }
-          : form;
-
+        // kategori pembiayaan tidak dikirim: backend menyalinnya dari program
         if (laporanId) {
-          await updateTrainingRealization(laporanId, idPelatihan, payload);
+          await updateTrainingRealization(laporanId, idPelatihan, form);
         } else {
-          await createTrainingRealization(idPelatihan, payload);
+          await createTrainingRealization(idPelatihan, form);
         }
 
         router.push(kembaliKe);
@@ -333,25 +307,26 @@ export default function LaporanPsdmForm({
     toNumber(values.jamSocial) +
     toNumber(values.jamFormal);
   const data = pelatihan.data;
-  // Laporan lama bisa berkategori yang kini tidak ada di dropdown (mis. Kursus
-  // Jabatan dari impor Excel): tetap ditampilkan supaya tidak terhapus diam-diam.
-  const kategoriSelectOptions: SelectOption[] = [...(kategoriOptions.data ?? [])];
-  if (
-    values.kategoriBiaya &&
-    laporan.data &&
-    !kategoriSelectOptions.some((option) => option.value === values.kategoriBiaya)
-  ) {
-    kategoriSelectOptions.push({ value: values.kategoriBiaya, label: laporan.data.kategoriBiayaNama });
-  }
+  // Kategori pembiayaan mengikuti program. Laporan lama menyimpan snapshot-nya
+  // sendiri, jadi bisa berbeda dari kategori program sekarang.
+  const kategoriLaporan = isEdit
+    ? (laporan.data?.kategoriBiayaNama ?? null)
+    : (data?.kategoriPembiayaan ?? null);
+  const kategoriProgramBerubah =
+    isEdit && Boolean(data?.kategoriPembiayaan) && data?.kategoriPembiayaan !== kategoriLaporan;
+  const programTanpaKategori = !isEdit && Boolean(data) && !data?.kategoriPembiayaanId;
   // Tombol Simpan dimatikan dengan alasan berikut (yang pertama cocok dipakai):
   // 1. pelatihannya non-aktif -> laporan dikunci
-  // 2. ada peserta belum terdaftar (hasil upload): form hanya mengenal karyawan,
+  // 2. program belum punya kategori pembiayaan (laporan baru)
+  // 3. ada peserta belum terdaftar (hasil upload): form hanya mengenal karyawan,
   //    jadi menyimpan di sini akan membuang peserta itu
-  // 3. belum ada peserta yang dipilih
+  // 4. belum ada peserta yang dipilih
   const alasanTidakBisaSimpan =
     data && !data.aktif
       ? PESAN_PELATIHAN_NONAKTIF
-      : values.peserta.some((peserta) => peserta.belumTerdaftar)
+      : programTanpaKategori
+        ? PESAN_PROGRAM_TANPA_KATEGORI
+        : values.peserta.some((peserta) => peserta.belumTerdaftar)
         ? PESAN_ADA_PESERTA_BELUM_TERDAFTAR
         : values.peserta.length === 0
           ? "Pilih minimal satu karyawan peserta untuk menyimpan."
@@ -389,6 +364,20 @@ export default function LaporanPsdmForm({
         <div className="mt-5 space-y-5">
           <Field label="Nama Pelatihan">
             <StaticValue>{data?.nama}</StaticValue>
+          </Field>
+
+          <Field
+            label="Kategori Pembiayaan"
+            error={programTanpaKategori ? PESAN_PROGRAM_TANPA_KATEGORI : undefined}
+            hint={
+              kategoriProgramBerubah
+                ? `Kategori program sekarang: ${data?.kategoriPembiayaan}. Laporan ini tetap memakai kategori saat dibuat.`
+                : undefined
+            }
+          >
+            <StaticValue>
+              {kategoriLaporan ? `${kategoriLaporan} (mengikuti program)` : null}
+            </StaticValue>
           </Field>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -579,31 +568,6 @@ export default function LaporanPsdmForm({
 
         <div className="mt-5 space-y-5">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            {section.kategoriRkap ? (
-              <Field
-                label="Kategori Biaya"
-                error={errors.kategoriBiaya ?? kategoriOptions.error ?? undefined}
-                hint={isEdit ? "Kategori laporan ini tidak berubah" : "Mengikuti kategori halaman ini"}
-              >
-                <StaticValue>
-                  {(isEdit ? laporan.data?.kategoriBiayaNama : kategoriTerkunci?.label) ?? "Memuat..."}
-                </StaticValue>
-              </Field>
-            ) : (
-              <Field label="Kategori Biaya" required error={errors.kategoriBiaya}>
-                <Select
-                  value={values.kategoriBiaya}
-                  invalid={Boolean(errors.kategoriBiaya)}
-                  disabled={saving}
-                  placeholder="Pilih..."
-                  options={kategoriSelectOptions}
-                  onChange={(event) =>
-                    setField("kategoriBiaya", event.target.value)
-                  }
-                />
-              </Field>
-            )}
-
             <Field label="Alokasi Biaya" required error={errors.alokasiBiaya}>
               <Select
                 value={values.alokasiBiaya}

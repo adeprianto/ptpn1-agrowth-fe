@@ -66,8 +66,8 @@ export interface KategoriPsdm {
  * Biaya Perjalanan Dinas adalah turunan dari laporan, bukan kategori pilihan.
  *
  * Halaman dikelompokkan menurut kategori pembiayaan laporannya
- * (`rkap_category_id`), bukan jenis pelatihannya: satu program bisa dibiayai
- * anggaran berbeda, mis. Public Training yang dibiayai anggaran BOD & BOC.
+ * (`rkap_category_id`, disalin dari kategori program), bukan jenis
+ * pelatihannya, mis. Public Training yang dibiayai anggaran BOD & BOC.
  */
 export const KATEGORI_PSDM: KategoriPsdm[] = [
   { slug: "bod-boc", kode: "PSDM-BODBOC", nama: "Pengembangan BOD & BOC" },

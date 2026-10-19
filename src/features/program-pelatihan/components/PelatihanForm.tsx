@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { useRouter } from "next/navigation";
 import { FormPageLayout } from "@/components/shared/FormPageLayout";
 import {
@@ -17,6 +18,8 @@ import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { requireText, requireSelection } from "@/lib/validation";
 import { useFormValues } from "@/hooks/useFormValues";
 import { getVendorList } from "@/features/penyelenggara-pelatihan/api/vendor";
+import { getKategoriBiayaOptions } from "@/features/laporan-psdm/api/laporan";
+import { JENIS_PROGRAM_BUDAYA } from "@/features/laporan-psdm/model/section";
 import { createTraining, getTraining, updateTraining } from "../api/pelatihan";
 import {
   BIDANG_LABEL,
@@ -41,6 +44,7 @@ const emptyForm: FormValues = {
   nama: "",
   penyelenggaraId: "",
   jenisPsdm: "",
+  kategoriPembiayaan: "",
   jenisKompetensi: "",
   bidang: "",
   deskripsi: "",
@@ -53,6 +57,7 @@ const FIELD_MAP = {
   name: "nama",
   vendor_id: "penyelenggaraId",
   hr_development_type: "jenisPsdm",
+  rkap_category_id: "kategoriPembiayaan",
   competency_type: "jenisKompetensi",
   learning_sector: "bidang",
   description: "deskripsi",
@@ -65,6 +70,11 @@ function optionsFrom<T extends string>(labels: Record<T, string>): SelectOption[
     value,
     label: labels[value],
   }));
+}
+
+/** Info saat kategori pembiayaan program diganti, mis. "12 laporan lama tetap di kategori sebelumnya." */
+function pesanLaporanLama(jumlah: number): string {
+  return `${jumlah} laporan lama tetap di kategori sebelumnya.`;
 }
 
 const JENIS_PSDM_OPTIONS = optionsFrom(JENIS_PSDM_LABEL);
@@ -94,23 +104,36 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
   const penyelenggaraOptions: SelectOption[] =
     penyelenggara.data?.rows.map((row) => ({ value: row.id, label: row.nama })) ?? [];
 
+  // Kategori pembiayaan program; laporan PSDM program ini mewarisinya
+  const kategori = useAsyncData(getKategoriBiayaOptions);
+
   const [values, setValues] = useFormValues<Pelatihan, FormValues>(
     detail.data,
     toTrainingInput,
     emptyForm,
   );
 
+  // `meta.existing_reports` dari respons simpan, dibaca pesan toast sesudahnya
+  const laporanLama = useRef<number | null>(null);
+
   const { submit, saving, errors, formError } = useFormSubmit<FormValues>({
     fieldMap: FIELD_MAP,
     successMessage: (form) =>
       isEdit
-        ? `Perubahan pelatihan "${form.nama}" berhasil disimpan`
+        ? `Perubahan pelatihan "${form.nama}" berhasil disimpan${
+            laporanLama.current ? `. ${pesanLaporanLama(laporanLama.current)}` : ""
+          }`
         : `Pelatihan "${form.nama}" berhasil ditambahkan`,
     errorMessage: isEdit ? "Perubahan pelatihan gagal disimpan" : "Pelatihan gagal ditambahkan",
     validate: (form) => ({
       nama: requireText(form.nama, "Nama Pelatihan"),
       penyelenggaraId: requireSelection(form.penyelenggaraId, "Penyelenggara Pelatihan"),
       jenisPsdm: requireSelection(form.jenisPsdm, "Jenis Pengembangan SDM"),
+      // Program Budaya selalu berkategori Program Budaya Perusahaan (diisi backend)
+      kategoriPembiayaan:
+        form.jenisPsdm === JENIS_PROGRAM_BUDAYA
+          ? undefined
+          : requireSelection(form.kategoriPembiayaan, "Kategori Pembiayaan"),
       jenisKompetensi: requireSelection(form.jenisKompetensi, "Jenis Kompetensi"),
       bidang: requireSelection(form.bidang, "Bidang Pelatihan"),
     }),
@@ -123,7 +146,7 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
       };
 
       if (isEdit && trainingId) {
-        await updateTraining(trainingId, input);
+        laporanLama.current = (await updateTraining(trainingId, input)).laporanLama;
       } else {
         await createTraining(input);
       }
@@ -134,6 +157,28 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
 
   function setField<K extends keyof FormValues>(key: K, value: FormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
+  }
+
+  const programBudaya = values.jenisPsdm === JENIS_PROGRAM_BUDAYA;
+  // Kategori diganti saat edit: laporan lama tetap di kategori sebelumnya
+  // (snapshot), tidak ada pemindahan massal.
+  const kategoriDiganti =
+    isEdit &&
+    !programBudaya &&
+    Boolean(detail.data?.jumlahRealisasi) &&
+    values.kategoriPembiayaan !== (detail.data?.kategoriPembiayaanId ?? "");
+  // Kategori lama program yang kini tidak bisa dipilih tetap ditampilkan
+  // supaya tidak hilang.
+  const kategoriOptions: SelectOption[] = [...(kategori.data ?? [])];
+  if (
+    detail.data?.kategoriPembiayaanId &&
+    kategori.data &&
+    !kategoriOptions.some((option) => option.value === detail.data?.kategoriPembiayaanId)
+  ) {
+    kategoriOptions.push({
+      value: detail.data.kategoriPembiayaanId,
+      label: detail.data.kategoriPembiayaan ?? "Kategori lama",
+    });
   }
 
   return (
@@ -198,6 +243,34 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
                 onChange={(event) =>
                   setField("jenisPsdm", event.target.value as JenisPsdm)
                 }
+              />
+            </Field>
+
+            <Field
+              label="Kategori Pembiayaan"
+              required={!programBudaya}
+              error={errors.kategoriPembiayaan}
+              hint={
+                programBudaya
+                  ? "Program Budaya selalu dibiayai anggaran Program Budaya Perusahaan"
+                  : kategoriDiganti
+                    ? `${pesanLaporanLama(detail.data?.jumlahRealisasi ?? 0)} Hanya laporan baru yang memakai kategori ini.`
+                    : "Anggaran yang membiayai program ini; laporan PSDM program ini mengikuti kategori ini"
+              }
+            >
+              <Select
+                value={programBudaya ? "" : values.kategoriPembiayaan}
+                invalid={Boolean(errors.kategoriPembiayaan)}
+                disabled={saving || programBudaya || kategori.loading}
+                placeholder={
+                  programBudaya
+                    ? "Program Budaya Perusahaan"
+                    : kategori.loading
+                      ? "Memuat kategori..."
+                      : "Pilih..."
+                }
+                options={kategoriOptions}
+                onChange={(event) => setField("kategoriPembiayaan", event.target.value)}
               />
             </Field>
 

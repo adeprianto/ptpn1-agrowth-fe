@@ -128,12 +128,6 @@ export interface TrainingRealizationPayload {
   /** Hari efektif (duration_days) dihitung backend dari tanggal & libur ini */
   holiday_dates: string[];
   learning_hours_per_day: number;
-  /**
-   * Kategori RKAP pilihan form (hanya `training_selected`). Program Budaya
-   * mengirim null: backend selalu memakai "Program Budaya Perusahaan".
-   * `financing_category` diisi backend dari nama kategorinya.
-   */
-  rkap_category_id: number | null;
   /** Cara biaya pelatihan diisi; `details.*.learning_cost` tetap per orang */
   learning_cost_type: LearningCostType;
   /** Wajib entity bertipe HEAD_OFFICE atau REGIONAL */

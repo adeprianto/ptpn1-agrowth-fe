@@ -32,7 +32,9 @@ const col = createDataTableColumnHelper<Pelatihan>();
  * Yang dicentang adalah nilai yang dikenal backend, yang dibaca pengguna
  * adalah labelnya.
  */
-function optionsFrom<T extends string>(labels: Record<T, string>): FilterOption[] {
+function optionsFrom<T extends string>(
+  labels: Record<T, string>,
+): FilterOption[] {
   return (Object.keys(labels) as T[]).map((value) => ({
     value,
     label: labels[value],
@@ -59,6 +61,8 @@ interface PelatihanTableOptions {
   startIndex?: number;
   /** Isi checklist kolom Tag; diambil dari GET /api/trainings/tags */
   tagOptions?: string[];
+  /** Isi checklist kolom Kategori Pembiayaan (id kategori RKAP -> nama) */
+  kategoriOptions?: FilterOption[];
   onDelete?: (row: Pelatihan) => void;
 }
 
@@ -66,12 +70,14 @@ interface PelatihanTableOptions {
 export function createTrainingTableConfig({
   startIndex = 1,
   tagOptions = [],
+  kategoriOptions = [],
   onDelete,
 }: PelatihanTableOptions = {}): TableConfig<Pelatihan> {
   return defineTableConfig<Pelatihan>({
     getRowId: (row) => row.id,
     tableClassName: "min-w-320",
-    emptyMessage: "Belum ada program pelatihan yang cocok dengan pencarian atau filter.",
+    emptyMessage:
+      "Belum ada program pelatihan yang cocok dengan pencarian atau filter.",
     columns: col.columns([
       rowNumberColumn<Pelatihan>(startIndex),
       col.accessor((row) => row.penyelenggara ?? "", {
@@ -91,19 +97,7 @@ export function createTrainingTableConfig({
         search: { placeholder: "Cari nama pelatihan..." },
         meta: { width: "min-w-64" },
       }),
-      col.accessor((row) => row.tags.join(" "), {
-        id: "tags",
-        header: "Tag",
-        // satu baris punya banyak tag, jadi tidak ada urutan yang masuk akal
-        enableSorting: false,
-        meta: {
-          label: "Tag",
-          search: { placeholder: "Cari tag..." },
-          filter: { options: toValueOptions(tagOptions) },
-          width: "min-w-48",
-        },
-        cell: ({ row }) => <TagChipList tags={row.original.tags} />,
-      }),
+
       col.accessor((row) => row.jenisPsdmLabel, {
         id: "hr_development_type",
         header: "Jenis Pengembangan SDM",
@@ -120,6 +114,19 @@ export function createTrainingTableConfig({
           ) : (
             <span className="text-slate-300">-</span>
           ),
+      }),
+      col.accessor((row) => row.kategoriPembiayaan ?? "", {
+        id: "rkap_category_id",
+        header: "Kategori Pembiayaan",
+        // backend belum mengizinkan pengurutan berdasarkan kategori
+        enableSorting: false,
+        meta: {
+          label: "Kategori Pembiayaan",
+          filter: { options: kategoriOptions },
+          width: "min-w-44",
+          cellClassName: "text-slate-700",
+        },
+        cell: ({ getValue }) => orDash((getValue() as string).replace(/^PSDMs*-s*/, "")),
       }),
       col.accessor((row) => row.jenisKompetensiLabel, {
         id: "competency_type",
@@ -140,6 +147,19 @@ export function createTrainingTableConfig({
           cellClassName: "text-slate-700",
         },
       }),
+      col.accessor((row) => row.tags.join(" "), {
+        id: "tags",
+        header: "Tag",
+        // satu baris punya banyak tag, jadi tidak ada urutan yang masuk akal
+        enableSorting: false,
+        meta: {
+          label: "Tag",
+          search: { placeholder: "Cari tag..." },
+          filter: { options: toValueOptions(tagOptions) },
+          width: "min-w-48",
+        },
+        cell: ({ row }) => <TagChipList tags={row.original.tags} />,
+      }),
       numberColumn<Pelatihan>({
         id: "realizations_count",
         header: "Realisasi",
@@ -151,7 +171,11 @@ export function createTrainingTableConfig({
       col.accessor((row) => (row.aktif ? "1" : "0"), {
         id: "status",
         header: "Status",
-        meta: { label: "Status", filter: { options: STATUS_OPTIONS }, nowrap: true },
+        meta: {
+          label: "Status",
+          filter: { options: STATUS_OPTIONS },
+          nowrap: true,
+        },
         cell: ({ row }) => (
           <Badge tone={row.original.aktif ? "emerald" : "rose"}>
             {row.original.aktif ? "Aktif" : "Non-aktif"}
@@ -161,7 +185,11 @@ export function createTrainingTableConfig({
       actionsColumn<Pelatihan>({
         ariaLabel: (row) => `Aksi untuk ${row.nama}`,
         actions: (row) => [
-          { label: "Edit", icon: Pencil, href: `/dashboard/program-pelatihan/${row.id}/edit` },
+          {
+            label: "Edit",
+            icon: Pencil,
+            href: `/dashboard/program-pelatihan/${row.id}/edit`,
+          },
           ...(onDelete
             ? [
                 {
@@ -192,11 +220,12 @@ export function PelatihanTable({
   loading = false,
   startIndex,
   tagOptions,
+  kategoriOptions,
   onDelete,
 }: PelatihanTableProps) {
   const config = useMemo(
-    () => createTrainingTableConfig({ startIndex, tagOptions, onDelete }),
-    [startIndex, tagOptions, onDelete],
+    () => createTrainingTableConfig({ startIndex, tagOptions, kategoriOptions, onDelete }),
+    [startIndex, tagOptions, kategoriOptions, onDelete],
   );
 
   return (

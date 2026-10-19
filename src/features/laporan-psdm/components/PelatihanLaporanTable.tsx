@@ -63,6 +63,21 @@ function buildColumns(
 
   return col.columns([
     rowNumberColumn<Pelatihan>(startIndex),
+    // peserta seluruh laporan pelatihan ini (di kategori halaman ini) per entity
+    ...pesertaEntityColumns<Pelatihan>({
+      entities,
+      perEntity: (row) => row.pesertaPerEntity,
+    }),
+    col.accessor((row) => (row.aktif ? "Aktif" : "Non-aktif"), {
+      id: "status",
+      header: "Status",
+      meta: { nowrap: true },
+      cell: ({ row }) => (
+        <Badge tone={row.original.aktif ? "emerald" : "rose"}>
+          {row.original.aktif ? "Aktif" : "Non-aktif"}
+        </Badge>
+      ),
+    }),
     col.accessor((row) => row.penyelenggara ?? "", {
       id: "vendor",
       header: "Penyelenggara",
@@ -79,25 +94,15 @@ function buildColumns(
       search: { placeholder: "Cari nama pelatihan..." },
       meta: { width: "min-w-72" },
     }),
-    col.accessor((row) => row.tags.join(" "), {
-      id: "tags",
-      header: "Tag Pelatihan",
-      // satu pelatihan punya banyak tag, jadi kolom ini tidak diurutkan
-      enableSorting: false,
-      meta: {
-        search: { placeholder: "Cari tag..." },
-        filter: { options: toValueOptions(tagOptions) },
-        width: "min-w-48",
-      },
-      cell: ({ row }) => <TagChipList tags={row.original.tags} />,
-    }),
     ...(jenisOptions.length > 1
       ? [
           col.accessor((row) => row.jenisPsdmLabel, {
             id: "hr_development_type",
             header: "Kategori Pembelajaran",
             meta: { filter: { options: jenisOptions }, nowrap: true },
-            cell: ({ getValue }) => <Badge tone="emerald">{getValue() as string}</Badge>,
+            cell: ({ getValue }) => (
+              <Badge tone="emerald">{getValue() as string}</Badge>
+            ),
           }),
         ]
       : []),
@@ -119,6 +124,18 @@ function buildColumns(
         cellClassName: "text-slate-700",
       },
     }),
+    col.accessor((row) => row.tags.join(" "), {
+      id: "tags",
+      header: "Tag Pelatihan",
+      // satu pelatihan punya banyak tag, jadi kolom ini tidak diurutkan
+      enableSorting: false,
+      meta: {
+        search: { placeholder: "Cari tag..." },
+        filter: { options: toValueOptions(tagOptions) },
+        width: "min-w-48",
+      },
+      cell: ({ row }) => <TagChipList tags={row.original.tags} />,
+    }),
     {
       ...numberColumn<Pelatihan>({
         id: "realizations_count",
@@ -130,18 +147,7 @@ function buildColumns(
       // backend belum mengizinkan pengurutan berdasarkan jumlah realisasi
       enableSorting: false,
     },
-    // peserta seluruh laporan pelatihan ini (di kategori halaman ini) per entity
-    ...pesertaEntityColumns<Pelatihan>({ entities, perEntity: (row) => row.pesertaPerEntity }),
-    col.accessor((row) => (row.aktif ? "Aktif" : "Non-aktif"), {
-      id: "status",
-      header: "Status",
-      meta: { nowrap: true },
-      cell: ({ row }) => (
-        <Badge tone={row.original.aktif ? "emerald" : "rose"}>
-          {row.original.aktif ? "Aktif" : "Non-aktif"}
-        </Badge>
-      ),
-    }),
+
     actionsColumn<Pelatihan>({
       ariaLabel: (row) => `Aksi laporan untuk ${row.nama}`,
       actions: (row) => [
@@ -194,7 +200,8 @@ export function PelatihanLaporanTable({
         columns: buildColumns(startIndex, tagOptions, section, entities),
         getRowId: (row) => row.id,
         tableClassName: "min-w-360",
-        emptyMessage: "Tidak ada pelatihan yang cocok dengan pencarian atau filter.",
+        emptyMessage:
+          "Tidak ada pelatihan yang cocok dengan pencarian atau filter.",
       }),
     [startIndex, tagOptions, section, entities],
   );
