@@ -121,6 +121,100 @@ export const apiPost = <T>(path: string, body?: unknown) =>
 export const apiPostForm = <T>(path: string, form: FormData) =>
   request<T>(path, { method: "POST", body: form });
 
+export interface UploadProgress {
+  loaded: number;
+  total: number;
+  /** 0–100, null bila ukuran tidak diketahui */
+  percent: number | null;
+}
+
+export interface UploadCallbacks {
+  onUploadProgress?: (progress: UploadProgress) => void;
+  /** File sudah terkirim seluruhnya; server mulai memproses */
+  onUploadComplete?: () => void;
+  signal?: AbortSignal;
+}
+
+/** Batas tunggu upload + pemrosesan server; dibuat lebih panjang dari batas waktu server */
+const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000;
+
+/**
+ * POST multipart/form-data dengan event progres unggah.
+ *
+ * `fetch` tidak punya event progres unggah, jadi dipakai `XMLHttpRequest`.
+ * Perilaku error disamakan dengan `request()`: 401 mengalihkan ke login,
+ * non-2xx / `success: false` jadi `ApiError`, dan abort menolak dengan
+ * `AbortError` seperti `fetch`.
+ */
+export function apiPostFormWithProgress<T>(
+  path: string,
+  form: FormData,
+  { onUploadProgress, onUploadComplete, signal }: UploadCallbacks = {},
+): Promise<ApiResponse<T>> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+
+    const xhr = new XMLHttpRequest();
+    const abort = () => xhr.abort();
+
+    xhr.open("POST", path);
+    xhr.timeout = UPLOAD_TIMEOUT_MS;
+
+    // listener upload harus terpasang sebelum send(), kalau tidak browser tidak mengirim event-nya
+    xhr.upload.onprogress = (event) => {
+      onUploadProgress?.({
+        loaded: event.loaded,
+        total: event.total,
+        percent:
+          event.lengthComputable && event.total > 0
+            ? Math.round((event.loaded / event.total) * 100)
+            : null,
+      });
+    };
+    xhr.upload.onload = () => onUploadComplete?.();
+
+    xhr.onload = () => {
+      // lihat penjelasan 401 di request()
+      if (xhr.status === 401 && !path.startsWith("/api/auth/")) {
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign("/api/auth/session-expired");
+        return;
+      }
+
+      let json: ApiResponse<T> | null = null;
+      try {
+        json = JSON.parse(xhr.responseText) as ApiResponse<T>;
+      } catch {
+        // respons bukan JSON, mis. halaman error proxy
+      }
+
+      if (xhr.status < 200 || xhr.status >= 300 || json?.success === false) {
+        reject(new ApiError(xhr.status, json?.message ?? `Request gagal (${xhr.status})`, json?.errors));
+        return;
+      }
+
+      resolve(json as ApiResponse<T>);
+    };
+    xhr.onerror = () =>
+      reject(new ApiError(0, "Koneksi terputus. Periksa jaringan lalu coba lagi."));
+    xhr.ontimeout = () =>
+      reject(
+        new ApiError(
+          0,
+          `Server tidak merespons dalam ${UPLOAD_TIMEOUT_MS / 60000} menit. Coba lagi, atau pecah file menjadi beberapa bagian.`,
+        ),
+      );
+    xhr.onabort = () => reject(new DOMException("Aborted", "AbortError"));
+    xhr.onloadend = () => signal?.removeEventListener("abort", abort);
+
+    signal?.addEventListener("abort", abort, { once: true });
+    xhr.send(form);
+  });
+}
+
 export const apiPut = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "PUT", body: body ?? {} });
 

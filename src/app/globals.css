@@ -64,6 +64,20 @@ textarea {
   }
 }
 
+/* Bar progres indeterminate bergeser kiri ke kanan (lihat components/ui/ProgressBar.tsx) */
+@theme {
+  --animate-progress-indeterminate: progress-indeterminate 1.4s ease-in-out infinite;
+
+  @keyframes progress-indeterminate {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+}
+
 /*
  * Scrollbar tipis bertema emerald untuk seluruh aplikasi.
  *

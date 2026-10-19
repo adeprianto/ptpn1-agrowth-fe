@@ -2,8 +2,8 @@
  * Upload laporan PSDM dari Excel per kategori pembiayaan: unduh template ->
  * isi -> pratinjau (tidak menyimpan) -> simpan dengan token pratinjau.
  */
-import { downloadFile } from "@/lib/download-file";
-import { ApiError, apiPost, apiPostForm } from "@/lib/http-client";
+import { downloadFile, saveBlob } from "@/lib/download-file";
+import { ApiError, apiPost, apiPostFormWithProgress, type UploadCallbacks } from "@/lib/http-client";
 import type {
   PsdmUploadCommitResource,
   PsdmUploadIssue,
@@ -22,14 +22,20 @@ export function downloadTemplateUpload(kodeKategori: string): Promise<void> {
 }
 
 /** POST /api/training-realizations/upload/preview — baca + validasi + kelompokkan, tanpa menyimpan */
-export async function previewUpload(file: File, kodeKategori: string): Promise<PsdmUploadPreviewResource> {
+export async function previewUpload(
+  file: File,
+  kodeKategori: string,
+  callbacks?: UploadCallbacks,
+): Promise<PsdmUploadPreviewResource> {
   const form = new FormData();
   form.append("file", file);
   form.append("rkap_category", kodeKategori);
 
-  const { data } = await apiPostForm<PsdmUploadPreviewResource>(
+  // pakai XHR supaya progres unggah file terbaca
+  const { data } = await apiPostFormWithProgress<PsdmUploadPreviewResource>(
     "/api/training-realizations/upload/preview",
     form,
+    callbacks,
   );
 
   return data;
@@ -61,6 +67,49 @@ export async function commitUpload(token: string): Promise<PsdmUploadCommitResou
       const issues = Array.isArray(error.errors) ? (error.errors as unknown as PsdmUploadIssue[]) : [];
       throw new CommitUploadError(error.message, error.status, issues);
     }
-    throw error;
+    // fetch gagal total (jaringan putus): status 0, sama seperti ApiError koneksi
+    throw new CommitUploadError("Koneksi terputus saat menyimpan.", 0, []);
   }
+}
+
+/** Unduh error + peringatan hasil pratinjau sebagai Excel, supaya file bisa diperbaiki baris per baris. */
+export async function downloadUploadIssues(
+  preview: PsdmUploadPreviewResource,
+  kodeKategori: string,
+): Promise<void> {
+  // exceljs cukup besar, jadi baru dimuat saat tombol unduh ditekan
+  const { default: ExcelJS } = await import("exceljs");
+  const workbook = new ExcelJS.Workbook();
+  const sheet = workbook.addWorksheet("Daftar Error");
+
+  const header = sheet.addRow(["Jenis", "Baris", "Pesan"]);
+  header.font = { bold: true };
+  header.eachCell((cell) => {
+    cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
+  });
+
+  const issues = [
+    ...preview.errors.map((issue) => ({ jenis: "Error", ...issue })),
+    ...preview.warnings.map((issue) => ({ jenis: "Peringatan", ...issue })),
+  ].sort((a, b) => a.row - b.row);
+
+  for (const issue of issues) {
+    // baris 0 = isu tingkat file, bukan baris Excel
+    sheet.addRow([issue.jenis, issue.row > 0 ? issue.row : "File", issue.message]);
+  }
+
+  sheet.getColumn(1).width = 14;
+  sheet.getColumn(2).width = 10;
+  sheet.getColumn(3).width = 90;
+  sheet.views = [{ state: "frozen", ySplit: 1 }];
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const tanggal = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+
+  saveBlob(
+    new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    }),
+    `daftar-error-upload-${kodeKategori.toLowerCase()}-${tanggal}.xlsx`,
+  );
 }

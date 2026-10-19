@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { Download, FileUp, RotateCcw, Save } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Download, FileDown, FileUp, RotateCcw, Save, UserX } from "lucide-react";
 import FormFieldFile from "@/components/shared/FormFieldFile";
-import { Alert, Badge, Button, Modal, ModalActions, useToast } from "@/components/ui";
+import { Alert, Badge, Button, ButtonLink, Modal, ModalActions, useToast } from "@/components/ui";
 import { formatDateRange, formatNumber, formatRupiah } from "@/lib/format";
+import { ApiError, type UploadProgress } from "@/lib/http-client";
 import type {
+  PsdmUploadCommitResource,
   PsdmUploadCostRule,
   PsdmUploadIssue,
   PsdmUploadPreviewResource,
@@ -14,14 +16,25 @@ import {
   CommitUploadError,
   commitUpload,
   downloadTemplateUpload,
+  downloadUploadIssues,
   previewUpload,
 } from "../api/uploadLaporan";
+import { UploadStages, type UploadStage, type UploadStep } from "./UploadStages";
 
 const COST_RULE_LABEL: Record<PsdmUploadCostRule, string> = {
   per_activity: "Per kegiatan (dibagi rata)",
   per_participant: "Per peserta",
   partial_min: "Terisi sebagian (nilai terkecil)",
 };
+
+interface UploadError {
+  message: string;
+  /** Penjelasan tambahan di bawah judul */
+  detail?: string;
+  issues: PsdmUploadIssue[];
+  /** Gagal karena sistem (jaringan, 5xx, timeout): tampilkan tombol Coba lagi */
+  retryable: boolean;
+}
 
 interface UploadLaporanPsdmProps {
   /** Kode kategori pembiayaan halaman ini, mis. "PSDM-BODBOC" */
@@ -35,9 +48,10 @@ interface UploadLaporanPsdmProps {
 /**
  * Tombol "Unduh template" + "Upload laporan" di halaman kategori PSDM.
  *
- * Alurnya: pilih file -> pratinjau dari backend (tidak menyimpan) -> Simpan.
- * Simpan dimatikan selama pratinjau masih punya error; backend juga menolak
- * token pratinjau yang punya error.
+ * Alurnya: pilih file -> unggah -> periksa (pratinjau backend, tidak
+ * menyimpan) -> Simpan. Tahapnya tampil di `UploadStages`. Simpan dimatikan
+ * selama pratinjau masih punya error; backend juga menolak token pratinjau
+ * yang punya error.
  */
 export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: UploadLaporanPsdmProps) {
   const toast = useToast();
@@ -45,10 +59,30 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
   const [open, setOpen] = useState(false);
 
   const [file, setFile] = useState<File | null>(null);
-  const [previewing, setPreviewing] = useState(false);
+  const [stage, setStage] = useState<UploadStage>("idle");
+  const [failedStep, setFailedStep] = useState<UploadStep | null>(null);
+  const [upload, setUpload] = useState<UploadProgress | null>(null);
   const [preview, setPreview] = useState<PsdmUploadPreviewResource | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<{ message: string; issues: PsdmUploadIssue[] } | null>(null);
+  const [result, setResult] = useState<PsdmUploadCommitResource | null>(null);
+  const [error, setError] = useState<UploadError | null>(null);
+  const [exportingIssues, setExportingIssues] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const previewing = stage === "uploading" || stage === "checking";
+  const saving = stage === "saving";
+  const busy = previewing || saving;
+
+  // Muat ulang / tutup tab saat server sedang memeriksa atau menyimpan: minta konfirmasi browser
+  useEffect(() => {
+    if (stage !== "checking" && stage !== "saving") return;
+
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [stage]);
 
   async function handleDownload() {
     setDownloading(true);
@@ -63,51 +97,120 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
 
   function reset() {
     setFile(null);
+    setStage("idle");
+    setFailedStep(null);
+    setUpload(null);
     setPreview(null);
+    setResult(null);
     setError(null);
   }
 
   function close() {
-    if (saving) return;
+    if (busy) return;
     setOpen(false);
     reset();
   }
 
+  /** Batalkan unggah / pemeriksaan; aman karena pratinjau tidak menyimpan apa pun. */
+  function cancelPreview() {
+    abortRef.current?.abort();
+  }
+
   async function handlePreview() {
     if (!file) return;
-    setPreviewing(true);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    // menandai langkah mana yang gagal kalau request putus
+    let uploaded = false;
+
+    setStage("uploading");
+    setFailedStep(null);
+    setUpload(null);
+    setPreview(null);
     setError(null);
     try {
-      setPreview(await previewUpload(file, kodeKategori));
+      const data = await previewUpload(file, kodeKategori, {
+        signal: controller.signal,
+        onUploadProgress: setUpload,
+        onUploadComplete: () => {
+          uploaded = true;
+          setStage("checking");
+        },
+      });
+      setPreview(data);
+      setStage("preview");
     } catch (err) {
-      setError({ message: (err as Error).message, issues: [] });
+      setStage("idle");
+      if (err instanceof DOMException && err.name === "AbortError") return;
+
+      const status = err instanceof ApiError ? err.status : 0;
+      setFailedStep(uploaded ? "check" : "upload");
+      setError({
+        message: (err as Error).message,
+        issues: [],
+        // 4xx (mis. format file salah) tidak akan beres dengan mengulang file yang sama
+        retryable: status === 0 || status >= 500,
+      });
     } finally {
-      setPreviewing(false);
+      abortRef.current = null;
     }
   }
 
   async function handleSave() {
     if (!preview?.upload_token) return;
-    setSaving(true);
+    setStage("saving");
+    setFailedStep(null);
     setError(null);
     try {
-      const result = await commitUpload(preview.upload_token);
+      const saved = await commitUpload(preview.upload_token);
+      setResult(saved);
+      setStage("done");
       toast.success(
         "Upload laporan tersimpan",
-        `${formatNumber(result.created)} laporan baru, ${formatNumber(result.replaced)} laporan diganti.`,
+        `${formatNumber(saved.created)} laporan baru, ${formatNumber(saved.replaced)} laporan diganti.`,
       );
-      setOpen(false);
-      reset();
       onSaved();
     } catch (err) {
+      const status = err instanceof CommitUploadError ? err.status : 0;
       const issues = err instanceof CommitUploadError ? err.issues : [];
-      setError({ message: (err as Error).message, issues });
-    } finally {
-      setSaving(false);
+      // jaringan putus / 5xx: transaksi mungkin sudah jalan di server, jadi hasilnya tidak pasti
+      const unconfirmed = status === 0 || status >= 500;
+
+      setStage("preview");
+      setFailedStep("save");
+      setError(
+        unconfirmed
+          ? {
+              message: "Penyimpanan tidak terkonfirmasi. Cek daftar laporan sebelum mengulang.",
+              // pesan server belum tentu diakhiri titik
+              detail: `${(err as Error).message.replace(/[.\s]*$/, ".")} Coba lagi akan memeriksa ulang file; laporan yang ternyata sudah tersimpan akan tampil sebagai "Diganti".`,
+              issues,
+              retryable: true,
+            }
+          : { message: (err as Error).message, issues, retryable: false },
+      );
     }
   }
 
-  const canSave = Boolean(preview?.upload_token) && !saving;
+  async function handleDownloadIssues() {
+    if (!preview) return;
+    setExportingIssues(true);
+    try {
+      await downloadUploadIssues(preview, kodeKategori);
+    } catch (err) {
+      toast.error("Daftar error gagal diunduh", (err as Error).message);
+    } finally {
+      setExportingIssues(false);
+    }
+  }
+
+  // setelah gagal simpan, token pratinjau tidak dipakai lagi: ulangi lewat "Coba lagi" (periksa ulang)
+  const canSave = Boolean(preview?.upload_token) && stage === "preview" && failedStep !== "save";
+  const saveSummary = preview
+    ? `Menyimpan ${formatNumber(preview.summary.reports_new)} laporan baru dan mengganti ${formatNumber(
+        preview.summary.reports_replaced,
+      )} laporan (${formatNumber(preview.summary.participants)} peserta).`
+    : undefined;
 
   return (
     <>
@@ -123,13 +226,16 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
       <Modal
         open={open}
         onClose={close}
-        dismissable={!saving}
+        dismissable={!busy}
+        hideCloseButton={busy}
         size="xl"
         title={`Upload Laporan ${namaKategori}`}
         description="1 baris = 1 peserta. Laporan dengan kode program, tanggal, dan alokasi biaya yang sama di sistem akan diganti isinya."
         footer={
           <ModalActions>
-            {preview ? (
+            {stage === "done" ? (
+              <Button onClick={close}>Tutup</Button>
+            ) : preview ? (
               <>
                 <Button variant="ghost" icon={RotateCcw} onClick={reset} disabled={saving}>
                   Ganti file
@@ -140,7 +246,8 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
               </>
             ) : (
               <>
-                <Button variant="ghost" onClick={close}>
+                {/* tidak ada Batal saat menyimpan: transaksi sudah berjalan di server */}
+                <Button variant="ghost" onClick={previewing ? cancelPreview : close}>
                   Batal
                 </Button>
                 <Button icon={FileUp} onClick={handlePreview} loading={previewing} disabled={!file}>
@@ -152,21 +259,46 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
         }
       >
         <div className="space-y-4">
+          <UploadStages
+            stage={stage}
+            failedStep={failedStep}
+            hasDataErrors={(preview?.summary.errors ?? 0) > 0}
+            uploadPercent={upload?.percent ?? null}
+            bytesLoaded={upload?.loaded ?? 0}
+            bytesTotal={upload?.total ?? file?.size ?? 0}
+            saveSummary={saveSummary}
+          />
+
           {error && (
             <Alert tone="error" title={error.message}>
+              {error.detail && <p className="text-sm">{error.detail}</p>}
               {error.issues.length > 0 && <IssueList issues={error.issues} />}
+              {error.retryable && file && (
+                <Button size="sm" variant="outline" icon={RotateCcw} onClick={handlePreview} className="mt-2">
+                  Coba lagi
+                </Button>
+              )}
             </Alert>
           )}
 
-          {preview ? (
-            <UploadPreview preview={preview} />
+          {stage === "done" && result && preview ? (
+            <UploadResult result={result} unregistered={preview.summary.unregistered} />
+          ) : preview ? (
+            <UploadPreview
+              preview={preview}
+              onDownloadIssues={handleDownloadIssues}
+              downloadingIssues={exportingIssues}
+            />
           ) : (
             <>
               <Alert tone="info">
                 Gunakan template kategori ini supaya kolom dan pilihan kode program sesuai. Data belum disimpan
                 sampai Anda menekan Simpan di langkah pratinjau.
               </Alert>
-              <FormFieldFile onFileSelect={setFile} extensions={["xlsx", "xls"]} maxSizeMB={10} />
+              {/* file tidak bisa diganti selama unggah / pemeriksaan berjalan */}
+              <fieldset disabled={previewing} className={previewing ? "pointer-events-none opacity-60" : undefined}>
+                <FormFieldFile onFileSelect={setFile} extensions={["xlsx", "xls"]} maxSizeMB={10} />
+              </fieldset>
             </>
           )}
         </div>
@@ -175,8 +307,40 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
   );
 }
 
+/** Hasil simpan: jumlah laporan + tautan ke peserta yang perlu didaftarkan. */
+function UploadResult({ result, unregistered }: { result: PsdmUploadCommitResource; unregistered: number }) {
+  return (
+    <Alert tone="success" title="Upload laporan tersimpan">
+      <p className="text-sm">
+        {formatNumber(result.created)} laporan dibuat, {formatNumber(result.replaced)} diganti
+        {unregistered > 0 ? `, ${formatNumber(unregistered)} peserta belum terdaftar` : ""}. Daftar laporan di
+        halaman ini sudah dimuat ulang.
+      </p>
+      {unregistered > 0 && (
+        <ButtonLink
+          href="/dashboard/peserta-belum-terdaftar"
+          size="sm"
+          variant="outline"
+          icon={UserX}
+          className="mt-2"
+        >
+          Lihat peserta belum terdaftar
+        </ButtonLink>
+      )}
+    </Alert>
+  );
+}
+
 /** Ringkasan, error & warning per baris, dan daftar laporan hasil pratinjau. */
-function UploadPreview({ preview }: { preview: PsdmUploadPreviewResource }) {
+function UploadPreview({
+  preview,
+  onDownloadIssues,
+  downloadingIssues,
+}: {
+  preview: PsdmUploadPreviewResource;
+  onDownloadIssues: () => void;
+  downloadingIssues: boolean;
+}) {
   const { summary } = preview;
   const selisih = summary.total_cost_system - summary.total_cost_file;
 
@@ -202,6 +366,16 @@ function UploadPreview({ preview }: { preview: PsdmUploadPreviewResource }) {
       {summary.errors > 0 ? (
         <Alert tone="error" title={`${formatNumber(summary.errors)} error — perbaiki file lalu unggah ulang. Data belum bisa disimpan.`}>
           <IssueList issues={preview.errors} />
+          <Button
+            size="sm"
+            variant="outline"
+            icon={FileDown}
+            loading={downloadingIssues}
+            onClick={onDownloadIssues}
+            className="mt-2"
+          >
+            Unduh daftar error (.xlsx)
+          </Button>
         </Alert>
       ) : (
         <Alert tone="success">

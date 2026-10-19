@@ -18,6 +18,7 @@ export { EmptyState } from "./EmptyState";
 export { Field, controlClass, controlClasses, invalidControlClass } from "./Field";
 export { Input, SearchInput, type InputProps } from "./Input";
 export { Modal, ModalActions, type ModalSize } from "./Modal";
+export { ProgressBar } from "./ProgressBar";
 export {
   SegmentedControl,
   type SegmentedOption,
