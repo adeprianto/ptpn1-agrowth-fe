@@ -26,14 +26,14 @@ export type LevelKey = `level${Level}`;
 export const levelKey = (level: Level): LevelKey => `level${level}`;
 export const levelLabel = (level: Level) => `BOD-${level}`;
 
-// Level BOD berurutan: biru (warna Peserta) dari tua (BOD-1) ke muda (BOD-6)
+// Satu warna khas per level BOD (sengaja berbeda-beda, tidak mengikuti tema)
 export const LEVEL_COLORS: Record<Level, string> = {
-  1: "#172738",
-  2: "#2e5277",
-  3: "#366596",
-  4: "#4080c0",
-  5: "#78baff",
-  6: "#afd6ff",
+  1: "#562547",
+  2: "#0b2228",
+  3: "#bfa437",
+  4: "#28e2a1",
+  5: "#13f977",
+  6: "#b2728d",
 };
 
 type LevelValues = Record<LevelKey, number>;

@@ -5,7 +5,6 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { DetailPageState } from "@/components/shared/DetailPageState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { MetricCard } from "@/components/shared/MetricCard";
-import { EntityInfoCard } from "@/components/shared/EntityInforCard";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatNumber } from "@/lib/format";
 import { getHeadOffice } from "../../api/headOffice";
@@ -60,20 +59,11 @@ export function DetailHeadOffice() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-        <EntityInfoCard
-          title="Informasi Head Office"
-          indukOrganisasiLabel="Tingkat"
-          indukOrganisasiValue="Kantor Pusat (tertinggi)"
-        />
-        <div className="lg:col-span-2">
-          <EntityEmployeeTable
-            entityId={headOffice.id}
-            title="Karyawan Head Office"
-            subtitle="Pegawai yang ditempatkan langsung di kantor pusat"
-          />
-        </div>
-      </div>
+      <EntityEmployeeTable
+        entityId={headOffice.id}
+        title="Karyawan Head Office"
+        subtitle="Pegawai yang ditempatkan langsung di kantor pusat"
+      />
     </div>
   );
 }

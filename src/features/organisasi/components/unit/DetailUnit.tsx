@@ -6,7 +6,6 @@ import { DetailPageState } from "@/components/shared/DetailPageState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { MetricCard } from "@/components/shared/MetricCard";
 import { PanelCard } from "@/components/shared/PanelCard";
-import { EntityInfoCard } from "@/components/shared/EntityInforCard";
 import { AnggaranPengembanganChart } from "@/components/shared/AnggaranPengembanganChart";
 import { DistribusiKaryawanChart } from "@/components/shared/DistribusiKaryawanChart";
 import { PengajuanPelatihanList } from "@/components/shared/PengajuanPelatihanList";
@@ -92,21 +91,7 @@ export function DetailUnit({ id }: DetailUnitProps) {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <EntityInfoCard
-            title="Informasi Unit"
-            penanggungJawab={detail.penanggungJawab}
-            noHp={detail.noHp}
-            alamatKantor={detail.alamat}
-            indukOrganisasiLabel="Induk Organisasi"
-            indukOrganisasiValue={unit.regionalNama ?? "-"}
-          />
-        </div>
-        <div className="lg:col-span-3">
-          <UnitPositionTable rows={detail.strukturPosisi} />
-        </div>
-      </div>
+      <UnitPositionTable rows={detail.strukturPosisi} />
 
       <EntityEmployeeTable
         entityId={unit.id}

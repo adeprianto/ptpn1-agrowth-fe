@@ -24,6 +24,7 @@ export {
   type SegmentedOption,
 } from "./SegmentedControl";
 export { Select, type SelectOption } from "./Select";
+export { SearchableSelect } from "./SearchableSelect";
 export { Skeleton } from "./Skeleton";
 export { Spinner } from "./Spinner";
 export { StaticValue } from "./StaticValue";

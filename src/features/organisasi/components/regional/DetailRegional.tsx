@@ -9,7 +9,6 @@ import { PanelCard } from "@/components/shared/PanelCard";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { getRegional } from "../../api/regional";
-import { RegionalInfoCard } from "./RegionalInfoCard";
 import { RegionalUnitStructureTable } from "./RegionalUnitStructureTable";
 import { EntityEmployeeTable } from "../shared/EntityEmployeeTable";
 import { AnggaranPengembanganChart } from "./AnggaranPengembanganChart";
@@ -79,17 +78,7 @@ export function DetailRegional({ id }: DetailRegionalProps) {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-2">
-          <RegionalInfoCard
-            penanggungJawab={regional.kepalaRegional ?? undefined}
-            indukOrganisasi={regional.induk ?? "-"}
-          />
-        </div>
-        <div className="lg:col-span-3">
-          <RegionalUnitStructureTable regionalId={regional.id} />
-        </div>
-      </div>
+      <RegionalUnitStructureTable regionalId={regional.id} />
 
       <EntityEmployeeTable
         entityId={regional.id}

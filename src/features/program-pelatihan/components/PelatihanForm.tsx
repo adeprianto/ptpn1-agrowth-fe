@@ -8,6 +8,7 @@ import {
   CardHeader,
   Field,
   Input,
+  SearchableSelect,
   Select,
   StaticValue,
   TagInput,
@@ -78,6 +79,19 @@ function optionsFrom<T extends string>(labels: Record<T, string>): SelectOption[
   }));
 }
 
+/**
+ * Cari penyelenggara di server (nama, kota, atau email), 50 teratas urut
+ * nama. Dicari di server, bukan disaring di browser, supaya tetap ringan
+ * walau jumlah vendor ribuan.
+ */
+async function cariPenyelenggara(query: string, signal: AbortSignal): Promise<SelectOption[]> {
+  const { rows } = await getVendorList(
+    { search: query || undefined, perPage: 50, sort: "name", direction: "asc" },
+    signal,
+  );
+  return rows.map((row) => ({ value: row.id, label: row.nama }));
+}
+
 /** Info saat kategori pembiayaan program diganti, mis. "12 laporan lama tetap di kategori sebelumnya." */
 function pesanLaporanLama(jumlah: number): string {
   return `${jumlah} laporan lama tetap di kategori sebelumnya.`;
@@ -102,13 +116,6 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
     { deps: [trainingId], enabled: isEdit && Boolean(trainingId) },
   );
 
-  // Dropdown penyelenggara diisi dari data vendor yang sebenarnya.
-  const penyelenggara = useAsyncData((signal) =>
-    getVendorList({ perPage: 200, sort: "name", direction: "asc" }, signal),
-  );
-
-  const penyelenggaraOptions: SelectOption[] =
-    penyelenggara.data?.rows.map((row) => ({ value: row.id, label: row.nama })) ?? [];
 
   // Kategori pembiayaan program; laporan PSDM program ini mewarisinya
   const kategori = useAsyncData(getKategoriBiayaOptions);
@@ -266,15 +273,15 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
           </div>
 
           <Field label="Penyelenggara Pelatihan" required error={errors.penyelenggaraId}>
-            <Select
+            <SearchableSelect
               value={values.penyelenggaraId}
+              selectedLabel={detail.data?.penyelenggara}
               invalid={Boolean(errors.penyelenggaraId)}
-              disabled={saving || penyelenggara.loading}
-              placeholder={
-                penyelenggara.loading ? "Memuat penyelenggara..." : "Pilih..."
-              }
-              options={penyelenggaraOptions}
-              onChange={(event) => setField("penyelenggaraId", event.target.value)}
+              disabled={saving}
+              searchPlaceholder="Cari nama, kota, atau email penyelenggara..."
+              emptyMessage="Penyelenggara tidak ditemukan"
+              loadOptions={cariPenyelenggara}
+              onChange={(value) => setField("penyelenggaraId", value)}
             />
           </Field>
 
