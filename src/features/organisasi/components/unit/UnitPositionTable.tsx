@@ -16,8 +16,8 @@ const col = createDataTableColumnHelper<UnitPositionRow>();
 /** Hijau kalau kuota terpenuhi, kuning kalau separuh, merah kalau kurang. */
 function barColorClass(terisi: number, kuota: number): string {
   const ratio = kuota > 0 ? terisi / kuota : 0;
-  if (ratio >= 1) return "bg-emerald-400";
-  if (ratio >= 0.5) return "bg-amber-400";
+  if (ratio >= 1) return "bg-primary-400";
+  if (ratio >= 0.5) return "bg-secondary-400";
   return "bg-rose-400";
 }
 

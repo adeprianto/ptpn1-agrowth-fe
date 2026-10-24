@@ -46,7 +46,7 @@ export function PegawaiProfileHeader({
           <ChevronLeft className="h-4 w-4" />
         </Link>
 
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-lg font-semibold text-emerald-800">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-50 text-lg font-semibold text-primary-800">
           {getInitials(nama)}
         </div>
 
@@ -62,7 +62,7 @@ export function PegawaiProfileHeader({
       {editHref && (
         <Link
           href={editHref}
-          className="flex items-center gap-2 rounded-xl bg-blue-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-600"
+          className="flex items-center gap-2 rounded-xl bg-tertiary-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-tertiary-600"
         >
           <Pencil className="h-4 w-4" />
           Edit Karyawan

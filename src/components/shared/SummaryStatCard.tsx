@@ -29,7 +29,7 @@ export function SummaryStatCard({
         "rounded-xl border p-4 transition-colors",
         // keadaan
         highlighted
-          ? "border-emerald-300 bg-emerald-50 text-emerald-950"
+          ? "border-primary-300 bg-primary-50 text-primary-950"
           : "border-slate-200 bg-white text-slate-900",
       )}
     >
@@ -40,12 +40,12 @@ export function SummaryStatCard({
           // teks
           "text-sm",
           // keadaan
-          highlighted ? "text-emerald-800" : "text-slate-500",
+          highlighted ? "text-primary-800" : "text-slate-500",
         )}
       >
         <Icon
           aria-hidden
-          className={cn("h-4 w-4 shrink-0", highlighted ? "text-emerald-600" : "text-slate-500")}
+          className={cn("h-4 w-4 shrink-0", highlighted ? "text-primary-600" : "text-slate-500")}
         />
         <span className="truncate">{label}</span>
       </p>
@@ -54,7 +54,7 @@ export function SummaryStatCard({
         <p
           className={cn(
             "mt-0.5 truncate text-xs",
-            highlighted ? "text-emerald-800" : "text-slate-500",
+            highlighted ? "text-primary-800" : "text-slate-500",
           )}
         >
           {hint}

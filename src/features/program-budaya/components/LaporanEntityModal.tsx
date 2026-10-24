@@ -250,7 +250,7 @@ export function LaporanEntityModal({
             </p>
             <p className="pt-1 text-base">
               Total biaya:{" "}
-              <span className="font-bold text-emerald-800">{formatRupiah(biaya.total)}</span>
+              <span className="font-bold text-primary-800">{formatRupiah(biaya.total)}</span>
             </p>
           </div>
         </div>

@@ -28,7 +28,7 @@ export function MetricCard({
         "rounded-2xl border p-5",
         // keadaan
         isFeatured
-          ? "border-emerald-200 bg-emerald-50"
+          ? "border-primary-200 bg-primary-50"
           : "border-slate-200 bg-white",
       )}
     >
@@ -39,12 +39,12 @@ export function MetricCard({
           // teks
           "text-sm",
           // keadaan
-          isFeatured ? "text-emerald-800" : "text-slate-500",
+          isFeatured ? "text-primary-800" : "text-slate-500",
         )}
       >
         <Icon
           aria-hidden
-          className={cn("h-4 w-4 shrink-0", isFeatured ? "text-emerald-600" : "text-slate-500")}
+          className={cn("h-4 w-4 shrink-0", isFeatured ? "text-primary-600" : "text-slate-500")}
         />
         {label}
       </p>
@@ -53,7 +53,7 @@ export function MetricCard({
           // teks
           "mt-2 text-2xl font-semibold tabular-nums",
           // keadaan
-          isFeatured ? "text-emerald-950" : "text-slate-900",
+          isFeatured ? "text-primary-950" : "text-slate-900",
         )}
       >
         {value}

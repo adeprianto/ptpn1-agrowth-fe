@@ -6,13 +6,13 @@ import { cn } from "cn";
 export type AlertTone = "info" | "success" | "warning" | "error";
 
 const toneStyle: Record<AlertTone, { box: string; icon: LucideIcon }> = {
-  info: { box: "border-blue-200 bg-blue-50 text-blue-700", icon: Info },
+  info: { box: "border-tertiary-200 bg-tertiary-50 text-tertiary-700", icon: Info },
   success: {
-    box: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    box: "border-primary-200 bg-primary-50 text-primary-700",
     icon: CheckCircle2,
   },
   warning: {
-    box: "border-amber-200 bg-amber-50 text-amber-700",
+    box: "border-secondary-200 bg-secondary-50 text-secondary-700",
     icon: AlertTriangle,
   },
   error: { box: "border-rose-200 bg-rose-50 text-rose-700", icon: XCircle },

@@ -30,7 +30,7 @@ export function BudgetCategoryPanel() {
       value={entity}
       onChange={(e) => setEntity(e.target.value as Pilihan)}
       aria-label="Pilih entitas"
-      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
     >
       {(["ALL", ...ENTITIES] as Pilihan[]).map((value) => (
         <option key={value} value={value}>

@@ -45,10 +45,10 @@ export interface ToastApi {
 }
 
 const toneStyle: Record<ToastTone, { icon: LucideIcon; iconColor: string; bar: string }> = {
-  success: { icon: CheckCircle2, iconColor: "text-emerald-500", bar: "bg-emerald-500" },
+  success: { icon: CheckCircle2, iconColor: "text-primary-600", bar: "bg-primary-500" },
   error: { icon: XCircle, iconColor: "text-rose-500", bar: "bg-rose-500" },
-  warning: { icon: AlertTriangle, iconColor: "text-amber-500", bar: "bg-amber-500" },
-  info: { icon: Info, iconColor: "text-blue-500", bar: "bg-blue-500" },
+  warning: { icon: AlertTriangle, iconColor: "text-secondary-600", bar: "bg-secondary-400" },
+  info: { icon: Info, iconColor: "text-tertiary-600", bar: "bg-tertiary-600" },
 };
 
 /**
@@ -171,7 +171,7 @@ function ToastCard({
           <Link
             href={toast.action.href}
             onClick={() => onDismiss(toast.id)}
-            className="mt-1 inline-block font-medium text-emerald-700 underline-offset-2 hover:underline"
+            className="mt-1 inline-block font-medium text-primary-700 underline-offset-2 hover:underline"
           >
             {toast.action.label}
           </Link>

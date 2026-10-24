@@ -122,7 +122,7 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
                     type="submit"
                     aria-label="Simpan nama rumpun"
                     disabled={busy}
-                    className="rounded-lg p-2 text-emerald-700 hover:bg-emerald-50"
+                    className="rounded-lg p-2 text-primary-700 hover:bg-primary-50"
                   >
                     <Check className="h-4 w-4" />
                   </button>

@@ -17,6 +17,61 @@
   --scrollbar-thumb-hover: rgb(100 116 139 / 0.6);
 }
 
+/*
+ * Tema warna dari logo PTPN. Tiap warna logo jadi satu skala 50–950 (dibuat
+ * di ruang warna OKLCH: hue tetap, terang & kepekatan mengikuti pola
+ * Tailwind); warna logo-nya sendiri berada persis di salah satu tingkat.
+ *
+ *   primary   #40C040 (hijau, di 500) — merek, tombol utama, menu aktif,
+ *             status berhasil, metrik Biaya
+ *   secondary #FFC040 (emas, di 300)  — sorotan & peringatan, metrik Jam
+ *             Pembelajaran
+ *   tertiary  #4080C0 (biru, di 600)  — informasi, metrik Peserta
+ *
+ * Warna logo yang terang tidak cukup kontras untuk teks putih, jadi untuk
+ * isi tombol/teks pakai tingkat 700 ke atas (putih di atasnya ≥ 5:1); tingkat
+ * 50–200 untuk latar pucat, 300–600 untuk garis, ikon, dan data grafik.
+ * Abu (slate) tetap jadi warna dasar bingkai supaya tiga warna ini menonjol
+ * hanya di tempat yang punya arti.
+ */
+@theme {
+  --color-primary-50: #f3fcf2;
+  --color-primary-100: #e3fae1;
+  --color-primary-200: #c8f3c5;
+  --color-primary-300: #9bea97;
+  --color-primary-400: #5bd859;
+  --color-primary-500: #40c040; /* logo */
+  --color-primary-600: #309f30;
+  --color-primary-700: #2c7d2b;
+  --color-primary-800: #276326;
+  --color-primary-900: #245223;
+  --color-primary-950: #122c11;
+
+  --color-secondary-50: #fdf6ea;
+  --color-secondary-100: #feeccd;
+  --color-secondary-200: #fdda9e;
+  --color-secondary-300: #ffc040; /* logo */
+  --color-secondary-400: #e8a800;
+  --color-secondary-500: #d09600;
+  --color-secondary-600: #ad7c00;
+  --color-secondary-700: #8b6300;
+  --color-secondary-800: #6f4e00;
+  --color-secondary-900: #5c4000;
+  --color-secondary-950: #332200;
+
+  --color-tertiary-50: #f5faff;
+  --color-tertiary-100: #e9f4ff;
+  --color-tertiary-200: #d4e9ff;
+  --color-tertiary-300: #afd6ff;
+  --color-tertiary-400: #78baff;
+  --color-tertiary-500: #57a1ec;
+  --color-tertiary-600: #4080c0; /* logo */
+  --color-tertiary-700: #366596;
+  --color-tertiary-800: #2e5277;
+  --color-tertiary-900: #2a4562;
+  --color-tertiary-950: #172738;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -132,9 +187,9 @@ textarea {
   }
 }
 
-/* Scrollbar untuk area berlatar gelap, mis. sidebar emerald-950 */
+/* Scrollbar untuk area berlatar gelap, mis. sidebar primary-950 */
 @utility scrollbar-dark {
   --scrollbar-track: transparent;
-  --scrollbar-thumb: rgb(167 243 208 / 0.25); /* emerald-200 */
+  --scrollbar-thumb: rgb(167 243 208 / 0.25); /* primary-200 */
   --scrollbar-thumb-hover: rgb(167 243 208 / 0.45);
 }

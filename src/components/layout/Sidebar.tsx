@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
+import { BrandStripe } from "./BrandStripe";
 import { navigationConfig } from "@/config/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "cn";
@@ -67,8 +68,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         )}
       >
         {/* Brand */}
-        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200 px-5">
-          <div className="relative h-9 w-9 shrink-0 rounded-lg border border-slate-200 bg-white">
+        {/* Blok logo sewarna header, jadi bagian atas terbaca sebagai satu
+            pita berwarna merek selebar layar */}
+        <div className="relative flex h-16 shrink-0 items-center gap-3 bg-primary-700 px-5">
+          <div className="relative h-9 w-9 shrink-0 rounded-lg bg-white">
             <Image
               src="/images/ptpn1.png"
               alt=""
@@ -79,10 +82,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-tight text-slate-900">
+            <p className="truncate text-sm font-semibold leading-tight text-white">
               SI Pengembangan SDM
             </p>
-            <p className="text-xs text-slate-500">PTPN1</p>
+            <p className="text-xs text-primary-100">PTPN1</p>
           </div>
 
           {/* Penutup laci; di layar lebar sidebar memang selalu terbuka */}
@@ -90,10 +93,12 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             type="button"
             onClick={onClose}
             aria-label="Tutup menu"
-            className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+            className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/85 hover:bg-white/10 hover:text-white lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
+
+          <BrandStripe solid />
         </div>
 
         {/* Nav, sekarang dikelompokkan per grup */}
@@ -133,10 +138,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                         // gerak
                         "transition-colors",
                         // interaksi
-                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40",
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
                         // keadaan
                         isActive
-                          ? "bg-emerald-50 font-medium text-emerald-900"
+                          ? "bg-primary-50 font-medium text-primary-900"
                           : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                       )}
                       aria-current={isActive ? "page" : undefined}
@@ -147,7 +152,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                           "h-4 w-4 shrink-0",
                           // keadaan
                           isActive
-                            ? "text-emerald-600"
+                            ? "text-primary-600"
                             : "text-slate-500 group-hover:text-slate-600",
                         )}
                       />

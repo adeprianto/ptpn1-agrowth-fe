@@ -217,7 +217,7 @@ function EntityLevelDetail({
                 <button
                   type="button"
                   onClick={onReset}
-                  className="font-medium text-emerald-700 hover:underline"
+                  className="font-medium text-primary-700 hover:underline"
                 >
                   tampilkan seluruh PTPN
                 </button>

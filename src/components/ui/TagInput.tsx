@@ -132,7 +132,7 @@ export function TagInput({
         // keadaan
         invalid
           ? "border-rose-400 focus-within:border-rose-500 focus-within:ring-rose-500/20"
-          : "border-slate-300 focus-within:border-emerald-500 focus-within:ring-emerald-500/20",
+          : "border-slate-300 focus-within:border-primary-500 focus-within:ring-primary-500/20",
         disabled && "cursor-not-allowed bg-slate-50",
       )}
     >

@@ -17,7 +17,7 @@ export default function LaporanRealisasiCard({title, className, icon: Icon}: Lap
     )}>
         <div className="min-w-0 ">
             <h3 className="text-sm font-semibold uppercase text-slate-800">{title}</h3>
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-emerald-900">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-primary-900">
                 <Icon className="h-5 w-5 text-white" />
             </div>
         </div>

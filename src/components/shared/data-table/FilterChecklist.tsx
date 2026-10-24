@@ -63,7 +63,7 @@ export function FilterChecklist({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Cari nilai..."
-          className="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          className="w-full rounded-lg border border-slate-300 py-2 pl-8 pr-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
         />
       </div>
 
@@ -72,7 +72,7 @@ export function FilterChecklist({
           type="button"
           onClick={selectAllMatches}
           disabled={matches.length === 0}
-          className="font-medium text-emerald-700 hover:underline disabled:text-slate-300 disabled:no-underline"
+          className="font-medium text-primary-700 hover:underline disabled:text-slate-300 disabled:no-underline"
         >
           Pilih semua{query ? " hasil" : ""} ({matches.length.toLocaleString("id-ID")})
         </button>
@@ -120,7 +120,7 @@ export function FilterChecklist({
                   type="checkbox"
                   checked={selectedSet.has(option.value)}
                   onChange={() => toggle(option.value)}
-                  className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500/30"
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-primary-600 focus:ring-primary-500/30"
                 />
                 <span className="truncate text-sm text-slate-700">
                   {option.label}

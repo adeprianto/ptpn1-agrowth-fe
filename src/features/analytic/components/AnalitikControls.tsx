@@ -41,7 +41,7 @@ function FilterChip({
       : `${filter.values[0]} +${filter.values.length - 1}`;
 
   return (
-    <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 py-1 pr-1.5 pl-3 text-sm text-emerald-800">
+    <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-primary-200 bg-primary-50 py-1 pr-1.5 pl-3 text-sm text-primary-800">
       <button
         type="button"
         onClick={onEdit}
@@ -56,7 +56,7 @@ function FilterChip({
         type="button"
         onClick={onRemove}
         aria-label={`Hapus filter ${label}`}
-        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full hover:bg-emerald-100"
+        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full hover:bg-primary-100"
       >
         <X className="h-3 w-3" />
       </button>
@@ -149,7 +149,7 @@ export function AnalitikControls({
             <button
               type="button"
               onClick={() => setPickingDim(true)}
-              className="flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium text-emerald-700 hover:bg-emerald-50"
+              className="flex items-center gap-1 rounded-full px-2.5 py-1 text-sm font-medium text-primary-700 hover:bg-primary-50"
             >
               <Plus className="h-3.5 w-3.5" />
               Filter
@@ -180,7 +180,7 @@ export function AnalitikControls({
               className={cn(
                 "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:px-4",
                 metric === key
-                  ? "bg-white text-emerald-800 shadow-sm"
+                  ? "bg-white text-primary-800 shadow-sm"
                   : "text-slate-600 hover:text-slate-900",
               )}
             >
@@ -210,7 +210,7 @@ export function AnalitikControls({
                   locked
                     ? "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300 line-through"
                     : active
-                      ? "border-emerald-300 bg-emerald-50 font-medium text-emerald-900"
+                      ? "border-primary-300 bg-primary-50 font-medium text-primary-900"
                       : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
                 )}
               >

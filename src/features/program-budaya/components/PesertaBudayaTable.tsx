@@ -51,7 +51,7 @@ export function PesertaBudayaTable({ peserta, onRemove, disabled = false }: Pese
             cell: ({ row }) => (
               <Link
                 href={`/dashboard/pegawai/${row.original.pegawaiId}`}
-                className="font-medium text-slate-800 hover:text-emerald-700 hover:underline"
+                className="font-medium text-slate-800 hover:text-primary-700 hover:underline"
               >
                 {row.original.nama}
               </Link>

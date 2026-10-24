@@ -139,7 +139,7 @@ export function BudgetBreakdown() {
 
   return (
     <div className="@container flex flex-1 flex-col">
-      <div className="mb-3 flex w-full max-w-xs rounded-lg bg-slate-100 p-0.5 text-[11px] font-medium">
+      <div className="mb-3 flex w-full max-w-xs rounded-lg bg-slate-100 p-0.5 text-xs font-medium">
         {TABS.map((item) => (
           <button
             key={item.value}
@@ -148,7 +148,7 @@ export function BudgetBreakdown() {
             className={`flex-1 rounded-md px-2 py-1 transition-colors ${
               tab === item.value
                 ? "bg-white text-slate-800 shadow-sm"
-                : "text-slate-500 hover:text-slate-700"
+                : "text-slate-600 hover:text-slate-900"
             }`}
           >
             {item.label}

@@ -67,7 +67,7 @@ export function RiwayatPelatihanTable({ rows }: RiwayatPelatihanTableProps) {
 
   return (
     <Card>
-      <h3 className="inline-block border-b-2 border-emerald-500 pb-1 text-base font-bold text-slate-900">
+      <h3 className="inline-block border-b-2 border-primary-500 pb-1 text-base font-bold text-slate-900">
         Riwayat Pelatihan
       </h3>
 

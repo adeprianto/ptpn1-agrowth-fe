@@ -14,7 +14,7 @@ import {
   type Level,
 } from "./charts/dashboardDummyData";
 
-const GREEN = "#15803d";
+const GREEN = "#2c7d2b"; // primary-700
 const RED = "#dc2626";
 
 function KpiTile({
@@ -110,15 +110,15 @@ export function ParticipantSummaryTiles() {
         label="Peserta (Karpim)"
         value={`${formatNumber(karpim)} Orang`}
         caption={`${formatPercent(share(karpim, total))} dari total peserta (${levelRange(KARPIM_LEVELS)})`}
-        valueColor={PESERTA_SERIES.karpim.color}
-        captionColor={PESERTA_SERIES.karpim.color}
+        valueColor={PESERTA_SERIES.karpim.text}
+        captionColor={PESERTA_SERIES.karpim.text}
       />
       <KpiTile
         label="Peserta (Karpel)"
         value={`${formatNumber(karpel)} Orang`}
         caption={`${formatPercent(share(karpel, total))} dari total peserta (${levelRange(KARPEL_LEVELS)})`}
-        valueColor={PESERTA_SERIES.karpel.color}
-        captionColor={PESERTA_SERIES.karpel.color}
+        valueColor={PESERTA_SERIES.karpel.text}
+        captionColor={PESERTA_SERIES.karpel.text}
       />
       <KpiTile
         label="Entitas Peserta Terbanyak"

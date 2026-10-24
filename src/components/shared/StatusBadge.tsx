@@ -4,9 +4,9 @@ export type BadgeTone = "slate" | "amber" | "blue" | "emerald" | "rose";
 
 const toneClass: Record<BadgeTone, string> = {
   slate: "bg-slate-100 text-slate-500",
-  amber: "bg-amber-100 text-amber-700",
-  blue: "bg-blue-100 text-blue-700",
-  emerald: "bg-emerald-100 text-emerald-700",
+  amber: "bg-secondary-100 text-secondary-700",
+  blue: "bg-tertiary-100 text-tertiary-700",
+  emerald: "bg-primary-100 text-primary-700",
   rose: "bg-rose-100 text-rose-700",
 };
 

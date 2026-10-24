@@ -57,7 +57,7 @@ export function PesertaPldpTable({ peserta, onRemove, disabled = false }: Pesert
               row.original.pegawaiId ? (
                 <Link
                   href={`/dashboard/pegawai/${row.original.pegawaiId}`}
-                  className="font-medium text-slate-800 hover:text-emerald-700 hover:underline"
+                  className="font-medium text-slate-800 hover:text-primary-700 hover:underline"
                 >
                   {row.original.nama}
                 </Link>

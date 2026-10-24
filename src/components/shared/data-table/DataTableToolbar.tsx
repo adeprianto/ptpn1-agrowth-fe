@@ -15,12 +15,12 @@ interface ChipProps {
 
 function FilterChip({ label, onOpen, onRemove, removeLabel }: ChipProps) {
   return (
-    <span className="flex items-center gap-1 rounded-full bg-emerald-50 py-1 pl-1 pr-1.5 text-xs font-medium text-emerald-700">
+    <span className="flex items-center gap-1 rounded-full bg-primary-50 py-1 pl-1 pr-1.5 text-xs font-medium text-primary-700">
       {onOpen ? (
         <button
           type="button"
           onClick={onOpen}
-          className="rounded-full px-2 py-0.5 hover:bg-emerald-100"
+          className="rounded-full px-2 py-0.5 hover:bg-primary-100"
         >
           {label}
         </button>
@@ -32,7 +32,7 @@ function FilterChip({ label, onOpen, onRemove, removeLabel }: ChipProps) {
         type="button"
         onClick={onRemove}
         aria-label={removeLabel}
-        className="rounded-full p-0.5 hover:bg-emerald-100"
+        className="rounded-full p-0.5 hover:bg-primary-100"
       >
         <X className="h-3 w-3" />
       </button>

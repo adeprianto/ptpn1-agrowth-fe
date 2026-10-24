@@ -190,9 +190,9 @@ export function PesertaBiayaTable({
     <div className="space-y-3">
       <DataTable config={config} data={peserta} />
 
-      <div className="flex items-center justify-end gap-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm">
+      <div className="flex items-center justify-end gap-3 rounded-xl bg-primary-50 px-4 py-3 text-sm">
         <span className="text-slate-600">Total biaya seluruh peserta</span>
-        <span className="text-base font-bold text-emerald-800">{formatRupiah(totalSemua)}</span>
+        <span className="text-base font-bold text-primary-800">{formatRupiah(totalSemua)}</span>
       </div>
     </div>
   );

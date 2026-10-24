@@ -96,7 +96,7 @@ export function OrganisasiHub() {
       title: "Regional",
       desc: "Kelola wilayah regional di bawah Head Office, termasuk kepala regional dan ringkasan SDM-nya.",
       stat: stat(stats.regional, "Regional"),
-      colorClass: "bg-emerald-100 text-emerald-700",
+      colorClass: "bg-primary-100 text-primary-700",
       roles: ["HO", "REGIONAL"],
     },
     {
@@ -106,7 +106,7 @@ export function OrganisasiHub() {
       title: "Unit",
       desc: "Kebun dan pabrik di seluruh wilayah kerja, dikelompokkan per regional dan komoditas.",
       stat: stat(stats.unit, "Unit"),
-      colorClass: "bg-amber-100 text-amber-700",
+      colorClass: "bg-secondary-100 text-secondary-700",
     },
     {
       id: "jabatan",
@@ -115,7 +115,7 @@ export function OrganisasiHub() {
       title: "Master Jabatan",
       desc: "Daftar jabatan beserta Job Group, Job Function, dan Level BOD.",
       stat: stat(stats.jabatan, "Jabatan"),
-      colorClass: "bg-blue-100 text-blue-700",
+      colorClass: "bg-tertiary-100 text-tertiary-700",
     },
     {
       id: "struktur",
@@ -124,7 +124,7 @@ export function OrganisasiHub() {
       title: "Struktur Organisasi",
       desc: "Visualisasi hierarki organisasi dari Head Office sampai Unit dalam bentuk pohon interaktif.",
       stat: "3 Tingkat",
-      colorClass: "bg-violet-100 text-violet-700",
+      colorClass: "bg-primary-100 text-primary-700",
     },
     {
       id: "departemen",
@@ -133,7 +133,7 @@ export function OrganisasiHub() {
       title: "Struktur Departemen",
       desc: "Susunan direktorat, divisi, bagian dan seterusnya di dalam tiap entity (HO, Regional, Unit).",
       stat: stat(stats.departemen, "Departemen"),
-      colorClass: "bg-rose-100 text-rose-700",
+      colorClass: "bg-secondary-100 text-secondary-700",
     },
   ];
 

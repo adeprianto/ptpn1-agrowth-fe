@@ -11,7 +11,7 @@ import {
 } from "./dashboardDummyData";
 import { capaian, isOverTarget } from "./overTarget";
 
-const COLORS = { target: "#FCB6B0", realisasi: "#5D1E2E" };
+const COLORS = { target: "#fdda9e", realisasi: "#d09600" }; // Jam = emas (secondary)
 
 const formatHours = (value: number) => `${formatNumber(value)} Jam`;
 

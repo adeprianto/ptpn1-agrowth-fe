@@ -55,7 +55,7 @@ export function DetailPageState({
       <p className="text-sm text-slate-500">{message}</p>
       <Link
         href={backHref}
-        className="mt-3 inline-block text-sm font-medium text-emerald-600 hover:underline"
+        className="mt-3 inline-block text-sm font-medium text-primary-700 hover:underline"
       >
         {backLabel}
       </Link>

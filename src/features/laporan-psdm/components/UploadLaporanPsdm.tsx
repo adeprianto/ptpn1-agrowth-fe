@@ -372,7 +372,7 @@ function UploadPreview({
         Total biaya di file <span className="font-semibold">{formatRupiah(summary.total_cost_file)}</span>
         {" · "}total setelah aturan biaya <span className="font-semibold">{formatRupiah(summary.total_cost_system)}</span>
         {selisih !== 0 && (
-          <span className="text-amber-700"> (selisih {formatRupiah(selisih)}, lihat laporan bertanda &quot;Biaya perlu dicek&quot;)</span>
+          <span className="text-secondary-700"> (selisih {formatRupiah(selisih)}, lihat laporan bertanda &quot;Biaya perlu dicek&quot;)</span>
         )}
       </div>
 
@@ -447,7 +447,7 @@ function UploadPreview({
                   <td className="px-3 py-2 text-right text-slate-700">
                     {formatNumber(report.participants)}
                     {report.unregistered > 0 && (
-                      <p className="whitespace-nowrap text-xs text-amber-700">
+                      <p className="whitespace-nowrap text-xs text-secondary-700">
                         {formatNumber(report.unregistered)} belum terdaftar
                       </p>
                     )}
@@ -481,7 +481,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "am
     tone === "rose"
       ? "border-rose-200 bg-rose-50 text-rose-700"
       : tone === "amber"
-        ? "border-amber-200 bg-amber-50 text-amber-700"
+        ? "border-secondary-200 bg-secondary-50 text-secondary-700"
         : "border-slate-200 bg-white text-slate-800";
 
   return (

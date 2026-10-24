@@ -268,7 +268,7 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
           // Backend menghapus baris realisasi RKAP laporan ini. Nilainya biaya
           // pelatihan saja (tanpa perjalanan dinas), yang tidak ada di baris
           // tabel, jadi angkanya sengaja tidak ditulis.
-          <p className="text-amber-700">
+          <p className="text-secondary-700">
             Realisasi RKAP kategori {hapus.target.kategoriBiaya} ikut berkurang sebesar biaya pelatihan laporan ini.
           </p>
         )}

@@ -107,8 +107,8 @@ export default function FormFieldFile({
           "transition-colors duration-200",
           // keadaan
           isDragging
-            ? "border-emerald-500 bg-emerald-50/50"
-            : "border-emerald-200/80 bg-white hover:bg-emerald-200/10",
+            ? "border-primary-500 bg-primary-50/50"
+            : "border-primary-200/80 bg-white hover:bg-primary-200/10",
         )}
       >
         <input
@@ -119,7 +119,7 @@ export default function FormFieldFile({
           className="hidden"
         />
 
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-primary-100 text-primary-700">
           <FileUp className="h-7 w-7" />
         </div>
 
@@ -133,7 +133,7 @@ export default function FormFieldFile({
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+          className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
         >
           Pilih Berkas Komputer
         </button>
@@ -142,8 +142,8 @@ export default function FormFieldFile({
       {error && <p className="text-center text-sm font-medium text-rose-500">{error}</p>}
 
       {file && (
-        <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-          <FileSpreadsheet className="h-5 w-5 shrink-0 text-emerald-700" />
+        <div className="flex items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3">
+          <FileSpreadsheet className="h-5 w-5 shrink-0 text-primary-700" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-slate-800">{file.name}</p>
             <p className="text-xs text-slate-500">{(file.size / 1024).toFixed(1)} KB</p>

@@ -68,7 +68,7 @@ interface SelectColumnOptions<TRow> {
   disabled?: boolean;
 }
 
-const checkboxClass = "h-4 w-4 cursor-pointer rounded accent-emerald-600 disabled:cursor-not-allowed";
+const checkboxClass = "h-4 w-4 cursor-pointer rounded accent-primary-600 disabled:cursor-not-allowed";
 
 /**
  * Kolom checkbox di ujung kiri tabel untuk memilih baris (check/uncheck).
@@ -240,7 +240,7 @@ export function linkColumn<TRow extends RowData>({
       <>
         <Link
           href={href(row.original)}
-          className="font-medium text-slate-800 hover:text-emerald-700 hover:underline"
+          className="font-medium text-slate-800 hover:text-primary-700 hover:underline"
         >
           {getValue() as ReactNode}
         </Link>

@@ -55,9 +55,9 @@ function CompetencyTooltip({
   const selisihLabel = selisih > 0 ? `+${selisih}` : `${selisih}`;
   const selisihColor =
     selisih > 0
-      ? "text-emerald-600"
+      ? "text-primary-700"
       : selisih === 0
-        ? "text-blue-600"
+        ? "text-tertiary-700"
         : "text-rose-600";
 
   return (
@@ -102,7 +102,7 @@ export function ProfilKompetensiCard({
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
-      <h3 className="inline-block border-b-2 border-emerald-500 pb-1 text-base font-bold text-slate-900">
+      <h3 className="inline-block border-b-2 border-primary-500 pb-1 text-base font-bold text-slate-900">
         Profil Kompetensi
       </h3>
       <p className="mt-2 text-sm text-slate-500">

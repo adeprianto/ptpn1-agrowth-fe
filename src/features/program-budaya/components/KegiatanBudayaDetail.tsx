@@ -173,7 +173,7 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
                 href={row.original.linkDokumentasi}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-emerald-700 hover:underline"
+                className="inline-flex items-center gap-1 text-primary-700 hover:underline"
               >
                 Buka <ExternalLink className="h-3.5 w-3.5" />
               </a>

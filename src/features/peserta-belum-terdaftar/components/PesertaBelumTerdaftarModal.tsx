@@ -242,7 +242,7 @@ function LaporanList({ peserta }: { peserta: PesertaBelumTerdaftar }) {
           {peserta.laporan.map((laporan) => (
             <li key={laporan.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
               <div className="min-w-0">
-                <Link href={laporan.href} className="font-medium text-emerald-700 hover:underline">
+                <Link href={laporan.href} className="font-medium text-primary-700 hover:underline">
                   {laporan.kodeProgram} · {laporan.namaProgram}
                 </Link>
                 <p className="text-xs text-slate-500">

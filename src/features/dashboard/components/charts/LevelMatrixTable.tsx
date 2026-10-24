@@ -189,7 +189,7 @@ export function TrainingHourLevelMatrix() {
       measure="jam pembelajaran"
       unit="jam"
       heatRgb="59, 130, 246"
-      accent="#5D1E2E"
+      accent="#8b6300"
       title="Konsolidasi Jam Pembelajaran"
     />
   );

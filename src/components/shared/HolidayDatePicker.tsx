@@ -147,8 +147,8 @@ export function HolidayDatePicker({
                   isHoliday
                     ? "bg-rose-500 text-white hover:bg-rose-600"
                     : isWeekend(date)
-                      ? "bg-emerald-100 text-rose-500 hover:bg-emerald-200"
-                      : "bg-emerald-100 text-slate-900 hover:bg-emerald-200",
+                      ? "bg-primary-100 text-rose-500 hover:bg-primary-200"
+                      : "bg-primary-100 text-slate-900 hover:bg-primary-200",
                 )}
               >
                 {day}

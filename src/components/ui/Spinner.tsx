@@ -23,7 +23,7 @@ export function Spinner({ size = "md", className, label = "Memuat" }: SpinnerPro
         // tata letak
         "inline-block",
         // tampilan
-        "rounded-full border-current border-t-transparent text-emerald-600",
+        "rounded-full border-current border-t-transparent text-primary-600",
         // gerak
         "animate-spin",
         // tebal garis + diameter, lihat sizeClass

@@ -28,19 +28,19 @@ export function ProgressBar({ value, label, className }: ProgressBarProps) {
         // tata letak
         "relative h-2 w-full overflow-hidden",
         // tampilan
-        "rounded-full bg-emerald-100",
+        "rounded-full bg-primary-100",
         className,
       )}
     >
       {determinate ? (
         <div
-          className="h-full rounded-full bg-emerald-600 transition-[width] duration-200 ease-out"
+          className="h-full rounded-full bg-primary-600 transition-[width] duration-200 ease-out"
           style={{ width: `${percent}%` }}
         />
       ) : (
         <div
           className={cn(
-            "absolute inset-y-0 left-0 w-2/5 rounded-full bg-emerald-600",
+            "absolute inset-y-0 left-0 w-2/5 rounded-full bg-primary-600",
             "animate-progress-indeterminate",
             // tanpa gerakan: bar penuh statis yang lebih pudar
             "motion-reduce:w-full motion-reduce:animate-none motion-reduce:opacity-60",

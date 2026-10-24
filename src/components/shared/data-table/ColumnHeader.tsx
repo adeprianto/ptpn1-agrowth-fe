@@ -94,7 +94,7 @@ export function ColumnHeader<K extends string>({
               // teks
               "whitespace-nowrap",
               // interaksi
-              "rounded hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40",
+              "rounded hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
               // keadaan
               activeDirection && "text-slate-900",
             )}
@@ -105,7 +105,7 @@ export function ColumnHeader<K extends string>({
               className={cn(
                 "h-3 w-3 shrink-0",
                 activeDirection
-                  ? "text-emerald-600"
+                  ? "text-primary-600"
                   : "text-slate-300 group-hover:text-slate-500",
               )}
             />
@@ -127,7 +127,7 @@ export function ColumnHeader<K extends string>({
               "rounded",
               // keadaan
               filterActive
-                ? "bg-emerald-50 text-emerald-700"
+                ? "bg-primary-50 text-primary-700"
                 : "text-slate-500 hover:bg-slate-100 hover:text-slate-700",
             )}
           >

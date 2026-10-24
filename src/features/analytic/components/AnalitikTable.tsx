@@ -103,7 +103,7 @@ export function AnalitikTable({ rows, total, metric, groupLabel, onRowClick }: A
                   <div className="flex items-center gap-2">
                     <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-100">
                       <div
-                        className="h-full rounded-full bg-emerald-600"
+                        className="h-full rounded-full bg-primary-600"
                         style={{ width: `${share}%` }}
                       />
                     </div>

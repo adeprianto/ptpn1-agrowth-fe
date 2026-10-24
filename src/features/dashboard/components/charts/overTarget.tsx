@@ -120,7 +120,7 @@ export function capaianTone(percent: number) {
   return {
     bar: `hsl(${hue} 70% 45%)`,
     background: `hsl(${hue} 80% 90%)`,
-    text: `hsl(${hue} 70% 28%)`,
+    text: `hsl(${hue} 70% 24%)`,
   };
 }
 

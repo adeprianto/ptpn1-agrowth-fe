@@ -55,7 +55,7 @@ export function LoginPage() {
   return (
     <div className="flex min-h-dvh bg-white">
       {/* Panel kiri - branding, disembunyikan di layar sempit */}
-      <div className="relative hidden w-full max-w-xl flex-col justify-between overflow-hidden bg-linear-to-br from-emerald-600 via-emerald-800 to-emerald-950 p-10 text-white lg:flex">
+      <div className="relative hidden w-full max-w-xl flex-col justify-between overflow-hidden bg-linear-to-br from-primary-600 via-primary-800 to-primary-950 p-10 text-white lg:flex">
         {/* Dekorasi garis abstrak (SVG asli, bukan foto) */}
         <Image
           src="/images/panel-login.webp"
@@ -65,7 +65,7 @@ export function LoginPage() {
           className="object-cover"
         />
 
-        <div className="absolute inset-0 bg-linear-to-br from-emerald-500/85 via-emerald-800/70 to-emerald-950/90" />
+        <div className="absolute inset-0 bg-linear-to-br from-primary-500/85 via-primary-800/70 to-primary-950/90" />
 
         <div className="relative flex items-center gap-3">
           <div className="relative h-12 w-12 shrink-0 rounded-xl bg-white p-2">
@@ -79,7 +79,7 @@ export function LoginPage() {
           </div>
           <div>
             <p className="text-lg font-bold leading-tight">PTPN 1</p>
-            <p className="text-sm text-emerald-100">
+            <p className="text-sm text-primary-100">
               Perkebunan Nusantara Group
             </p>
           </div>
@@ -89,7 +89,7 @@ export function LoginPage() {
           <h1 className="text-3xl font-bold leading-tight">
             Akselerasi Kompetensi &amp; Talenta Agribisnis Berkelanjutan.
           </h1>
-          <p className="mt-4 text-sm leading-relaxed text-emerald-100">
+          <p className="mt-4 text-sm leading-relaxed text-primary-100">
             Platform monitoring diklat, evaluasi kinerja kompetensi regional,
             serta validasi pelatihan terintegrasi di seluruh unit kerja PTPN 1.
           </p>
@@ -97,16 +97,16 @@ export function LoginPage() {
           <div className="mt-8 flex gap-10 border-t border-white/20 pt-6">
             <div>
               <p className="text-2xl font-bold">7 Regional</p>
-              <p className="text-sm text-emerald-200">Unit Operasional Aktif</p>
+              <p className="text-sm text-primary-200">Unit Operasional Aktif</p>
             </div>
             <div>
               <p className="text-2xl font-bold">30,000+</p>
-              <p className="text-sm text-emerald-200">SDM Terhubung</p>
+              <p className="text-sm text-primary-200">SDM Terhubung</p>
             </div>
           </div>
         </div>
 
-        <p className="relative text-xs text-emerald-200/70">
+        <p className="relative text-xs text-primary-200/70">
           2026 PTPN 1 [Nama Sistem]. All Right Reserved
         </p>
       </div>
@@ -192,7 +192,7 @@ export function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500/30"
+                  className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500/30"
                 />
                 Ingat saya di perangkat ini
               </label>
@@ -206,7 +206,7 @@ export function LoginPage() {
               type="submit"
               block
               loading={saving}
-              className="bg-emerald-800 py-3 font-semibold hover:bg-emerald-900"
+              className="bg-primary-800 py-3 font-semibold hover:bg-primary-900"
             >
               {saving ? "Memproses..." : "Masuk ke Dashboard"}
               {!saving && <ArrowRight className="h-4 w-4" />}
@@ -217,7 +217,7 @@ export function LoginPage() {
             Mengalami kendala login?{" "}
             <a
               href="#"
-              className="font-medium text-emerald-700 hover:underline"
+              className="font-medium text-primary-700 hover:underline"
             >
               Hubungi IT Helpdesk
             </a>

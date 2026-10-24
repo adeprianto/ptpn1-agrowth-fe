@@ -82,7 +82,7 @@ export function DataTablePagination({
           <select
             value={pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
           >
             {sizes.map((size) => (
               <option key={size} value={size}>
@@ -138,7 +138,7 @@ export function DataTablePagination({
                   "transition-colors",
                   // keadaan
                   page === currentPage
-                    ? "bg-emerald-700 text-white"
+                    ? "bg-primary-700 text-white"
                     : "text-slate-500 hover:bg-slate-100",
                 )}
               >

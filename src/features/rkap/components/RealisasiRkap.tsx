@@ -296,11 +296,11 @@ function KelompokRows({
 
   return (
     <>
-      <tr className="border-b border-slate-200 bg-emerald-50/70">
-        <td colSpan={3} className="px-4 py-2 text-xs font-semibold text-emerald-900">
+      <tr className="border-b border-slate-200 bg-primary-50/70">
+        <td colSpan={3} className="px-4 py-2 text-xs font-semibold text-primary-900">
           {label}
         </td>
-        <td className="px-4 py-2 text-right text-xs font-semibold tabular-nums text-emerald-900">
+        <td className="px-4 py-2 text-right text-xs font-semibold tabular-nums text-primary-900">
           {formatRupiah(subtotal)}
         </td>
         <td colSpan={5} />

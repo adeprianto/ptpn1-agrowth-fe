@@ -30,9 +30,9 @@ export interface MetricDef {
 }
 
 export const METRICS: MetricDef[] = [
-  { key: "biaya", label: "Biaya", icon: Wallet, color: "#2A5432" },
-  { key: "jam", label: "Jam Pembelajaran", icon: Clock, color: "#5D1E2E" },
-  { key: "peserta", label: "Peserta", icon: Users, color: "#3C758F" },
+  { key: "biaya", label: "Biaya", icon: Wallet, color: "#2c7d2b" }, // primary-700
+  { key: "jam", label: "Jam Pembelajaran", icon: Clock, color: "#d09600" }, // secondary-500
+  { key: "peserta", label: "Peserta", icon: Users, color: "#366596" }, // tertiary-700
 ];
 
 export const metricByKey = Object.fromEntries(METRICS.map((m) => [m.key, m])) as Record<

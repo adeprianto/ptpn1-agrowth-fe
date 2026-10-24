@@ -42,7 +42,7 @@ export interface TrendSeriesStyle {
 }
 
 const SELECT_CLASS =
-  "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20";
+  "rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20";
 
 /**
  * Titik garis. Bulan terpilih diperbesar dengan cincin; realisasi yang

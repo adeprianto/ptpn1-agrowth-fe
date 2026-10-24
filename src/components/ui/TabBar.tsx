@@ -65,8 +65,8 @@ export function TabBar<TValue extends string>({
               "transition-colors",
               // keadaan
               isActive
-                ? "bg-white text-emerald-700 shadow-sm"
-                : "text-slate-500 hover:text-slate-700",
+                ? "bg-white text-primary-700 shadow-sm"
+                : "text-slate-600 hover:text-slate-900",
             )}
           >
             {Icon && <Icon className="h-4 w-4" />}

@@ -107,7 +107,7 @@ export function UploadStages({
               <span
                 className={cn(
                   "h-px flex-1",
-                  statuses[index] === "done" ? "bg-emerald-300" : "bg-slate-200",
+                  statuses[index] === "done" ? "bg-primary-300" : "bg-slate-200",
                 )}
               />
             )}
@@ -150,19 +150,19 @@ function StepBadge({ status, number }: { status: StepStatus; number: number }) {
   switch (status) {
     case "done":
       return (
-        <span className={cn(base, "bg-emerald-600 text-white")}>
+        <span className={cn(base, "bg-primary-600 text-white")}>
           <Check className="h-3.5 w-3.5" strokeWidth={3} />
         </span>
       );
     case "running":
       return (
-        <span className={cn(base, "bg-emerald-100 text-emerald-700 ring-2 ring-emerald-500")}>
+        <span className={cn(base, "bg-primary-100 text-primary-700 ring-2 ring-primary-500")}>
           <LoaderCircle className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" />
         </span>
       );
     case "warning":
       return (
-        <span className={cn(base, "bg-amber-100 text-amber-700")}>
+        <span className={cn(base, "bg-secondary-100 text-secondary-700")}>
           <AlertTriangle className="h-3.5 w-3.5" />
         </span>
       );
@@ -217,11 +217,11 @@ function ProgressPanel({
         : null;
 
   return (
-    <div className="space-y-2 rounded-lg border border-emerald-100 bg-emerald-50/50 px-4 py-3">
+    <div className="space-y-2 rounded-lg border border-primary-100 bg-primary-50/50 px-4 py-3">
       <p className="text-sm font-medium text-slate-800">{label}</p>
       <ProgressBar value={value} label={label} />
       {detail && <p className="text-xs text-slate-500">{detail}</p>}
-      {notice && <p className="text-xs font-medium text-amber-700">{notice}</p>}
+      {notice && <p className="text-xs font-medium text-secondary-700">{notice}</p>}
     </div>
   );
 }

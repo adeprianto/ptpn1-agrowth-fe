@@ -484,7 +484,7 @@ export default function AngkatanPldpForm({
                 className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-[12rem_1fr_1fr]"
               >
                 <p className="flex items-center gap-2 pt-2 text-sm font-semibold text-slate-700 sm:pt-8">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-semibold text-primary-800">
                     {index + 1}
                   </span>
                   {tahap.label}
@@ -564,7 +564,7 @@ export default function AngkatanPldpForm({
                     className="group sm:col-start-2 sm:col-span-2"
                     open={efektif < hari}
                   >
-                    <summary className="cursor-pointer select-none text-sm font-medium text-emerald-800 hover:text-emerald-900">
+                    <summary className="cursor-pointer select-none text-sm font-medium text-primary-800 hover:text-primary-900">
                       Tanggal libur {tahap.label}
                       <span className="ml-2 font-normal text-slate-500">
                         ({hari - efektif} libur · {efektif} hari efektif)
@@ -588,9 +588,9 @@ export default function AngkatanPldpForm({
           })}
         </div>
 
-        <p className="mt-6 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-slate-700">
+        <p className="mt-6 rounded-xl bg-primary-50 px-4 py-3 text-sm text-slate-700">
           Total jam per peserta (ketiga tahap):{" "}
-          <span className="font-bold text-emerald-800">
+          <span className="font-bold text-primary-800">
             {formatNumber(totalJam)} jam
           </span>
         </p>
@@ -622,7 +622,7 @@ export default function AngkatanPldpForm({
             <label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
               <input
                 type="checkbox"
-                className="h-4 w-4 accent-emerald-700"
+                className="h-4 w-4 accent-primary-700"
                 checked={values.adaBiayaLayanan}
                 disabled={saving}
                 onChange={(event) =>
@@ -665,7 +665,7 @@ export default function AngkatanPldpForm({
             )}
             <p className="pt-1 text-base">
               Total biaya angkatan:{" "}
-              <span className="font-bold text-emerald-800">
+              <span className="font-bold text-primary-800">
                 {formatRupiah(total)}
               </span>
             </p>

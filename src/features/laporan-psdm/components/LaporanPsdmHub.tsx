@@ -30,32 +30,32 @@ const TAMPILAN_KATEGORI: Record<string, { icon: LucideIcon; desc: string; colorC
   "bod-boc": {
     icon: Crown,
     desc: "Pengembangan untuk jajaran Direksi dan Dewan Komisaris.",
-    colorClass: "bg-amber-100 text-amber-700",
+    colorClass: "bg-secondary-100 text-secondary-700",
   },
   "agro-wallet": {
     icon: Wallet,
     desc: "Program pembelajaran yang dibiayai lewat Agro Wallet karyawan.",
-    colorClass: "bg-emerald-100 text-emerald-700",
+    colorClass: "bg-primary-100 text-primary-700",
   },
   "iht-public-training": {
     icon: Building2,
     desc: "In House Training dan pelatihan publik yang diikuti karyawan.",
-    colorClass: "bg-blue-100 text-blue-700",
+    colorClass: "bg-tertiary-100 text-tertiary-700",
   },
   "sertifikasi-jabatan": {
     icon: Award,
     desc: "Sertifikasi kompetensi untuk kebutuhan jabatan.",
-    colorClass: "bg-violet-100 text-violet-700",
+    colorClass: "bg-primary-100 text-primary-700",
   },
   "study-banding": {
     icon: Plane,
     desc: "Kunjungan benchmarking ke perusahaan atau lembaga lain.",
-    colorClass: "bg-cyan-100 text-cyan-700",
+    colorClass: "bg-tertiary-100 text-tertiary-700",
   },
   "pendidikan-lanjutan": {
     icon: GraduationCap,
     desc: "Tugas belajar dan pendidikan formal jenjang lanjutan.",
-    colorClass: "bg-rose-100 text-rose-700",
+    colorClass: "bg-secondary-100 text-secondary-700",
   },
 };
 
@@ -105,7 +105,7 @@ export function LaporanPsdmHub() {
           title={LAPORAN_PSDM_SEMUA.title}
           desc="Konsolidasi laporan seluruh kategori PSDM dalam satu tabel, untuk melihat realisasi secara keseluruhan."
           stat={stat(data?.untuk(LAPORAN_PSDM_SEMUA))}
-          colorClass="bg-slate-800 text-white"
+          colorClass="bg-primary-700 text-white"
         />
 
         {SECTIONS_KATEGORI.map(({ kategori, section }) => {

@@ -68,7 +68,7 @@ export function SegmentedControl<TValue extends string>({
               "transition-colors",
               // keadaan
               isActive
-                ? "border-emerald-400 bg-emerald-50 text-emerald-700"
+                ? "border-primary-400 bg-primary-50 text-primary-700"
                 : "border-slate-300 text-slate-600 hover:bg-slate-50",
             )}
           >

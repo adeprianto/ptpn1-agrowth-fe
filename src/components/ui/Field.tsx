@@ -56,7 +56,7 @@ export const controlClass = cn(
   // teks
   "text-sm text-slate-700 placeholder:text-slate-400",
   // interaksi
-  "focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20",
+  "focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20",
   "disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500",
 );
 

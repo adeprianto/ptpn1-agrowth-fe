@@ -23,9 +23,9 @@ import {
   type Level,
 } from "./charts/dashboardDummyData";
 
-// hijau merek (emerald-600) pada angka utama layar: serapan RKAP
-const GAUGE_COLOR = "#059669";
-const JAM_COLOR = "#3b82f6";
+// hijau merek (primary-600) pada angka utama layar: serapan RKAP
+const GAUGE_COLOR = "#309f30";
+const JAM_COLOR = "#d09600"; // Jam = emas (secondary-500)
 
 const sumBy = <T,>(items: T[], value: (item: T) => number) =>
   items.reduce((sum, item) => sum + value(item), 0);
@@ -162,7 +162,7 @@ function BudgetSummaryCard() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-green-600" />
+            <span className="h-2.5 w-2.5 rounded-full bg-primary-600" />
             <span className="text-slate-500">Penyerap tertinggi</span>
           </div>
           <span className="ml-auto whitespace-nowrap font-semibold text-slate-800">

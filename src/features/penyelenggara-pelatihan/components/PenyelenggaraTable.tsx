@@ -97,7 +97,7 @@ export function createVendorTableConfig({
                 href={row.original.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs text-emerald-600 hover:underline"
+                className="flex items-center gap-1 text-xs text-primary-700 hover:underline"
               >
                 <Globe className="h-3 w-3" />
                 Website

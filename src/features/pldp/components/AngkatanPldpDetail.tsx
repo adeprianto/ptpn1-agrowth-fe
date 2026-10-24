@@ -54,7 +54,7 @@ function TahapCard({
     <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-50 text-xs font-semibold text-primary-800">
             {urutan}
           </span>
           <p className="font-semibold text-slate-800">{tahap.label}</p>

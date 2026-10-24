@@ -16,15 +16,15 @@ const JENIS_CONFIG: Record<string, JenisConfig> = {
   EST: {
     label: "Kebun",
     icon: Sprout,
-    iconBg: "bg-emerald-100",
-    iconColor: "text-emerald-600",
+    iconBg: "bg-primary-100",
+    iconColor: "text-primary-600",
     tone: "emerald",
   },
   FAC: {
     label: "Pabrik",
     icon: Factory,
-    iconBg: "bg-amber-100",
-    iconColor: "text-amber-600",
+    iconBg: "bg-secondary-100",
+    iconColor: "text-secondary-600",
     tone: "amber",
   },
 };

@@ -27,10 +27,10 @@ function nodeMatches(node: StrukturNode, query: string): boolean {
 // HO & Regional punya ikon tetap; Unit mengikuti kategori operasional pertamanya
 function getNodeIcon(node: StrukturNode) {
   if (node.tipe === "HO") {
-    return { Icon: Landmark, className: "bg-emerald-950 text-white" };
+    return { Icon: Landmark, className: "bg-primary-950 text-white" };
   }
   if (node.tipe === "Regional") {
-    return { Icon: Network, className: "bg-blue-50 text-blue-700" };
+    return { Icon: Network, className: "bg-tertiary-50 text-tertiary-700" };
   }
 
   const jenis = getUnitTypeDisplay(node.jenis[0]);
@@ -71,7 +71,7 @@ export function OrgTreeRow({ node, level, expansion, query }: OrgTreeRowProps) {
           // interaksi
           "cursor-pointer hover:bg-slate-50",
           // keadaan
-          highlighted && "bg-emerald-50/60",
+          highlighted && "bg-primary-50/60",
         )}
         style={{ paddingLeft: level * 24 + 8 }}
         onClick={() => hasChildren && expansion.toggle(node.id)}
@@ -129,7 +129,7 @@ export function OrgTreeRow({ node, level, expansion, query }: OrgTreeRowProps) {
             <Link
               href={href}
               onClick={(event) => event.stopPropagation()}
-              className="text-xs font-medium text-emerald-600 opacity-0 hover:underline group-hover:opacity-100 focus:opacity-100"
+              className="text-xs font-medium text-primary-700 opacity-0 hover:underline group-hover:opacity-100 focus:opacity-100"
             >
               Detail
             </Link>

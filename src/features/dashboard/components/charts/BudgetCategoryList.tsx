@@ -15,7 +15,7 @@ import { OVER_COLOR, OverBadge, OverTargetNotice } from "./overTarget";
 const ITEM_HEIGHT = 56;
 const VISIBLE_ITEMS = 7;
 
-const BAR_COLOR = "#3b82f6";
+const BAR_COLOR = "#309f30"; // Biaya = hijau (primary-600)
 
 const usage = (item: Pick<KategoriRkap, "anggaran" | "realisasi">) =>
   item.anggaran > 0 ? (item.realisasi / item.anggaran) * 100 : 0;
@@ -70,7 +70,7 @@ function CategoryRow({ label, anggaran, realisasi, toggle }: CategoryRowProps) {
           >
             Selisih{" "}
             <span
-              className="font-semibold text-emerald-700"
+              className="font-semibold text-primary-700"
               style={overBudget ? { color: OVER_COLOR } : undefined}
             >
               {selisih < 0 && "+"}
@@ -230,7 +230,7 @@ export function BudgetAvailableSummary({ data }: { data: KategoriRkap[] }) {
         {formatRupiah(total.anggaran)}
       </p>
 
-      <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-emerald-100">
+      <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-primary-100">
         <div
           className="h-full rounded-full"
           style={{
@@ -263,12 +263,12 @@ export function BudgetAvailableSummary({ data }: { data: KategoriRkap[] }) {
         </div>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-100 ring-1 ring-emerald-300" />
+            <span className="h-2.5 w-2.5 rounded-full bg-primary-100 ring-1 ring-primary-300" />
             <span className="text-slate-500">
               {over ? "Kelebihan Realisasi" : "Sisa RKAP Tersedia"}
             </span>
           </div>
-          <span className="font-semibold text-emerald-700" style={overStyle}>
+          <span className="font-semibold text-primary-700" style={overStyle}>
             {formatRupiah(Math.abs(sisa))}
           </span>
         </div>
@@ -306,7 +306,7 @@ export function BudgetAvailableSummary({ data }: { data: KategoriRkap[] }) {
                     {groupSisa < 0 ? "Kelebihan" : "Tersedia"}
                   </dt>
                   <dd
-                    className="font-semibold text-emerald-700"
+                    className="font-semibold text-primary-700"
                     style={groupSisa < 0 ? { color: OVER_COLOR } : undefined}
                   >
                     {formatRupiah(Math.abs(groupSisa))}

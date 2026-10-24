@@ -89,7 +89,7 @@ function LevelTrendChart({
 }
 
 const PESERTA_TREND_SERIES = {
-  target: { name: "RKAP", color: "#9CC5D6", labelText: "#1e3a4a" },
+  target: { name: "RKAP", color: "#d4e9ff", labelText: "#2a4562" },
   realisasi: {
     name: "Realisasi",
     color: PESERTA_SERIES.karpel.color,
@@ -98,8 +98,8 @@ const PESERTA_TREND_SERIES = {
 };
 
 const JAM_TREND_SERIES = {
-  target: { name: "RKAP", color: "#FCB6B0", labelText: "#5D1E2E" },
-  realisasi: { name: "Realisasi", color: "#5D1E2E", labelText: "#ffffff" },
+  target: { name: "RKAP", color: "#fdda9e", labelText: "#5c4000" },
+  realisasi: { name: "Realisasi", color: "#d09600", labelText: "#332200" },
 };
 
 /** Tren RKAP vs realisasi peserta per bulan */

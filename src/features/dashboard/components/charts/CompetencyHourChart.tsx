@@ -9,7 +9,7 @@ import {
 } from "./dashboardDummyData";
 import { capaian, isOverTarget } from "./overTarget";
 
-const COLORS = { target: "#A7D8DE", realisasi: "#1F6F78" };
+const COLORS = { target: "#fdda9e", realisasi: "#d09600" }; // Jam = emas (secondary)
 const TOP_N = 3;
 
 const formatHours = (value: number) => `${formatNumber(value)} Jam`;

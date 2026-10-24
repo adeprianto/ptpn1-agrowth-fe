@@ -26,13 +26,14 @@ export type LevelKey = `level${Level}`;
 export const levelKey = (level: Level): LevelKey => `level${level}`;
 export const levelLabel = (level: Level) => `BOD-${level}`;
 
+// Level BOD berurutan: biru (warna Peserta) dari tua (BOD-1) ke muda (BOD-6)
 export const LEVEL_COLORS: Record<Level, string> = {
-  1: "#562547",
-  2: "#0b2228",
-  3: "#bfa437",
-  4: "#28e2a1",
-  5: "#13f977",
-  6: "#b2728d",
+  1: "#172738",
+  2: "#2e5277",
+  3: "#366596",
+  4: "#4080c0",
+  5: "#78baff",
+  6: "#afd6ff",
 };
 
 type LevelValues = Record<LevelKey, number>;
@@ -123,14 +124,15 @@ export const KARPEL_LEVELS: readonly Level[] = [4, 5, 6];
 export const BIAYA_SERIES = {
   // RKAP = pembanding, jadi tint pucat; realisasi yang gelap paling dulu terbaca
   // (pola yang sama dengan chart peserta & jam di LevelTrendChart)
-  target: { name: "RKAP", color: "#A7E3BE", labelText: "#14532d" },
-  realisasi: { name: "Realisasi", color: "#2A5432", labelText: "#ffffff" },
+  target: { name: "RKAP", color: "#c8f3c5", labelText: "#122c11" }, // primary-200 / 950
+  realisasi: { name: "Realisasi", color: "#2c7d2b", labelText: "#ffffff" }, // primary-700
 } as const;
 
-// Warna sama dengan chart Karpim/Karpel yang lama
+// Peserta = biru (tertiary) di seluruh dashboard
 export const PESERTA_SERIES = {
-  karpim: { name: "Karpim", color: "#7D0B35" },
-  karpel: { name: "Karpel", color: "#3C758F" },
+  // `text` = versi gelap untuk angka/teks (lolos kontras 4,5:1 di atas putih)
+  karpim: { name: "Karpim", color: "#78baff", text: "#2e5277" }, // tertiary-400 / 800
+  karpel: { name: "Karpel", color: "#366596", text: "#366596" }, // tertiary-700
 } as const;
 
 export type PesertaDatum = {
