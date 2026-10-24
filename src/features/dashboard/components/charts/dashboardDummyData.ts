@@ -124,8 +124,8 @@ export const KARPEL_LEVELS: readonly Level[] = [4, 5, 6];
 export const BIAYA_SERIES = {
   // RKAP = pembanding, jadi tint pucat; realisasi yang gelap paling dulu terbaca
   // (pola yang sama dengan chart peserta & jam di LevelTrendChart)
-  target: { name: "RKAP", color: "#c8f3c5", labelText: "#122c11" }, // primary-200 / 950
-  realisasi: { name: "Realisasi", color: "#2c7d2b", labelText: "#ffffff" }, // primary-700
+  target: { name: "RKAP", color: "#a4f4cf", labelText: "#002c22" }, // primary-200 / 950
+  realisasi: { name: "Realisasi", color: "#007a55", labelText: "#ffffff" }, // primary-700
 } as const;
 
 // Peserta = biru (tertiary) di seluruh dashboard

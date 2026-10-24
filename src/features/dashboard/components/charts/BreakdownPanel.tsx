@@ -187,7 +187,7 @@ export function BreakdownPanel({ title, items, onClose }: BreakdownPanelProps) {
 
       <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full min-w-[640px] border-collapse text-xs">
-          <thead className={`border-b border-primary-800 ${TABLE_HEAD_CLASS}`}>
+          <thead className={`border-b border-primary-950 ${TABLE_HEAD_CLASS}`}>
             <tr>
               <th className="px-3 py-2 text-left font-semibold">Kategori</th>
               <th className="px-3 py-2 text-right font-semibold">RKAP</th>

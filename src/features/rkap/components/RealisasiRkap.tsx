@@ -374,7 +374,7 @@ function ReportTable({
     <div className={cn("overflow-x-auto rounded-2xl border border-slate-200 bg-white", className)}>
       <table className={cn("w-full text-left text-sm text-slate-700", minWidth)}>
         <thead>
-          <tr className={cn("border-b border-primary-800 text-xs font-medium", TABLE_HEAD_CLASS)}>
+          <tr className={cn("border-b border-primary-950 text-xs font-medium", TABLE_HEAD_CLASS)}>
             {headers.map((header) => (
               <th
                 key={header.label}

@@ -15,7 +15,7 @@ import { OVER_COLOR, OverBadge, OverTargetNotice } from "./overTarget";
 const ITEM_HEIGHT = 56;
 const VISIBLE_ITEMS = 7;
 
-const BAR_COLOR = "#309f30"; // Biaya = hijau (primary-600)
+const BAR_COLOR = "#009966"; // Biaya = hijau (primary-600)
 
 const usage = (item: Pick<KategoriRkap, "anggaran" | "realisasi">) =>
   item.anggaran > 0 ? (item.realisasi / item.anggaran) * 100 : 0;

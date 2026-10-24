@@ -24,7 +24,7 @@ import {
 } from "./charts/dashboardDummyData";
 
 // hijau merek (primary-600) pada angka utama layar: serapan RKAP
-const GAUGE_COLOR = "#309f30";
+const GAUGE_COLOR = "#009966";
 const JAM_COLOR = "#d09600"; // Jam = emas (secondary-500)
 
 const sumBy = <T,>(items: T[], value: (item: T) => number) =>

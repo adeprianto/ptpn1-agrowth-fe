@@ -58,7 +58,7 @@ export function AnalitikTable({ rows, total, metric, groupLabel, onRowClick }: A
     <div className="overflow-x-auto">
       <table className="w-full min-w-160 text-sm">
         <thead>
-          <tr className={`border-b border-primary-800 text-left text-xs font-medium ${TABLE_HEAD_CLASS}`}>
+          <tr className={`border-b border-primary-950 text-left text-xs font-medium ${TABLE_HEAD_CLASS}`}>
             {/* klik judul kolom untuk mengurutkan: naik -> turun -> urutan asli */}
             <ColumnHeader label={groupLabel} sortKey="label" sort={sort} onSortChange={setSort} />
             {METRICS.map((m) => (

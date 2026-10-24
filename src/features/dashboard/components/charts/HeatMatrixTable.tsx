@@ -119,18 +119,18 @@ export function HeatMatrixTable({
         <table className="w-full min-w-[560px] border-collapse text-xs">
           <thead>
             <tr className={TABLE_HEAD_CLASS}>
-              <th className="border-b border-primary-800 px-3 py-2.5 text-left font-medium">
+              <th className="border-b border-primary-950 px-3 py-2.5 text-left font-medium">
                 {rowHeader}
               </th>
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className="border-b border-l border-primary-600 px-3 py-2.5 text-center font-medium"
+                  className="border-b border-l border-primary-800 px-3 py-2.5 text-center font-medium"
                 >
                   {column.label}
                 </th>
               ))}
-              <th className="border-b border-l border-primary-600 bg-primary-800 px-3 py-2.5 text-center font-semibold text-white">
+              <th className="border-b border-l border-primary-800 bg-primary-950 px-3 py-2.5 text-center font-semibold text-white">
                 Total
               </th>
             </tr>

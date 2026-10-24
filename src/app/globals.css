@@ -18,12 +18,14 @@
 }
 
 /*
- * Tema warna dari logo PTPN. Tiap warna logo jadi satu skala 50–950 (dibuat
- * di ruang warna OKLCH: hue tetap, terang & kepekatan mengikuti pola
- * Tailwind); warna logo-nya sendiri berada persis di salah satu tingkat.
+ * Tema warna dari logo PTPN, satu skala 50–950 per peran. Emas dan biru
+ * dibuat dari warna logo di ruang warna OKLCH (hue tetap, terang & kepekatan
+ * mengikuti pola Tailwind); warna logo-nya sendiri berada persis di salah
+ * satu tingkat. Hijau utama memakai skala emerald Tailwind (lebih nyaman
+ * dilihat daripada hijau logo #40C040 yang terang).
  *
- *   primary   #40C040 (hijau, di 500) — merek, tombol utama, menu aktif,
- *             status berhasil, metrik Biaya
+ *   primary   emerald (hijau)         — merek, tombol utama, menu aktif,
+ *             header tabel, status berhasil, metrik Biaya
  *   secondary #FFC040 (emas, di 300)  — sorotan & peringatan, metrik Jam
  *             Pembelajaran
  *   tertiary  #4080C0 (biru, di 600)  — informasi, metrik Peserta
@@ -35,17 +37,17 @@
  * hanya di tempat yang punya arti.
  */
 @theme {
-  --color-primary-50: #f3fcf2;
-  --color-primary-100: #e3fae1;
-  --color-primary-200: #c8f3c5;
-  --color-primary-300: #9bea97;
-  --color-primary-400: #5bd859;
-  --color-primary-500: #40c040; /* logo */
-  --color-primary-600: #309f30;
-  --color-primary-700: #2c7d2b;
-  --color-primary-800: #276326;
-  --color-primary-900: #245223;
-  --color-primary-950: #122c11;
+  --color-primary-50: oklch(97.9% 0.021 166.113); /* #ecfdf5 */
+  --color-primary-100: oklch(95% 0.052 163.051); /* #d0fae5 */
+  --color-primary-200: oklch(90.5% 0.093 164.15); /* #a4f4cf */
+  --color-primary-300: oklch(84.5% 0.143 164.978); /* #5ee9b5 */
+  --color-primary-400: oklch(76.5% 0.177 163.223); /* #00d492 */
+  --color-primary-500: oklch(69.6% 0.17 162.48); /* #00bc7d */
+  --color-primary-600: oklch(59.6% 0.145 163.225); /* #009966 */
+  --color-primary-700: oklch(50.8% 0.118 165.612); /* #007a55 */
+  --color-primary-800: oklch(43.2% 0.095 166.913); /* #006045 */
+  --color-primary-900: oklch(37.8% 0.077 168.94); /* #004f3b */
+  --color-primary-950: oklch(26.2% 0.051 172.552); /* #002c22 */
 
   --color-secondary-50: #fdf6ea;
   --color-secondary-100: #feeccd;

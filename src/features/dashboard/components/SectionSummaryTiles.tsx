@@ -14,7 +14,7 @@ import {
   type Level,
 } from "./charts/dashboardDummyData";
 
-const GREEN = "#2c7d2b"; // primary-700
+const GREEN = "#007a55"; // primary-700
 const RED = "#dc2626";
 
 function KpiTile({

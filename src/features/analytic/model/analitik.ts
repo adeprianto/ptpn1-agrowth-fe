@@ -30,7 +30,7 @@ export interface MetricDef {
 }
 
 export const METRICS: MetricDef[] = [
-  { key: "biaya", label: "Biaya", icon: Wallet, color: "#2c7d2b" }, // primary-700
+  { key: "biaya", label: "Biaya", icon: Wallet, color: "#007a55" }, // primary-700
   { key: "jam", label: "Jam Pembelajaran", icon: Clock, color: "#d09600" }, // secondary-500
   { key: "peserta", label: "Peserta", icon: Users, color: "#366596" }, // tertiary-700
 ];
