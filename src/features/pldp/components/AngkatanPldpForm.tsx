@@ -157,7 +157,8 @@ export default function AngkatanPldpForm({
   );
   const programs = useAsyncData(getProgramList);
 
-  const [values, setValues] = useFormValues(detail.data, toAngkatanFormValues, {
+  // isiOtomatis: nomor angkatan hasil hitungan tidak dianggap perubahan user
+  const [values, setValues, dirty, isiOtomatis] = useFormValues(detail.data, toAngkatanFormValues, {
     ...emptyAngkatanForm,
     programId: programIdAwal ?? "",
   });
@@ -188,14 +189,14 @@ export default function AngkatanPldpForm({
   if (!isEdit && kunciNomor !== kunciTerakhir) {
     setKunciTerakhir(kunciNomor);
     if (nomorDiketikUntuk !== kunciNomor) {
-      setValues((prev) => ({ ...prev, nomor: "" }));
+      isiOtomatis((prev) => ({ ...prev, nomor: "" }));
     }
   }
 
   if (saran && saran !== saranTerpakai) {
     setSaranTerpakai(saran);
     if (nomorDiketikUntuk !== kunciNomor) {
-      setValues((prev) => ({ ...prev, nomor: String(saran.berikutnya) }));
+      isiOtomatis((prev) => ({ ...prev, nomor: String(saran.berikutnya) }));
     }
   }
 
@@ -213,15 +214,18 @@ export default function AngkatanPldpForm({
     ? `/dashboard/pldp/${angkatanId}`
     : "/dashboard/pldp";
 
+  /** `Angkatan 3 "PLDP-I"`, sama dengan pesan hapus di daftar angkatan */
+  const namaAngkatan = (form: AngkatanFormValues) => {
+    const kode = programs.data?.find((program) => program.id === form.programId)?.kode;
+    return `Angkatan ${form.nomor || "-"}${kode ? ` "${kode}"` : ""}`;
+  };
+
   const { submit, saving, errors, formError } =
     useFormSubmit<AngkatanFormValues>({
       fieldMap: FIELD_MAP,
-      successMessage: isEdit
-        ? "Perubahan angkatan berhasil disimpan"
-        : "Angkatan berhasil ditambahkan",
-      errorMessage: isEdit
-        ? "Perubahan angkatan gagal disimpan"
-        : "Angkatan gagal ditambahkan",
+      successMessage: (form) =>
+        `${namaAngkatan(form)} berhasil ${isEdit ? "disimpan" : "ditambahkan"}`,
+      errorMessage: "Angkatan gagal disimpan",
       validate: (form) => {
         /** Tanggal selesai wajib kalau tanggal mulai diisi, dan tidak boleh sebelum mulainya. */
         const selesai = (mulai: string, akhir: string) =>
@@ -360,6 +364,7 @@ export default function AngkatanPldpForm({
 
   return (
     <FormPageLayout
+      dirty={dirty}
       variant="plain"
       breadcrumb={[
         { label: "Dashboard", href: "/dashboard" },

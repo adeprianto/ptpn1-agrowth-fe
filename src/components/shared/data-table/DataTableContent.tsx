@@ -1,6 +1,8 @@
 "use client";
 
 import { cn } from "cn";
+import { AlertTriangle, FilterX, Inbox, RotateCcw, SearchX } from "lucide-react";
+import { Button, EmptyState, Skeleton } from "@/components/ui";
 import { ColumnHeader } from "./ColumnHeader";
 import { useDataTableContext } from "./DataTableContext";
 import { DataTableSearchRow } from "./DataTableSearchRow";
@@ -8,6 +10,7 @@ import { TABLE_HEAD_CLASS } from "./tableTheme";
 import {
   cellClassFromMeta,
   headerClassFromMeta,
+  type ColumnFilterValue,
   type DataTableColumnMeta,
 } from "./dataTableFeatures";
 
@@ -75,21 +78,44 @@ export function DataTableHead() {
   );
 }
 
-/** Isi tabel, termasuk baris pengganti saat data kosong atau sedang dimuat. */
+/** Jumlah baris kerangka saat memuat: setinggi satu halaman, maksimal sekian. */
+const MAX_SKELETON_ROWS = 6;
+
+/** Isi tabel, termasuk baris pengganti saat data kosong, gagal, atau sedang dimuat. */
 export function DataTableBody() {
-  const { table, loading, emptyMessage, cellPaddingClass } = useDataTableContext();
+  const { table, state, loading, error, cellPaddingClass } = useDataTableContext();
   const rows = table.getRowModel().rows;
   const columnCount = table.getAllLeafColumns().length;
+
+  if (rows.length === 0 && loading) {
+    const skeletonRows = Math.min(state.pagination.pageSize, MAX_SKELETON_ROWS);
+
+    return (
+      <tbody aria-busy="true">
+        {Array.from({ length: skeletonRows }, (_, index) => (
+          <tr key={index} className="border-b border-slate-50 last:border-0">
+            {Array.from({ length: columnCount }, (_, column) => (
+              <td key={column} className={cellPaddingClass}>
+                {/* satu teks untuk pembaca layar, bukan per blok */}
+                {index === 0 && column === 0 && <span className="sr-only">Memuat data</span>}
+                <Skeleton className="h-4 w-full max-w-40" />
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    );
+  }
 
   if (rows.length === 0) {
     return (
       <tbody>
         <tr>
-          <td
-            colSpan={columnCount}
-            className="px-4 py-10 text-center text-sm text-slate-400 sm:px-6"
-          >
-            {loading ? "Memuat data..." : emptyMessage}
+          <td colSpan={columnCount} className="p-0">
+            {/* sticky + lebar layar: pesan tetap terlihat walau tabel lebar digulir ke samping */}
+            <div className="sticky left-0 w-full max-w-[calc(100vw-2rem)] sm:max-w-full">
+              {error ? <TableError /> : <TableEmpty />}
+            </div>
           </td>
         </tr>
       </tbody>
@@ -118,6 +144,77 @@ export function DataTableBody() {
       ))}
     </tbody>
   );
+}
+
+/** Gagal memuat: bukan "kosong", jadi tampil sebagai error dengan Coba lagi. */
+function TableError() {
+  const { error, onRetry } = useDataTableContext();
+
+  return (
+    <EmptyState
+      icon={AlertTriangle}
+      title="Data gagal dimuat"
+      description={error ?? undefined}
+      action={
+        onRetry && (
+          <Button size="sm" variant="outline" icon={RotateCcw} onClick={onRetry}>
+            Coba lagi
+          </Button>
+        )
+      }
+    />
+  );
+}
+
+/**
+ * Tabel kosong. Dengan `empty` di konfigurasi: "Belum ada …" kalau memang
+ * belum ada data, atau "Tidak ada hasil" + Hapus semua filter kalau
+ * penyebabnya pencarian/filter. Tanpa `empty`: teks `emptyMessage` seperti dulu.
+ */
+function TableEmpty() {
+  const { state, empty, emptyMessage, clearAllFilters } = useDataTableContext();
+  const filtered = state.columnFilters.length > 0;
+
+  if (!empty) {
+    return <p className="px-4 py-10 text-center text-sm text-slate-400 sm:px-6">{emptyMessage}</p>;
+  }
+
+  if (filtered) {
+    const keywords = state.columnFilters
+      .map((filter) => (filter.value as ColumnFilterValue | undefined)?.search)
+      .filter((keyword): keyword is string => Boolean(keyword));
+
+    return (
+      <EmptyState
+        icon={SearchX}
+        title={empty.filtered?.title ?? "Tidak ada hasil"}
+        description={
+          empty.filtered?.description ??
+          (keywords.length > 0
+            ? `Tidak ada hasil untuk ${keywords.map((keyword) => `"${keyword}"`).join(", ")}. Coba kata kunci lain atau hapus filter.`
+            : "Tidak ada data yang cocok dengan filter yang dipilih.")
+        }
+        action={
+          <Button size="sm" variant="outline" icon={FilterX} onClick={clearAllFilters}>
+            Hapus semua filter
+          </Button>
+        }
+      />
+    );
+  }
+
+  if (empty.none) {
+    return (
+      <EmptyState
+        icon={empty.none.icon ?? Inbox}
+        title={empty.none.title}
+        description={empty.none.description}
+        action={empty.none.action}
+      />
+    );
+  }
+
+  return <p className="px-4 py-10 text-center text-sm text-slate-400 sm:px-6">{emptyMessage}</p>;
 }
 
 /**

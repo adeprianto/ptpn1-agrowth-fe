@@ -83,6 +83,7 @@ export {
   TABLE_CONFIG_DEFAULTS,
   type TableConfig,
   type TableDensity,
+  type TableEmptyConfig,
 } from "./tableConfig";
 
 // State & pengambilan data

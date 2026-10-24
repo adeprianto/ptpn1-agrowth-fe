@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import {
   actionsColumn,
   createDataTableColumnHelper,
@@ -15,7 +15,7 @@ import {
   type FilterOption,
   type TableConfig,
 } from "@/components/shared/data-table";
-import { Badge, TagChipList, type BadgeTone } from "@/components/ui";
+import { Badge, ButtonLink, TagChipList, type BadgeTone } from "@/components/ui";
 import { orDash } from "@/lib/format";
 import {
   BIDANG_LABEL,
@@ -211,6 +211,9 @@ interface PelatihanTableProps extends PelatihanTableOptions {
   rowCount: number;
   tableState: DataTableState;
   loading?: boolean;
+  /** Pesan gagal memuat; tabel menampilkan error + Coba lagi, bukan kosong */
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export function PelatihanTable({
@@ -218,6 +221,8 @@ export function PelatihanTable({
   rowCount,
   tableState,
   loading = false,
+  error,
+  onRetry,
   startIndex,
   tagOptions,
   kategoriOptions,
@@ -235,6 +240,19 @@ export function PelatihanTable({
       rowCount={rowCount}
       tableState={tableState}
       loading={loading}
+      error={error}
+      onRetry={onRetry}
+      empty={{
+        none: {
+          title: "Belum ada program pembelajaran",
+          description: "Program yang ditambahkan tampil di sini dan bisa dipilih saat membuat laporan realisasi.",
+          action: (
+            <ButtonLink href="/dashboard/program-pelatihan/create" size="sm" icon={Plus}>
+              Tambah Program
+            </ButtonLink>
+          ),
+        },
+      }}
     />
   );
 }

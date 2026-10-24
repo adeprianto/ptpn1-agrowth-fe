@@ -23,6 +23,7 @@ import {
   TABLE_CONFIG_DEFAULTS,
   type TableConfig,
   type TableDensity,
+  type TableEmptyConfig,
 } from "./tableConfig";
 import { useDataTableState, type DataTableState } from "./useDataTableState";
 
@@ -63,7 +64,12 @@ interface DataTableContextValue {
   /** Total baris setelah filter — dari API untuk mode server */
   totalRows: number;
   loading: boolean;
+  /** Pesan gagal memuat data; berbeda dari tabel kosong */
+  error: string | null;
+  /** Ulangi pengambilan data, untuk tombol Coba lagi saat error */
+  onRetry?: () => void;
   emptyMessage: string;
+  empty?: TableEmptyConfig;
   tableClassName: string;
   density: TableDensity;
   /** Kelas padding sel sesuai kerapatan tabel */
@@ -88,6 +94,8 @@ interface DataTableContextValue {
   setColumnValues: (columnId: string, values: string[] | undefined) => void;
   /** Hapus seluruh filter satu kolom (kotak cari sekaligus centangnya) */
   clearColumnFilter: (columnId: string) => void;
+  /** Hapus semua pencarian & filter kolom; sort tetap */
+  clearAllFilters: () => void;
   /** Judul kolom untuk header, chip filter, dan label modal */
   columnLabel: (column: ColumnLike) => string;
 }
@@ -126,6 +134,10 @@ export interface DataTableProviderProps<TRow extends RowData>
   /** State dari `useDataTableState()`. Wajib untuk mode server. */
   tableState?: DataTableState;
   loading?: boolean;
+  /** Pesan gagal memuat dari `useServerDataTable`; tabel menampilkan error, bukan "kosong" */
+  error?: string | null;
+  /** Biasanya `refresh` dari `useServerDataTable` */
+  onRetry?: () => void;
   children: ReactNode;
 }
 
@@ -149,6 +161,8 @@ export function DataTableProvider<TRow extends RowData>({
   rowCount,
   tableState,
   loading = false,
+  error = null,
+  onRetry,
   children,
   ...overrides
 }: DataTableProviderProps<TRow>) {
@@ -242,7 +256,10 @@ export function DataTableProvider<TRow extends RowData>({
     isServer,
     totalRows,
     loading,
+    error,
+    onRetry,
     emptyMessage: settings.emptyMessage,
+    empty: settings.empty,
     tableClassName: settings.tableClassName,
     density: settings.density,
     cellPaddingClass: densityCellClass[settings.density],
@@ -266,6 +283,7 @@ export function DataTableProvider<TRow extends RowData>({
       state.setColumnFilters((previous) =>
         previous.filter((filter) => filter.id !== columnId),
       ),
+    clearAllFilters: () => state.setColumnFilters([]),
     columnLabel: labelOf,
   };
 

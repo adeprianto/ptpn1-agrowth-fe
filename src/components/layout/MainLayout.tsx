@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { UnsavedChangesProvider } from "@/components/shared/UnsavedChangesProvider";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
@@ -22,14 +23,18 @@ export function MainLayout({ children }: { children: ReactNode }) {
   return (
     // h-dvh, bukan h-screen: di browser ponsel `vh` tidak ikut menyusut saat
     // bilah alamatnya muncul, jadi footer bisa tertutup bilah itu.
-    <div className="flex h-dvh bg-slate-50">
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+    // UnsavedChangesProvider membungkus sidebar & header juga, karena menu
+    // dan breadcrumb di sana termasuk tautan yang dijaga form belum disimpan
+    <UnsavedChangesProvider>
+      <div className="flex h-dvh bg-slate-50">
+        <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <Header onOpenSidebar={() => setSidebarOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
-        <Footer />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Header onOpenSidebar={() => setSidebarOpen(true)} />
+          <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
+          <Footer />
+        </div>
       </div>
-    </div>
+    </UnsavedChangesProvider>
   );
 }

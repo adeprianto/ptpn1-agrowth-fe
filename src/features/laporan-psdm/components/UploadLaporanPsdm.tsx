@@ -165,10 +165,23 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
       const saved = await commitUpload(preview.upload_token);
       setResult(saved);
       setStage("done");
-      toast.success(
-        "Upload laporan tersimpan",
-        `${formatNumber(saved.created)} laporan baru, ${formatNumber(saved.replaced)} laporan diganti.`,
-      );
+      const { unregistered, cost_needs_review: costReview } = preview.summary;
+      const ringkas = `${formatNumber(saved.created)} laporan baru, ${formatNumber(saved.replaced)} laporan diganti.`;
+      if (unregistered > 0 || costReview > 0) {
+        // tersimpan, tetapi ada yang perlu ditindaklanjuti
+        const catatan = [
+          unregistered > 0 && `${formatNumber(unregistered)} peserta belum terdaftar`,
+          costReview > 0 && `${formatNumber(costReview)} laporan biaya perlu dicek`,
+        ].filter(Boolean);
+        toast.warning("Upload selesai dengan catatan", `${ringkas} ${catatan.join(", ")}.`, {
+          action:
+            unregistered > 0
+              ? { label: "Lihat peserta belum terdaftar", href: "/dashboard/peserta-belum-terdaftar" }
+              : undefined,
+        });
+      } else {
+        toast.success("Upload laporan tersimpan", ringkas);
+      }
       onSaved();
     } catch (err) {
       const status = err instanceof CommitUploadError ? err.status : 0;

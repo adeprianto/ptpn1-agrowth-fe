@@ -17,7 +17,7 @@ import {
   useServerDataTable,
   type FilterOption,
 } from "@/components/shared/data-table";
-import { Alert, Badge } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatNumber, orDash } from "@/lib/format";
 import { getEntityKolom } from "@/features/laporan-psdm/api/laporan";
@@ -190,9 +190,23 @@ export function PesertaBelumTerdaftarList() {
         />
       </div>
 
-      {error && <Alert tone="error">Gagal memuat peserta: {error}</Alert>}
-
-      <DataTable config={config} data={rows} rowCount={total} tableState={tableState} loading={loading} />
+      <DataTable
+        config={config}
+        data={rows}
+        rowCount={total}
+        tableState={tableState}
+        loading={loading}
+        error={error}
+        onRetry={refresh}
+        empty={{
+          // kosong di sini kabar baik: tidak ada yang perlu ditindaklanjuti
+          none: {
+            icon: CheckCircle2,
+            title: "Tidak ada peserta yang perlu dilengkapi",
+            description: "Semua peserta laporan hasil upload sudah ada di data karyawan.",
+          },
+        }}
+      />
 
       <PesertaBelumTerdaftarModal
         pesertaId={editing?.id ?? null}

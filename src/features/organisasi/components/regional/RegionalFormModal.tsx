@@ -43,8 +43,8 @@ export function RegionalFormModal({
     successMessage: (form) =>
       mode === "create"
         ? `Regional "${form.nama}" berhasil ditambahkan`
-        : `Perubahan regional "${form.nama}" berhasil disimpan`,
-    errorMessage: mode === "create" ? "Regional gagal ditambahkan" : "Perubahan regional gagal disimpan",
+        : `Regional "${form.nama}" berhasil disimpan`,
+    errorMessage: "Regional gagal disimpan",
   });
 
   function handleChange<K extends keyof RegionalFormValues>(

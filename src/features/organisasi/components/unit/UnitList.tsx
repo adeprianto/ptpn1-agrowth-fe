@@ -93,7 +93,7 @@ export function UnitList() {
       setDataVersion((version) => version + 1);
     },
     successMessage: (row) => `Unit "${row.nama}" berhasil dihapus`,
-    errorMessage: (row) => `Unit "${row.nama}" gagal dihapus`,
+    errorMessage: () => "Unit gagal dihapus",
   });
 
   return (

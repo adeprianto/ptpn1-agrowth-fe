@@ -46,7 +46,7 @@ export function ListStrukturDepartemen() {
     onDelete: (node) => deleteDepartment(node.id),
     onSuccess: refresh,
     successMessage: (node) => `Departemen "${node.nama}" berhasil dihapus`,
-    errorMessage: (node) => `Departemen "${node.nama}" gagal dihapus`,
+    errorMessage: () => "Departemen gagal dihapus",
   });
 
   return (

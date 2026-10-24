@@ -81,7 +81,7 @@ export function UnitForm({ mode, unitId }: UnitFormProps) {
     enabled: isEdit && Boolean(unitId),
   });
 
-  const [values, setValues] = useFormValues<Unit, FormValues>(
+  const [values, setValues, dirty] = useFormValues<Unit, FormValues>(
     detail.data,
     (unit) => {
       const operasional = unit.operasional.map((row) => ({
@@ -112,9 +112,9 @@ export function UnitForm({ mode, unitId }: UnitFormProps) {
     fieldMap: FIELD_MAP,
     successMessage: (form) =>
       isEdit
-        ? `Perubahan unit "${form.nama}" berhasil disimpan`
+        ? `Unit "${form.nama}" berhasil disimpan`
         : `Unit "${form.nama}" berhasil ditambahkan`,
-    errorMessage: isEdit ? "Perubahan unit gagal disimpan" : "Unit gagal ditambahkan",
+    errorMessage: "Unit gagal disimpan",
     validate: (form) => ({
       kode: requireText(form.kode, "Kode Unit"),
       nama: requireText(form.nama, "Nama Unit"),
@@ -159,6 +159,7 @@ export function UnitForm({ mode, unitId }: UnitFormProps) {
 
   return (
     <FormPageLayout
+      dirty={dirty}
       breadcrumb={[
         { label: "Dashboard", href: "/dashboard" },
         { label: "Organisasi", href: "/dashboard/organisasi" },

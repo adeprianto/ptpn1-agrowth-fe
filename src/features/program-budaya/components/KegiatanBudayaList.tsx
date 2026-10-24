@@ -78,7 +78,7 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
       ringkasanData.refresh();
     },
     successMessage: (row) => `Kegiatan "${row.nama}" berhasil dihapus`,
-    errorMessage: (row) => `Kegiatan "${row.nama}" gagal dihapus`,
+    errorMessage: () => "Kegiatan gagal dihapus",
   });
 
   const program = programs.data?.find((item) => item.id === programId);
@@ -185,7 +185,15 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
       <ConfirmDialog
         open={hapus.target !== null}
         title={`Hapus kegiatan "${hapus.target?.nama}"?`}
-        description={`Kegiatan beserta ${formatNumber(hapus.target?.entityPelapor.length ?? 0)} laporan entity dan data pesertanya akan dihapus permanen.`}
+        description="Kegiatan beserta seluruh laporan entity dan data pesertanya akan dihapus permanen."
+        impact={
+          hapus.target
+            ? [
+                { label: "Laporan entity", value: formatNumber(hapus.target.entityPelapor.length) },
+                { label: "Total biaya", value: formatRupiah(hapus.target.totalBiaya) },
+              ]
+            : undefined
+        }
         confirmLabel="Hapus"
         variant="danger"
         loading={hapus.deleting}

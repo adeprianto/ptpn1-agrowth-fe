@@ -75,8 +75,8 @@ export default function PldpList() {
       programs.refresh();
       ringkasanData.refresh();
     },
-    successMessage: (row) => `${row.programKode} ${row.label} berhasil dihapus`,
-    errorMessage: (row) => `${row.programKode} ${row.label} gagal dihapus`,
+    successMessage: (row) => `${row.label} "${row.programKode}" berhasil dihapus`,
+    errorMessage: () => "Angkatan gagal dihapus",
   });
 
   // Pindah tab atau ganti kata kunci peserta selalu mulai dari halaman pertama.
@@ -189,7 +189,15 @@ export default function PldpList() {
       <ConfirmDialog
         open={hapus.target !== null}
         title={`Hapus ${hapus.target?.programKode} ${hapus.target?.label}?`}
-        description={`Angkatan beserta ${formatNumber(hapus.target?.jumlahPeserta ?? 0)} data pesertanya akan dihapus permanen.`}
+        description="Angkatan beserta data pesertanya akan dihapus permanen. Realisasi RKAP dari angkatan ini ikut dihapus."
+        impact={
+          hapus.target
+            ? [
+                { label: "Peserta", value: formatNumber(hapus.target.jumlahPeserta) },
+                { label: "Total biaya", value: formatRupiah(hapus.target.totalBiaya) },
+              ]
+            : undefined
+        }
         confirmLabel="Hapus"
         variant="danger"
         loading={hapus.deleting}

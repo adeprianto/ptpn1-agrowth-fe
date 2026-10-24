@@ -4,6 +4,7 @@ import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { Breadcrumb, type BreadcrumbItem } from "@/components/shared/Breadcrumb";
+import { useUnsavedChangesGuard } from "@/components/shared/UnsavedChangesProvider";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 
 interface FormPageLayoutProps {
@@ -18,6 +19,11 @@ interface FormPageLayoutProps {
   /** Error yang tidak menempel ke field mana pun */
   error?: string | null;
   saving?: boolean;
+  /**
+   * Isian sudah diubah tapi belum disimpan (elemen ketiga `useFormValues`).
+   * Selama true, pindah halaman / tutup tab meminta konfirmasi dulu.
+   */
+  dirty?: boolean;
   submitLabel: string;
   /**
    * Isi untuk mematikan tombol Simpan; teksnya tampil di samping tombol
@@ -64,6 +70,7 @@ export function FormPageLayout({
   loadingLabel = "Memuat data...",
   error,
   saving = false,
+  dirty = false,
   submitLabel,
   submitDisabledReason,
   cancelLabel = "Batal",
@@ -71,6 +78,9 @@ export function FormPageLayout({
   onSubmit,
   children,
 }: FormPageLayoutProps) {
+  // dimatikan saat menyimpan: setelah berhasil, form sendiri yang memindahkan halaman
+  useUnsavedChangesGuard(dirty && !saving);
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     onSubmit();

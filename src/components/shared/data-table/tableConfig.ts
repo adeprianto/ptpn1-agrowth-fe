@@ -1,5 +1,17 @@
+import type { ReactNode } from "react";
 import type { RowData, SortingState } from "@tanstack/react-table";
+import type { LucideIcon } from "lucide-react";
 import type { DataTableColumnDef } from "./dataTableFeatures";
+
+/**
+ * Tampilan tabel kosong dua varian. Kalau diisi, menggantikan `emptyMessage`.
+ */
+export interface TableEmptyConfig {
+  /** Tabel memang belum berisi data (tanpa filter aktif) */
+  none?: { title: string; description?: string; action?: ReactNode; icon?: LucideIcon };
+  /** Ada data, tetapi pencarian/filter tidak menghasilkan apa pun */
+  filtered?: { title?: string; description?: string };
+}
 
 /** Kerapatan baris. `compact` untuk tabel sisipan di halaman detail. */
 export type TableDensity = "compact" | "normal";
@@ -17,7 +29,13 @@ export interface TableConfig<TRow extends RowData> {
   defaultSorting?: SortingState;
   defaultPageSize?: number;
   pageSizeOptions?: number[];
+  /** Teks satu baris saat kosong; dipakai kalau `empty` tidak diisi */
   emptyMessage?: string;
+  /**
+   * Tampilan kosong yang membedakan "belum ada data" dan "tidak ada hasil
+   * filter", lengkap dengan tombol aksi. Judul `none`: "Belum ada <objek>".
+   */
+  empty?: TableEmptyConfig;
   /** Kelas lebar minimum tabel, mis. "min-w-300" untuk tabel berkolom banyak */
   tableClassName?: string;
   density?: TableDensity;
@@ -35,7 +53,7 @@ export const TABLE_CONFIG_DEFAULTS = {
   density: "normal",
   showToolbar: true,
   showPagination: true,
-} as const satisfies Omit<TableConfig<never>, "columns" | "getRowId" | "defaultSorting">;
+} as const satisfies Omit<TableConfig<never>, "columns" | "getRowId" | "defaultSorting" | "empty">;
 
 /**
  * Tandai sebuah objek sebagai konfigurasi tabel. Fungsinya cuma menjaga

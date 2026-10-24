@@ -74,7 +74,7 @@ export function PenyelenggaraForm({ mode, vendorId }: PenyelenggaraFormProps) {
     { deps: [vendorId], enabled: isEdit && Boolean(vendorId) },
   );
 
-  const [values, setValues] = useFormValues<Penyelenggara, FormValues>(
+  const [values, setValues, dirty] = useFormValues<Penyelenggara, FormValues>(
     detail.data,
     toVendorInput,
     emptyForm,
@@ -84,9 +84,9 @@ export function PenyelenggaraForm({ mode, vendorId }: PenyelenggaraFormProps) {
     fieldMap: FIELD_MAP,
     successMessage: (form) =>
       isEdit
-        ? `Perubahan penyelenggara "${form.nama}" berhasil disimpan`
+        ? `Penyelenggara "${form.nama}" berhasil disimpan`
         : `Penyelenggara "${form.nama}" berhasil ditambahkan`,
-    errorMessage: isEdit ? "Perubahan penyelenggara gagal disimpan" : "Penyelenggara gagal ditambahkan",
+    errorMessage: "Penyelenggara gagal disimpan",
     validate: (form) => ({
       nama: requireText(form.nama, "Nama Penyelenggara"),
       tipe: requireSelection(form.tipe, "Jenis Penyelenggara"),
@@ -134,6 +134,7 @@ export function PenyelenggaraForm({ mode, vendorId }: PenyelenggaraFormProps) {
 
   return (
     <FormPageLayout
+      dirty={dirty}
       variant="plain"
       breadcrumb={[
         { label: "Dashboard", href: "/dashboard" },

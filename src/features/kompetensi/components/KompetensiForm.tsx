@@ -52,13 +52,13 @@ export function KompetensiForm({ kompetensiId }: KompetensiFormProps) {
   });
   const rumpun = useAsyncData(getRumpunList);
 
-  const [values, setValues] = useFormValues(detail.data, toKompetensiFormValues, emptyKompetensiForm);
+  const [values, setValues, dirty] = useFormValues(detail.data, toKompetensiFormValues, emptyKompetensiForm);
 
   const { submit, saving, errors, formError } = useFormSubmit<KompetensiFormValues>({
     fieldMap: FIELD_MAP,
     successMessage: (form) =>
-      isEdit ? `Perubahan kompetensi "${form.nama}" berhasil disimpan` : `Kompetensi "${form.nama}" berhasil ditambahkan`,
-    errorMessage: isEdit ? "Perubahan kompetensi gagal disimpan" : "Kompetensi gagal ditambahkan",
+      isEdit ? `Kompetensi "${form.nama}" berhasil disimpan` : `Kompetensi "${form.nama}" berhasil ditambahkan`,
+    errorMessage: "Kompetensi gagal disimpan",
     validate: (form) => ({
       rumpunId: requireSelection(form.rumpunId, "Rumpun"),
       kode: requireText(form.kode, "Kode"),
@@ -85,6 +85,7 @@ export function KompetensiForm({ kompetensiId }: KompetensiFormProps) {
 
   return (
     <FormPageLayout
+      dirty={dirty}
       variant="plain"
       breadcrumb={[
         { label: "Dashboard", href: "/dashboard" },

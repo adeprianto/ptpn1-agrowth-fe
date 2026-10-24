@@ -76,7 +76,7 @@ export function KelolaPesertaModal({
         laporan.id,
         peserta.map((item) => item.pegawaiId),
       );
-      toast.success(`Peserta ${laporan.entityNama} berhasil disimpan`);
+      toast.success(`Peserta laporan "${laporan.entityNama}" berhasil disimpan`);
       onSaved();
       onClose();
     } catch (caught) {

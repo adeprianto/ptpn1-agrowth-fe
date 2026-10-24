@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { Globe, Pencil, Trash2 } from "lucide-react";
+import { Globe, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   actionsColumn,
   createDataTableColumnHelper,
@@ -12,7 +12,7 @@ import {
   type DataTableState,
   type TableConfig,
 } from "@/components/shared/data-table";
-import { Badge } from "@/components/ui";
+import { Badge, ButtonLink } from "@/components/ui";
 import { orDash } from "@/lib/format";
 import {
   PENYELENGGARA_TIPE_LABEL,
@@ -145,6 +145,9 @@ interface PenyelenggaraTableProps extends PenyelenggaraTableOptions {
   rowCount: number;
   tableState: DataTableState;
   loading?: boolean;
+  /** Pesan gagal memuat; tabel menampilkan error + Coba lagi, bukan kosong */
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export function PenyelenggaraTable({
@@ -152,6 +155,8 @@ export function PenyelenggaraTable({
   rowCount,
   tableState,
   loading = false,
+  error,
+  onRetry,
   startIndex,
   onDelete,
 }: PenyelenggaraTableProps) {
@@ -167,6 +172,19 @@ export function PenyelenggaraTable({
       rowCount={rowCount}
       tableState={tableState}
       loading={loading}
+      error={error}
+      onRetry={onRetry}
+      empty={{
+        none: {
+          title: "Belum ada penyelenggara",
+          description: "Penyelenggara dipilih saat menambah program pembelajaran.",
+          action: (
+            <ButtonLink href="/dashboard/penyelenggara-pelatihan/create" size="sm" icon={Plus}>
+              Tambah Penyelenggara
+            </ButtonLink>
+          ),
+        },
+      }}
     />
   );
 }

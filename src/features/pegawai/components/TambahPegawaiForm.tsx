@@ -14,6 +14,7 @@ import {
   type SelectOption,
 } from "@/components/ui";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
+import { isEqualDeep } from "@/lib/is-equal-deep";
 import { mustBeNumeric, notBefore, requireText, requireSelection } from "@/lib/validation";
 import {
   PenempatanJabatanSection,
@@ -96,6 +97,7 @@ const emptyForm: PegawaiFormValues = {
 export function TambahPegawaiForm() {
   const router = useRouter();
   const [values, setValues] = useState<PegawaiFormValues>(emptyForm);
+  const dirty = !isEqualDeep(values, emptyForm);
 
   const { submit, saving, errors, formError } = useFormSubmit<PegawaiFormValues>({
     validate: (form) => ({
@@ -130,6 +132,7 @@ export function TambahPegawaiForm() {
 
   return (
     <FormPageLayout
+      dirty={dirty}
       variant="plain"
       breadcrumb={[
         { label: "Dashboard", href: "/dashboard" },

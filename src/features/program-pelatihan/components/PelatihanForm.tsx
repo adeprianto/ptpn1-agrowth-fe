@@ -107,7 +107,7 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
   // Kategori pembiayaan program; laporan PSDM program ini mewarisinya
   const kategori = useAsyncData(getKategoriBiayaOptions);
 
-  const [values, setValues] = useFormValues<Pelatihan, FormValues>(
+  const [values, setValues, dirty] = useFormValues<Pelatihan, FormValues>(
     detail.data,
     toTrainingInput,
     emptyForm,
@@ -120,11 +120,11 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
     fieldMap: FIELD_MAP,
     successMessage: (form) =>
       isEdit
-        ? `Perubahan pelatihan "${form.nama}" berhasil disimpan${
+        ? `Pelatihan "${form.nama}" berhasil disimpan${
             laporanLama.current ? `. ${pesanLaporanLama(laporanLama.current)}` : ""
           }`
         : `Pelatihan "${form.nama}" berhasil ditambahkan`,
-    errorMessage: isEdit ? "Perubahan pelatihan gagal disimpan" : "Pelatihan gagal ditambahkan",
+    errorMessage: "Pelatihan gagal disimpan",
     validate: (form) => ({
       nama: requireText(form.nama, "Nama Pelatihan"),
       penyelenggaraId: requireSelection(form.penyelenggaraId, "Penyelenggara Pelatihan"),
@@ -183,6 +183,7 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
 
   return (
     <FormPageLayout
+      dirty={dirty}
       variant="plain"
       breadcrumb={[
         { label: "Dashboard", href: "/dashboard" },

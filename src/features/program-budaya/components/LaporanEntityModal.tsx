@@ -87,8 +87,11 @@ export function LaporanEntityModal({
 
   const { submit, saving, errors, formError } = useFormSubmit<LaporanEntityFormValues>({
     fieldMap: FIELD_MAP,
-    successMessage: isEdit ? "Perubahan laporan berhasil disimpan" : "Laporan entity berhasil ditambahkan",
-    errorMessage: isEdit ? "Perubahan laporan gagal disimpan" : "Laporan entity gagal ditambahkan",
+    successMessage: (form) =>
+      `Laporan "${entityOptions.find((entity) => entity.id === form.entityId)?.nama ?? laporan?.entityNama ?? "entity"}" berhasil ${
+        isEdit ? "disimpan" : "ditambahkan"
+      }`,
+    errorMessage: "Laporan gagal disimpan",
     validate: (form) => ({
       entityId: isEdit ? undefined : requireSelection(form.entityId, "Entity"),
       linkDokumentasi:

@@ -12,31 +12,50 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { CheckCircle2, X, XCircle } from "lucide-react";
+import Link from "next/link";
+import { AlertTriangle, CheckCircle2, Info, X, XCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "cn";
 
-export type ToastTone = "success" | "error";
+/**
+ * success = berhasil; warning = berhasil tetapi ada catatan (mis. upload
+ * tersimpan namun ada peserta belum terdaftar); info = kabar netral.
+ */
+export type ToastTone = "success" | "error" | "warning" | "info";
 
-interface ToastItem {
+export interface ToastOptions {
+  /** Tautan tindak lanjut di bawah deskripsi, mis. ke halaman yang perlu dicek */
+  action?: { label: string; href: string };
+}
+
+interface ToastItem extends ToastOptions {
   id: number;
   tone: ToastTone;
   title: string;
   description?: string;
 }
 
+type ShowToast = (title: string, description?: string, options?: ToastOptions) => void;
+
 export interface ToastApi {
-  success: (title: string, description?: string) => void;
-  error: (title: string, description?: string) => void;
+  success: ShowToast;
+  error: ShowToast;
+  warning: ShowToast;
+  info: ShowToast;
 }
 
 const toneStyle: Record<ToastTone, { icon: LucideIcon; iconColor: string; bar: string }> = {
   success: { icon: CheckCircle2, iconColor: "text-emerald-500", bar: "bg-emerald-500" },
   error: { icon: XCircle, iconColor: "text-rose-500", bar: "bg-rose-500" },
+  warning: { icon: AlertTriangle, iconColor: "text-amber-500", bar: "bg-amber-500" },
+  info: { icon: Info, iconColor: "text-blue-500", bar: "bg-blue-500" },
 };
 
-/** Pesan gagal biasanya lebih panjang (mis. alasan 409), jadi tampil lebih lama. */
-const DURATION: Record<ToastTone, number> = { success: 4000, error: 8000 };
+/**
+ * Pesan gagal & bercatatan biasanya lebih panjang (mis. alasan 409, jumlah
+ * yang perlu dicek), jadi tampil lebih lama.
+ */
+const DURATION: Record<ToastTone, number> = { success: 4000, info: 4000, error: 8000, warning: 8000 };
 
 /** Toast lama dibuang supaya layar tidak penuh kalau aksi diulang-ulang. */
 const MAX_VISIBLE = 4;
@@ -65,15 +84,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
   }, []);
 
-  const show = useCallback((tone: ToastTone, title: string, description?: string) => {
-    const id = ++nextId.current;
-    setToasts((prev) => [...prev, { id, tone, title, description }].slice(-MAX_VISIBLE));
-  }, []);
+  const show = useCallback(
+    (tone: ToastTone, title: string, description?: string, options?: ToastOptions) => {
+      const id = ++nextId.current;
+      setToasts((prev) =>
+        [...prev, { id, tone, title, description, action: options?.action }].slice(-MAX_VISIBLE),
+      );
+    },
+    [],
+  );
 
   const api = useMemo<ToastApi>(
     () => ({
-      success: (title, description) => show("success", title, description),
-      error: (title, description) => show("error", title, description),
+      success: (title, description, options) => show("success", title, description, options),
+      error: (title, description, options) => show("error", title, description, options),
+      warning: (title, description, options) => show("warning", title, description, options),
+      info: (title, description, options) => show("info", title, description, options),
     }),
     [show],
   );
@@ -122,7 +148,8 @@ function ToastCard({
 
   return (
     <div
-      role={toast.tone === "error" ? "alert" : "status"}
+      // error & catatan diumumkan segera; sisanya sopan lewat aria-live kontainer
+      role={toast.tone === "error" || toast.tone === "warning" ? "alert" : "status"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       className={cn(
@@ -139,6 +166,15 @@ function ToastCard({
         <p className="font-medium text-slate-800">{toast.title}</p>
         {toast.description && (
           <p className="mt-0.5 break-words text-slate-500">{toast.description}</p>
+        )}
+        {toast.action && (
+          <Link
+            href={toast.action.href}
+            onClick={() => onDismiss(toast.id)}
+            className="mt-1 inline-block font-medium text-emerald-700 underline-offset-2 hover:underline"
+          >
+            {toast.action.label}
+          </Link>
         )}
       </div>
       <button
@@ -158,6 +194,9 @@ function ToastCard({
  * const toast = useToast();
  * toast.success("Unit berhasil disimpan");
  * toast.error("Unit gagal dihapus", "Unit masih punya pegawai.");
+ * toast.warning("Upload selesai dengan catatan", "2 peserta belum terdaftar", {
+ *   action: { label: "Lihat peserta belum terdaftar", href: "/dashboard/peserta-belum-terdaftar" },
+ * });
  */
 export function useToast(): ToastApi {
   const context = useContext(ToastContext);

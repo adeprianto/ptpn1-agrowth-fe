@@ -127,7 +127,7 @@ export function KompetensiList() {
       rumpun.refresh();
     },
     successMessage: (row) => `Kompetensi "${row.nama}" berhasil dihapus`,
-    errorMessage: (row) => `Kompetensi "${row.nama}" gagal dihapus`,
+    errorMessage: () => "Kompetensi gagal dihapus",
   });
 
   const daftarRumpun = rumpun.data ?? [];
@@ -181,7 +181,6 @@ export function KompetensiList() {
         />
       </div>
 
-      {error && <Alert tone="error">Gagal memuat data kompetensi: {error}</Alert>}
       {rumpun.error && <Alert tone="error">Gagal memuat rumpun: {rumpun.error}</Alert>}
 
       <div className="max-w-md">
@@ -193,7 +192,26 @@ export function KompetensiList() {
         />
       </div>
 
-      <DataTable config={config} data={rows} rowCount={total} tableState={tableState} loading={loading} />
+      <DataTable
+        config={config}
+        data={rows}
+        rowCount={total}
+        tableState={tableState}
+        loading={loading}
+        error={error}
+        onRetry={refresh}
+        empty={{
+          none: {
+            title: "Belum ada kompetensi",
+            description: "Kompetensi dikelompokkan per rumpun dan dipakai untuk memetakan jabatan.",
+            action: (
+              <ButtonLink href="/dashboard/kompetensi/create" size="sm" icon={Plus}>
+                Tambah Kompetensi
+              </ButtonLink>
+            ),
+          },
+        }}
+      />
 
       <ConfirmDialog
         open={hapus.target !== null}

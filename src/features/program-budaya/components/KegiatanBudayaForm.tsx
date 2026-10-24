@@ -59,7 +59,7 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
     getVendorList({ perPage: 200, sort: "name", direction: "asc" }, signal),
   );
 
-  const [values, setValues] = useFormValues(detail.data, toKegiatanFormValues, {
+  const [values, setValues, dirty] = useFormValues(detail.data, toKegiatanFormValues, {
     ...emptyKegiatanForm,
     programId: programId ?? "",
   });
@@ -74,8 +74,8 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
 
   const { submit, saving, errors, formError } = useFormSubmit<KegiatanFormValues>({
     fieldMap: FIELD_MAP,
-    successMessage: isEdit ? "Perubahan kegiatan berhasil disimpan" : "Kegiatan berhasil ditambahkan",
-    errorMessage: isEdit ? "Perubahan kegiatan gagal disimpan" : "Kegiatan gagal ditambahkan",
+    successMessage: (form) => `Kegiatan "${form.nama}" berhasil ${isEdit ? "disimpan" : "ditambahkan"}`,
+    errorMessage: "Kegiatan gagal disimpan",
     validate: (form) => ({
       programId: requireSelection(form.programId, "Program"),
       kategori: requireSelection(form.kategori, "Kategori Kegiatan"),
@@ -124,6 +124,7 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
 
   return (
     <FormPageLayout
+      dirty={dirty}
       variant="plain"
       breadcrumb={[
         { label: "Dashboard", href: "/dashboard" },

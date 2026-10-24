@@ -81,7 +81,7 @@ export function RegionalList() {
     onDelete: (row) => deleteRegional(row.id),
     onSuccess: reloadAll,
     successMessage: (row) => `Regional "${row.nama}" berhasil dihapus`,
-    errorMessage: (row) => `Regional "${row.nama}" gagal dihapus`,
+    errorMessage: () => "Regional gagal dihapus",
   });
 
   return (

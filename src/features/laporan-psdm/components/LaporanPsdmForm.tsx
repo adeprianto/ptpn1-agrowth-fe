@@ -28,7 +28,7 @@ import {
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { useFormValues } from "@/hooks/useFormValues";
-import { formatNumber, formatRupiah } from "@/lib/format";
+import { formatDateRange, formatNumber, formatRupiah } from "@/lib/format";
 import { pruneHolidays } from "@/lib/holiday-dates";
 import { notBefore, requireText, requireSelection } from "@/lib/validation";
 import { getTraining } from "@/features/program-pelatihan/api/pelatihan";
@@ -163,7 +163,7 @@ export default function LaporanPsdmForm({
   // Pilihan Alokasi Biaya: Head Office dan seluruh Regional
   const alokasiOptions = useAsyncData(getCostAllocationOptions);
 
-  const [values, setValues] = useFormValues(
+  const [values, setValues, dirty] = useFormValues(
     laporan.data,
     (data) => data.form,
     jenisBiayaTetap
@@ -178,12 +178,12 @@ export default function LaporanPsdmForm({
   const { submit, saving, errors, formError } =
     useFormSubmit<LaporanFormValues>({
       fieldMap: FIELD_MAP,
-      successMessage: isEdit
-        ? "Perubahan laporan realisasi berhasil disimpan"
-        : "Laporan realisasi berhasil disimpan",
-      errorMessage: isEdit
-        ? "Perubahan laporan realisasi gagal disimpan"
-        : "Laporan realisasi gagal disimpan",
+      // laporan dikenali dari periodenya; satu pelatihan bisa punya banyak laporan
+      successMessage: (form) =>
+        `Laporan realisasi "${formatDateRange(form.tanggalMulai, form.tanggalAkhir)}" berhasil ${
+          isEdit ? "disimpan" : "ditambahkan"
+        }`,
+      errorMessage: "Laporan realisasi gagal disimpan",
       // Peserta tidak dicek di sini: tombol Simpan sudah mati selama belum ada
       // karyawan yang dipilih (lihat `alasanTidakBisaSimpan`).
       validate: (form) => ({
@@ -337,6 +337,7 @@ export default function LaporanPsdmForm({
 
   return (
     <FormPageLayout
+      dirty={dirty}
       variant="plain"
       breadcrumb={[
         ...sectionBreadcrumb(section),

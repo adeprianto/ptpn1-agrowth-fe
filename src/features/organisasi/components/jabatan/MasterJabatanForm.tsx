@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FormPageLayout } from "@/components/shared/FormPageLayout";
 import { Field, Input, Select } from "@/components/ui";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
+import { isEqualDeep } from "@/lib/is-equal-deep";
 import { requireText, requireSelection } from "@/lib/validation";
 import {
   jobFamilies,
@@ -47,6 +48,8 @@ export function MasterJabatanForm({
   const [values, setValues] = useState<JabatanFormValues>(
     initialValues ?? emptyValues,
   );
+  // belum ada useFormValues di sini: bandingkan langsung dengan isian awal
+  const dirty = !isEqualDeep(values, initialValues ?? emptyValues);
 
   const hoNodes = strukturDepartemen.filter((node) => node.entityCode === "HO");
   const regionalEntityCodes = Array.from(
@@ -81,6 +84,7 @@ export function MasterJabatanForm({
 
   return (
     <FormPageLayout
+      dirty={dirty}
       breadcrumb={[
         { label: "Dashboard", href: "/dashboard" },
         { label: "Organisasi", href: "/dashboard/organisasi" },

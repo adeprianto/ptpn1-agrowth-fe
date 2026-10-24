@@ -71,8 +71,8 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
   const hapus = useDeleteConfirm<LaporanEntity>({
     onDelete: (row) => deleteLaporanEntity(kegiatanId, row.id),
     onSuccess: refresh,
-    successMessage: (row) => `Laporan ${row.entityNama} berhasil dihapus`,
-    errorMessage: (row) => `Laporan ${row.entityNama} gagal dihapus`,
+    successMessage: (row) => `Laporan "${row.entityNama}" berhasil dihapus`,
+    errorMessage: () => "Laporan gagal dihapus",
   });
 
   // `ask` beridentitas tetap, jadi aman jadi dependensi konfigurasi tabel
@@ -362,7 +362,15 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
       <ConfirmDialog
         open={hapus.target !== null}
         title={`Hapus laporan ${hapus.target?.entityNama}?`}
-        description={`Laporan beserta ${formatNumber(hapus.target?.peserta.length ?? 0)} data pesertanya akan dihapus permanen.`}
+        description="Laporan beserta data pesertanya akan dihapus permanen."
+        impact={
+          hapus.target
+            ? [
+                { label: "Peserta terdaftar", value: formatNumber(hapus.target.peserta.length) },
+                { label: "Total biaya", value: formatRupiah(hapus.target.totalBiaya) },
+              ]
+            : undefined
+        }
         confirmLabel="Hapus"
         variant="danger"
         loading={hapus.deleting}

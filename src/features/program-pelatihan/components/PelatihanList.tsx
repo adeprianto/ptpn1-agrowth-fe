@@ -9,7 +9,8 @@ import {
   filterText,
   useServerDataTable,
 } from "@/components/shared/data-table";
-import { Alert, ButtonLink } from "@/components/ui";
+import { ButtonLink } from "@/components/ui";
+import { formatNumber } from "@/lib/format";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import type {
@@ -80,7 +81,7 @@ export default function PelatihanList() {
       tags.refresh();
     },
     successMessage: (row) => `Pelatihan "${row.nama}" berhasil dihapus`,
-    errorMessage: (row) => `Pelatihan "${row.nama}" gagal dihapus`,
+    errorMessage: () => "Pelatihan gagal dihapus",
   });
 
   return (
@@ -102,14 +103,13 @@ export default function PelatihanList() {
         }
       />
 
-      {error && <Alert tone="error">Gagal memuat data pelatihan: {error}</Alert>}
-
-
       <PelatihanTable
         rows={rows}
         rowCount={total}
         tableState={tableState}
         loading={loading}
+        error={error}
+        onRetry={refresh}
         startIndex={startIndex}
         tagOptions={tags.data ?? []}
         kategoriOptions={kategori.data ?? NO_OPTIONS}
@@ -119,7 +119,16 @@ export default function PelatihanList() {
       <ConfirmDialog
         open={hapus.target !== null}
         title={`Hapus ${hapus.target?.nama}?`}
-        description="Pelatihan yang sudah punya data realisasi tidak bisa dihapus."
+        description={
+          hapus.target && hapus.target.jumlahRealisasi > 0
+            ? "Program ini sudah punya laporan realisasi, jadi penghapusannya akan ditolak. Hapus laporannya dulu."
+            : "Program yang sudah punya laporan realisasi tidak bisa dihapus."
+        }
+        impact={
+          hapus.target
+            ? [{ label: "Laporan realisasi", value: formatNumber(hapus.target.jumlahRealisasi) }]
+            : undefined
+        }
         confirmLabel="Hapus"
         variant="danger"
         loading={hapus.deleting}

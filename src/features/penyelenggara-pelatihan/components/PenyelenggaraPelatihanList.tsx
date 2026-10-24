@@ -9,7 +9,7 @@ import {
   filterText,
   useServerDataTable,
 } from "@/components/shared/data-table";
-import { Alert, ButtonLink } from "@/components/ui";
+import { ButtonLink } from "@/components/ui";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { PenyelenggaraTable } from "./PenyelenggaraTable";
 import { deleteVendor, getVendorList } from "../api/vendor";
@@ -47,7 +47,7 @@ export default function PenyelenggaraPelatihanList() {
     onDelete: (row) => deleteVendor(row.id),
     onSuccess: refresh,
     successMessage: (row) => `Penyelenggara "${row.nama}" berhasil dihapus`,
-    errorMessage: (row) => `Penyelenggara "${row.nama}" gagal dihapus`,
+    errorMessage: () => "Penyelenggara gagal dihapus",
   });
 
   return (
@@ -69,14 +69,13 @@ export default function PenyelenggaraPelatihanList() {
         }
       />
 
-      {error && <Alert tone="error">Gagal memuat data penyelenggara: {error}</Alert>}
-
-
       <PenyelenggaraTable
         rows={rows}
         rowCount={total}
         tableState={tableState}
         loading={loading}
+        error={error}
+        onRetry={refresh}
         startIndex={startIndex}
         onDelete={hapus.ask}
       />

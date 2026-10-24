@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
+import { ConfirmDialog, type ConfirmImpact } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import {
   actionsColumn,
@@ -169,7 +169,8 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
   const hapus = useDeleteConfirm<Laporan>({
     onDelete: (row) => deleteTrainingRealization(row.id),
     onSuccess: refresh,
-    successMessage: () => "Laporan realisasi berhasil dihapus",
+    successMessage: (row) =>
+      `Laporan realisasi "${formatDateRange(row.tanggalMulai, row.tanggalAkhir)}" berhasil dihapus`,
     errorMessage: () => "Laporan realisasi gagal dihapus",
   });
 
@@ -224,7 +225,6 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
       {pelatihan.error && (
         <Alert tone="error">Gagal memuat data pelatihan: {pelatihan.error}</Alert>
       )}
-      {error && <Alert tone="error">Gagal memuat laporan: {error}</Alert>}
 
       <DataTable
         config={config}
@@ -232,18 +232,57 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
         rowCount={total}
         tableState={tableState}
         loading={loading}
+        error={error}
+        onRetry={refresh}
+        empty={{
+          none: {
+            title: "Belum ada laporan realisasi",
+            description: terkunci
+              ? "Program ini non-aktif, jadi laporan baru tidak bisa ditambahkan."
+              : "Tambahkan laporan setiap kali program ini dilaksanakan.",
+            action: !terkunci && (
+              <ButtonLink href={`${section.basePath}/pelatihan/${trainingId}/create`} size="sm" icon={Plus}>
+                Tambah Laporan
+              </ButtonLink>
+            ),
+          },
+        }}
       />
 
       <ConfirmDialog
         open={hapus.target !== null}
-        title="Hapus laporan realisasi ini?"
+        title={
+          hapus.target
+            ? `Hapus laporan ${formatDateRange(hapus.target.tanggalMulai, hapus.target.tanggalAkhir)}?`
+            : "Hapus laporan realisasi?"
+        }
         description="Seluruh data peserta dan biaya di laporan ini ikut terhapus."
+        impact={hapus.target ? dampakHapusLaporan(hapus.target, pelatihan.data?.nama) : undefined}
         confirmLabel="Hapus"
         variant="danger"
         loading={hapus.deleting}
         onConfirm={hapus.confirm}
         onCancel={hapus.cancel}
-      />
+      >
+        {hapus.target?.kategoriBiaya && (
+          // Backend menghapus baris realisasi RKAP laporan ini. Nilainya biaya
+          // pelatihan saja (tanpa perjalanan dinas), yang tidak ada di baris
+          // tabel, jadi angkanya sengaja tidak ditulis.
+          <p className="text-amber-700">
+            Realisasi RKAP kategori {hapus.target.kategoriBiaya} ikut berkurang sebesar biaya pelatihan laporan ini.
+          </p>
+        )}
+      </ConfirmDialog>
     </div>
   );
+}
+
+/** Ringkasan isi laporan yang akan hilang, dari data baris tabel (tanpa request tambahan). */
+function dampakHapusLaporan(laporan: Laporan, namaProgram: string | undefined): ConfirmImpact[] {
+  return [
+    ...(namaProgram ? [{ label: "Program", value: namaProgram }] : []),
+    { label: "Peserta", value: formatNumber(laporan.jumlahPeserta) },
+    { label: "Total biaya (termasuk perjalanan dinas)", value: formatRupiah(laporan.totalBiaya) },
+    ...(laporan.kategoriBiaya ? [{ label: "Kategori pembiayaan", value: laporan.kategoriBiaya }] : []),
+  ];
 }

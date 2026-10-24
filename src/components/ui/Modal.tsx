@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "cn";
@@ -32,9 +32,17 @@ interface ModalProps {
   className?: string;
 }
 
+/** Elemen yang bisa menerima fokus lewat Tab */
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /**
  * Dialog melayang: dirender lewat portal ke `document.body`, menutup lewat
  * Escape atau klik area gelap, dan mengunci scroll halaman di belakangnya.
+ *
+ * Fokus: saat dibuka, fokus pindah ke dialog (kecuali isinya sudah memegang
+ * fokus, mis. tombol ber-`autoFocus`); Tab berputar di dalam dialog; saat
+ * ditutup, fokus kembali ke elemen yang membukanya.
  *
  * @example
  * <Modal
@@ -58,11 +66,53 @@ export function Modal({
   children,
   className,
 }: ModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Hanya bergantung pada `open`: onClose sering fungsi baru tiap render, dan
+  // fokus tidak boleh direbut ulang setiap kali komponen induk dirender.
+  useEffect(() => {
+    if (!open) return;
+
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.contains(document.activeElement)) dialog.focus();
+
+    return () => {
+      if (previous?.isConnected) previous.focus();
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && dismissable) onClose();
+      if (event.key === "Tab") trapTab(event);
+    }
+
+    /** Tab di elemen terakhir kembali ke yang pertama, dan sebaliknya. */
+    function trapTab(event: KeyboardEvent) {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      const outside = !dialog.contains(active);
+
+      if (event.shiftKey && (active === first || active === dialog || outside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || outside)) {
+        event.preventDefault();
+        first.focus();
+      }
     }
 
     document.addEventListener("keydown", handleKeyDown);
@@ -88,11 +138,14 @@ export function Modal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
+        // bisa difokus lewat kode (bukan Tab) supaya fokus tidak tertinggal di halaman belakang
+        tabIndex={-1}
         className={cn(
           // tata letak
-          "flex w-full flex-col",
+          "flex w-full flex-col outline-none",
           // ukuran — dvh, bukan vh, supaya bilah alamat browser ponsel ikut dihitung
           "max-h-[90dvh]",
           // tampilan

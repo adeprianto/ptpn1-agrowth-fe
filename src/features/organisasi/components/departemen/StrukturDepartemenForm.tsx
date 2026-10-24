@@ -79,7 +79,7 @@ export function StrukturDepartemenForm({
     { deps: [departemenId], enabled: isEdit && Boolean(departemenId) },
   );
 
-  const [values, setValues] = useFormValues<Departemen, FormValues>(
+  const [values, setValues, dirty] = useFormValues<Departemen, FormValues>(
     detail.data,
     (departemen) => ({
       kode: departemen.kode,
@@ -101,9 +101,9 @@ export function StrukturDepartemenForm({
     fieldMap: FIELD_MAP,
     successMessage: (form) =>
       isEdit
-        ? `Perubahan departemen "${form.nama}" berhasil disimpan`
+        ? `Departemen "${form.nama}" berhasil disimpan`
         : `Departemen "${form.nama}" berhasil ditambahkan`,
-    errorMessage: isEdit ? "Perubahan departemen gagal disimpan" : "Departemen gagal ditambahkan",
+    errorMessage: "Departemen gagal disimpan",
     validate: (form) => ({
       entityId: requireSelection(entityId, "Entity"),
       kode: requireText(form.kode, "Kode"),
@@ -141,6 +141,7 @@ export function StrukturDepartemenForm({
 
   return (
     <FormPageLayout
+      dirty={dirty}
       breadcrumb={[
         { label: "Dashboard", href: "/dashboard" },
         { label: "Organisasi", href: "/dashboard/organisasi" },

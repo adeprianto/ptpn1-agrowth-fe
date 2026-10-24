@@ -78,8 +78,12 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
 
     try {
       const { relink, message } = await updatePesertaBelumTerdaftar(pesertaId, values);
+      // tersimpan semua, tetapi ada catatan: bukan error
       if (relink?.conflicts.length) {
-        toast.error("No SAP cocok, tetapi belum semua laporan dipindahkan", message);
+        toast.warning("No SAP cocok, tetapi belum semua laporan dipindahkan", message);
+      } else if (relink && relink.employee_id === null) {
+        // data tersimpan, no SAP-nya belum ada di data karyawan: kabar netral
+        toast.info(message);
       } else {
         toast.success(message);
       }

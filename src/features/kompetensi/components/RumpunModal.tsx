@@ -60,7 +60,7 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
   async function simpanUbah(id: string) {
     const nama = editNama.trim();
     if (!nama) return;
-    if (await run(() => updateRumpun(id, nama), `Rumpun berhasil diganti menjadi "${nama}"`)) setEditId(null);
+    if (await run(() => updateRumpun(id, nama), `Rumpun "${nama}" berhasil disimpan`)) setEditId(null);
   }
 
   return (
