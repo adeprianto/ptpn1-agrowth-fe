@@ -4,7 +4,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
-import { BrandStripe } from "./BrandStripe";
 import { navigationConfig } from "@/config/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "cn";
@@ -68,10 +67,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         )}
       >
         {/* Brand */}
-        {/* Blok logo sewarna header, jadi bagian atas terbaca sebagai satu
-            pita berwarna merek selebar layar */}
-        <div className="relative flex h-16 shrink-0 items-center gap-3 bg-primary-700 px-5">
-          <div className="relative h-9 w-9 shrink-0 rounded-lg bg-white">
+        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200 px-5">
+          <div className="relative h-9 w-9 shrink-0 rounded-lg border border-slate-200 bg-white">
             <Image
               src="/images/ptpn1.png"
               alt=""
@@ -82,10 +79,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-tight text-white">
+            <p className="truncate text-sm font-semibold leading-tight text-slate-900">
               SI Pengembangan SDM
             </p>
-            <p className="text-xs text-primary-100">PTPN1</p>
+            <p className="text-xs text-slate-500">PTPN1</p>
           </div>
 
           {/* Penutup laci; di layar lebar sidebar memang selalu terbuka */}
@@ -93,12 +90,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             type="button"
             onClick={onClose}
             aria-label="Tutup menu"
-            className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/85 hover:bg-white/10 hover:text-white lg:hidden"
+            className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
-
-          <BrandStripe solid />
         </div>
 
         {/* Nav, sekarang dikelompokkan per grup */}

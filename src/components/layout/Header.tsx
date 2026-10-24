@@ -5,7 +5,6 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Bell, ChevronDown, LogOut, Menu, Search } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { BrandStripe } from "./BrandStripe";
 
 interface HeaderProps {
   /** Membuka sidebar sebagai laci; tombolnya hanya muncul di layar sempit */
@@ -28,23 +27,23 @@ export function Header({ onOpenSidebar }: HeaderProps) {
   }
 
   return (
-    <header className="relative flex h-16 shrink-0 items-center gap-2 bg-primary-700 px-3 text-white sm:gap-3 sm:px-6">
+    <header className="flex h-16 shrink-0 items-center gap-2 border-b border-slate-200 bg-white px-3 sm:gap-3 sm:px-6">
       {/* Pembuka laci sidebar */}
       <button
         type="button"
         onClick={onOpenSidebar}
         aria-label="Buka menu"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white/85 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 lg:hidden"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 lg:hidden"
       >
         <Menu className="h-5 w-5" />
       </button>
 
       {/* Identitas aplikasi — menggantikan brand di sidebar selama ia tersembunyi */}
       <div className="flex min-w-0 items-center gap-2 lg:hidden">
-        <div className="relative h-8 w-8 shrink-0 rounded-lg bg-white">
+        <div className="relative h-8 w-8 shrink-0 rounded-lg border border-slate-200 bg-white">
           <Image src="/images/ptpn1.png" alt="" fill sizes="32px" className="object-contain p-1" />
         </div>
-        <p className="truncate text-sm font-semibold text-white">
+        <p className="truncate text-sm font-semibold text-slate-900">
           SI Pengembangan SDM
         </p>
       </div>
@@ -56,7 +55,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         <input
           type="text"
           placeholder="Cari pegawai, unit, pelatihan..."
-          className="w-full rounded-xl border border-transparent bg-white py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-secondary-300"
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 focus:border-primary-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-500/20"
         />
       </div>
 
@@ -69,7 +68,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
               setNotifOpen((v) => !v);
               setProfileOpen(false);
             }}
-            className="relative flex h-10 w-10 items-center justify-center rounded-full text-white/85 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="relative flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
             aria-label="Notifikasi"
           >
             {/* Tanpa titik merah: belum ada sumber notifikasi, jadi titik itu
@@ -106,20 +105,20 @@ export function Header({ onOpenSidebar }: HeaderProps) {
               setProfileOpen((v) => !v);
               setNotifOpen(false);
             }}
-            className="flex items-center gap-2 rounded-xl py-1.5 pl-1.5 pr-2 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 sm:pr-3"
+            className="flex items-center gap-2 rounded-xl py-1.5 pl-1.5 pr-2 hover:bg-slate-100 sm:pr-3"
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-sm font-semibold text-primary-800">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-sm font-semibold text-primary-800">
               {user.name.charAt(0)}
             </div>
             <div className="hidden max-w-40 text-left xl:block">
-              <p className="truncate text-sm font-medium leading-tight text-white">
+              <p className="truncate text-sm font-medium leading-tight text-slate-700">
                 {user.name}
               </p>
-              <p className="truncate text-xs leading-tight text-primary-100">
+              <p className="truncate text-xs leading-tight text-slate-500">
                 {user.officeName}
               </p>
             </div>
-            <ChevronDown className="h-4 w-4 shrink-0 text-white/70" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />
           </button>
 
           {profileOpen && (
@@ -150,7 +149,6 @@ export function Header({ onOpenSidebar }: HeaderProps) {
           )}
         </div>
       </div>
-      <BrandStripe />
     </header>
   );
 }

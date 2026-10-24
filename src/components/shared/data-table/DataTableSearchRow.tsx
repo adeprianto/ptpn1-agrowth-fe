@@ -70,7 +70,7 @@ export function DataTableSearchRow() {
   const searchById = new Map(searchFields.map((field) => [field.id, field]));
 
   return (
-    <tr className="border-b border-slate-200 bg-slate-50/60">
+    <tr className="border-b border-slate-200 bg-white">
       {table.getAllLeafColumns().map((column) => {
         const field = searchById.get(column.id);
 

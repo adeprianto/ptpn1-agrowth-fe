@@ -119,9 +119,9 @@ export function MiniTable({
                   <th
                     key={item.key}
                     colSpan={item.span}
-                    className={`text-center text-[11px] font-medium text-slate-500 ${cell} ${
+                    className={`text-center text-[11px] font-medium ${cell} ${
                       item.group
-                        ? "border-b border-l border-slate-200 first:border-l-0"
+                        ? "border-b border-l border-primary-600 first:border-l-0"
                         : ""
                     }`}
                   >
@@ -134,7 +134,7 @@ export function MiniTable({
               {columns.map((column) => (
                 <th
                   key={columnKey(column)}
-                  className={`border-b border-slate-200 font-medium leading-tight text-slate-500 ${cell} ${alignClass(
+                  className={`border-b border-primary-800 font-medium leading-tight ${cell} ${alignClass(
                     column.align,
                   )} ${column.nowrap ? "whitespace-nowrap" : ""}`}
                 >
