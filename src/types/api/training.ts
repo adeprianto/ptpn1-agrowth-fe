@@ -120,6 +120,14 @@ export interface TrainingPayload {
   status?: boolean;
 }
 
+/** GET /trainings/next-code — pratinjau kode program untuk form tambah. */
+export interface TrainingNextCodeResource {
+  /** Mis. "SERT-HC-294"; null kalau jenis PSDM / kompetensi belum dipilih */
+  code: string | null;
+  /** Mis. "SERT-HC" */
+  prefix: string | null;
+}
+
 /** Kolom yang bisa di-sort di tabel pelatihan (sama dengan whitelist backend). */
 export type TrainingSortKey =
   | "name"

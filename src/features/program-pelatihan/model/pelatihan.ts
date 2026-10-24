@@ -23,6 +23,8 @@ export const BIDANG_LABEL = TRAINING_LEARNING_SECTOR_LABEL;
 /** Satu program pelatihan dalam bentuk yang dipakai komponen. */
 export interface Pelatihan {
   id: string;
+  /** Kode program, mis. "SERT-HC-294"; dibuat otomatis oleh backend */
+  kode: string | null;
   nama: string;
   penyelenggaraId: string | null;
   penyelenggara: string | null;
@@ -71,6 +73,7 @@ function labelOf<T extends string>(
 export function toTraining(resource: TrainingResource): Pelatihan {
   return {
     id: String(resource.id),
+    kode: resource.code,
     nama: resource.name,
     penyelenggaraId: resource.vendor_id === null ? null : String(resource.vendor_id),
     penyelenggara: resource.vendor?.name ?? null,

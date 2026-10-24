@@ -9,6 +9,7 @@ import {
   Field,
   Input,
   Select,
+  StaticValue,
   TagInput,
   Textarea,
   type SelectOption,
@@ -20,7 +21,12 @@ import { useFormValues } from "@/hooks/useFormValues";
 import { getVendorList } from "@/features/penyelenggara-pelatihan/api/vendor";
 import { getKategoriBiayaOptions } from "@/features/laporan-psdm/api/laporan";
 import { JENIS_PROGRAM_BUDAYA } from "@/features/laporan-psdm/model/section";
-import { createTraining, getTraining, updateTraining } from "../api/pelatihan";
+import {
+  createTraining,
+  getNextTrainingCode,
+  getTraining,
+  updateTraining,
+} from "../api/pelatihan";
 import {
   BIDANG_LABEL,
   JENIS_KOMPETENSI_LABEL,
@@ -113,8 +119,23 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
     emptyForm,
   );
 
+  // Pratinjau kode program baru, mis. SERT-HC-294; butuh jenis PSDM dan
+  // jenis kompetensi. Saat edit, kode lama dipakai dan tidak diganti.
+  const kodeSiap = !isEdit && values.jenisPsdm !== "" && values.jenisKompetensi !== "";
+  const kodeBaru = useAsyncData(
+    (signal) =>
+      getNextTrainingCode(
+        values.jenisPsdm as JenisPsdm,
+        values.jenisKompetensi as JenisKompetensi,
+        signal,
+      ),
+    { deps: [values.jenisPsdm, values.jenisKompetensi], enabled: kodeSiap },
+  );
+
   // `meta.existing_reports` dari respons simpan, dibaca pesan toast sesudahnya
   const laporanLama = useRef<number | null>(null);
+  // kode yang benar-benar tersimpan, untuk pesan sukses
+  const kodeTersimpan = useRef<string | null>(null);
 
   const { submit, saving, errors, formError } = useFormSubmit<FormValues>({
     fieldMap: FIELD_MAP,
@@ -123,7 +144,9 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
         ? `Pelatihan "${form.nama}" berhasil disimpan${
             laporanLama.current ? `. ${pesanLaporanLama(laporanLama.current)}` : ""
           }`
-        : `Pelatihan "${form.nama}" berhasil ditambahkan`,
+        : `Pelatihan "${form.nama}" berhasil ditambahkan${
+            kodeTersimpan.current ? ` dengan kode ${kodeTersimpan.current}` : ""
+          }`,
     errorMessage: "Pelatihan gagal disimpan",
     validate: (form) => ({
       nama: requireText(form.nama, "Nama Pelatihan"),
@@ -148,7 +171,7 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
       if (isEdit && trainingId) {
         laporanLama.current = (await updateTraining(trainingId, input)).laporanLama;
       } else {
-        await createTraining(input);
+        kodeTersimpan.current = (await createTraining(input)).kode;
       }
 
       router.push("/dashboard/program-pelatihan");
@@ -206,15 +229,41 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
         <CardHeader title="Data Pelatihan" />
 
         <div className="mt-5 space-y-5">
-          <Field label="Nama Pelatihan" required error={errors.nama}>
-            <Input
-              value={values.nama}
-              invalid={Boolean(errors.nama)}
-              disabled={saving}
-              placeholder="Cth. Agribusiness Investment Management Series (AIMS)"
-              onChange={(event) => setField("nama", event.target.value)}
-            />
-          </Field>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <Field
+              label="Kode Program"
+              hint={
+                isEdit
+                  ? "Kode tetap setelah disimpan; dipakai mencocokkan upload laporan PSDM"
+                  : "Otomatis dari Jenis Pengembangan SDM dan Jenis Kompetensi, nomornya meneruskan kode terakhir"
+              }
+            >
+              <StaticValue
+                className="font-medium tabular-nums"
+                placeholder={
+                  isEdit
+                    ? "Dibuat otomatis saat disimpan"
+                    : !kodeSiap
+                      ? "Terisi setelah jenis dipilih"
+                      : kodeBaru.loading
+                        ? "Membuat kode..."
+                        : "Dibuat otomatis saat disimpan"
+                }
+              >
+                {isEdit ? detail.data?.kode : kodeSiap ? kodeBaru.data : null}
+              </StaticValue>
+            </Field>
+
+            <Field label="Nama Pelatihan" required error={errors.nama}>
+              <Input
+                value={values.nama}
+                invalid={Boolean(errors.nama)}
+                disabled={saving}
+                placeholder="Cth. Agribusiness Investment Management Series (AIMS)"
+                onChange={(event) => setField("nama", event.target.value)}
+              />
+            </Field>
+          </div>
 
           <Field label="Penyelenggara Pelatihan" required error={errors.penyelenggaraId}>
             <Select

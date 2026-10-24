@@ -3,6 +3,7 @@ import type {
   TrainingCompetencyType,
   TrainingHrDevelopmentType,
   TrainingLearningSector,
+  TrainingNextCodeResource,
   TrainingResource,
 } from "@/types/api/training";
 import {
@@ -75,6 +76,25 @@ export async function getTrainingList(
 export async function getTrainingTags(signal?: AbortSignal): Promise<string[]> {
   const { data } = await apiGet<string[]>("/api/trainings/tags", undefined, signal);
   return data;
+}
+
+/**
+ * GET /api/trainings/next-code — kode yang akan dipakai program baru, mis.
+ * "SERT-HC-294". Hanya pratinjau: backend membuat ulang kodenya saat
+ * menyimpan, jadi dua orang yang menyimpan bersamaan tidak bentrok.
+ */
+export async function getNextTrainingCode(
+  jenisPsdm: TrainingHrDevelopmentType,
+  jenisKompetensi: TrainingCompetencyType,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  const { data } = await apiGet<TrainingNextCodeResource>(
+    "/api/trainings/next-code",
+    { hr_development_type: jenisPsdm, competency_type: jenisKompetensi },
+    signal,
+  );
+
+  return data.code;
 }
 
 /** GET /api/trainings/{id} */
