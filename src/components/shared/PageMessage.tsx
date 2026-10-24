@@ -34,7 +34,7 @@ export function PageMessage({
         // tata letak
         "mx-auto flex max-w-lg flex-col items-center gap-3",
         // tampilan
-        "rounded-xl border border-slate-200 bg-white px-6 py-10 shadow-sm",
+        "rounded-xl border border-slate-200 bg-white px-6 py-10",
         // teks
         "text-center",
         className,
@@ -51,7 +51,7 @@ export function PageMessage({
       <h1 className="text-lg font-semibold text-slate-800">{title}</h1>
       <p className="text-sm leading-relaxed text-slate-500">{description}</p>
       <div className="mt-2 flex flex-wrap justify-center gap-2">{actions}</div>
-      {footnote && <p className="mt-1 text-xs text-slate-400">{footnote}</p>}
+      {footnote && <p className="mt-1 text-xs text-slate-500">{footnote}</p>}
     </div>
   );
 }

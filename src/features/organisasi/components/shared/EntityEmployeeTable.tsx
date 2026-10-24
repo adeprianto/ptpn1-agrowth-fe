@@ -47,7 +47,7 @@ export function createEntityEmployeeTableConfig(
         cell: ({ row }) => (
           <>
             <p className="text-slate-700">{orDash(row.original.jabatan)}</p>
-            <p className="text-xs text-slate-400">{orDash(row.original.jobGroup)}</p>
+            <p className="text-xs text-slate-500">{orDash(row.original.jobGroup)}</p>
           </>
         ),
       }),

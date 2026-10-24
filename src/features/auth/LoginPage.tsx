@@ -172,7 +172,7 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((visible) => !visible)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-600"
                   aria-label={
                     showPassword ? "Sembunyikan sandi" : "Tampilkan sandi"
                   }
@@ -196,7 +196,7 @@ export function LoginPage() {
                 />
                 Ingat saya di perangkat ini
               </label>
-              <span className="flex items-center gap-1.5 text-xs text-slate-400">
+              <span className="flex items-center gap-1.5 text-xs text-slate-500">
                 <Lock className="h-3.5 w-3.5" />
                 Sesi 12 jam
               </span>
@@ -213,7 +213,7 @@ export function LoginPage() {
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-slate-400">
+          <p className="mt-6 text-center text-sm text-slate-500">
             Mengalami kendala login?{" "}
             <a
               href="#"

@@ -76,7 +76,7 @@ export function createKegiatanTableConfig({
               {row.original.kategoriLabel}
             </Badge>
           ) : (
-            <span className="text-slate-400">-</span>
+            <span className="text-slate-500">-</span>
           ),
       }),
       col.accessor((row) => row.mulai ?? "", {
@@ -87,7 +87,7 @@ export function createKegiatanTableConfig({
           <>
             <p>{formatDateRange(row.original.mulai, row.original.selesai)}</p>
             {row.original.hariEfektif !== null && (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 {formatNumber(row.original.hariEfektif)} hari efektif
               </p>
             )}
@@ -106,7 +106,7 @@ export function createKegiatanTableConfig({
           return (
             <>
               <p>{formatNumber(pelapor.length)} entity</p>
-              <p className="text-xs text-slate-400">{pelapor.join(", ")}</p>
+              <p className="text-xs text-slate-500">{pelapor.join(", ")}</p>
             </>
           );
         },

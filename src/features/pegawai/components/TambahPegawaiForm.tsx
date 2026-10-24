@@ -316,7 +316,7 @@ export function TambahPegawaiForm() {
         </div>
 
         <div className="mt-5 flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-xs text-slate-500">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           Personnel area akan mengikuti Level Penempatan yang dipilih di atas
           (Head Office, Regional, atau Unit) dan tidak perlu diisi manual.
         </div>

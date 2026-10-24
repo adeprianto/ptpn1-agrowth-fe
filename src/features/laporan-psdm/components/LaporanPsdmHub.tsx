@@ -125,7 +125,7 @@ export function LaporanPsdmHub() {
         })}
       </div>
 
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-slate-500">
         Laporan dikelompokkan menurut kategori pembiayaannya. Angka pada kartu adalah jumlah
         laporan dan total biaya yang bisa dilihat akun ini. Kursus Jabatan (PLDP) dicatat di halaman PLDP;
         laporan lama berjenis itu hanya tampil di Semua Kategori.

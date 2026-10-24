@@ -101,11 +101,11 @@ export function ProfilKompetensiCard({
   const maxLevelValue = Math.max(...Object.values(competencyLevelValue));
 
   return (
-    <div className="rounded-2xl border border-slate-300 bg-white p-5">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5">
       <h3 className="inline-block border-b-2 border-emerald-500 pb-1 text-base font-bold text-slate-900">
         Profil Kompetensi
       </h3>
-      <p className="mt-2 text-sm text-slate-400">
+      <p className="mt-2 text-sm text-slate-500">
         Dibandingkan dengan standar jabatan{" "}
         <span className="font-semibold text-slate-600">{standarJabatan}</span> .
         Penilaian siklus terakhir
@@ -169,7 +169,7 @@ export function ProfilKompetensiCard({
                 <p className="text-sm font-semibold text-slate-800">
                   {row.aspek}
                 </p>
-                <p className="mt-0.5 text-xs text-slate-400">
+                <p className="mt-0.5 text-xs text-slate-500">
                   Aktual: {row.aktual} - Dibutuhkan: {row.dibutuhkan}
                 </p>
                 {/* Mini-bar pembanding per baris: setiap kotak mewakili satu level,

@@ -81,7 +81,7 @@ export function ColumnHeader<K extends string>({
         : ArrowUpDown;
 
   return (
-    <th className={cn(paddingClass, className)}>
+    <th className={cn(paddingClass, "font-medium", className)}>
       <div className={cn("flex items-center gap-1", justifyClass[align])}>
         {sortable ? (
           <button
@@ -92,25 +92,26 @@ export function ColumnHeader<K extends string>({
               // tata letak
               "group flex items-center gap-1",
               // teks
-              "whitespace-nowrap uppercase tracking-wide",
+              "whitespace-nowrap",
               // interaksi
-              "hover:text-white",
+              "rounded hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40",
               // keadaan
-              activeDirection && "text-white",
+              activeDirection && "text-slate-900",
             )}
           >
             {label}
+            {/* ikon urut hanya terlihat di kolom yang sedang diurutkan, atau saat disorot */}
             <SortIcon
               className={cn(
                 "h-3 w-3 shrink-0",
                 activeDirection
-                  ? "text-emerald-300"
-                  : "text-emerald-400 group-hover:text-emerald-200",
+                  ? "text-emerald-600"
+                  : "text-slate-300 group-hover:text-slate-500",
               )}
             />
           </button>
         ) : (
-          <span className="whitespace-nowrap uppercase tracking-wide">{label}</span>
+          <span className="whitespace-nowrap">{label}</span>
         )}
 
         {onFilterClick && (
@@ -126,8 +127,8 @@ export function ColumnHeader<K extends string>({
               "rounded",
               // keadaan
               filterActive
-                ? "bg-emerald-100 text-emerald-800"
-                : "text-emerald-300 hover:bg-emerald-800 hover:text-white",
+                ? "bg-emerald-50 text-emerald-700"
+                : "text-slate-500 hover:bg-slate-100 hover:text-slate-700",
             )}
           >
             <Filter className="h-3 w-3" />

@@ -121,7 +121,9 @@ export const KARPEL_LEVELS: readonly Level[] = [4, 5, 6];
 
 // Warna seri anggaran & realisasi biaya, dipakai chart per-region & tren
 export const BIAYA_SERIES = {
-  target: { name: "RKAP", color: "#49F150", labelText: "#14532d" },
+  // RKAP = pembanding, jadi tint pucat; realisasi yang gelap paling dulu terbaca
+  // (pola yang sama dengan chart peserta & jam di LevelTrendChart)
+  target: { name: "RKAP", color: "#A7E3BE", labelText: "#14532d" },
   realisasi: { name: "Realisasi", color: "#2A5432", labelText: "#ffffff" },
 } as const;
 

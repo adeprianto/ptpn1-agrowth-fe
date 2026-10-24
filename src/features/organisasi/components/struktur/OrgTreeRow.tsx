@@ -78,9 +78,9 @@ export function OrgTreeRow({ node, level, expansion, query }: OrgTreeRowProps) {
       >
         {hasChildren ? (
           isOpen ? (
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
           ) : (
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-500" />
           )
         ) : (
           <span className="w-3.5 shrink-0" />
@@ -106,20 +106,20 @@ export function OrgTreeRow({ node, level, expansion, query }: OrgTreeRowProps) {
         >
           {node.nama}
         </span>
-        <span className="text-xs text-slate-400">{node.kode}</span>
+        <span className="text-xs text-slate-500">{node.kode}</span>
 
         {node.tipe === "Unit" &&
           node.jenis.map((item) => {
             const display = getUnitTypeDisplay(item);
             return (
-              <Badge key={item.id} tone={display.tone} className="px-1.5 py-0.5 text-[10px]">
+              <Badge key={item.id} tone={display.tone} className="px-1.5 py-0.5 text-[11px]">
                 {display.label}
               </Badge>
             );
           })}
 
         {node.tipe === "Regional" && (
-          <Badge tone="slate" className="px-1.5 py-0.5 text-[10px]">
+          <Badge tone="slate" className="px-1.5 py-0.5 text-[11px]">
             {node.children.length} Unit
           </Badge>
         )}
@@ -134,7 +134,7 @@ export function OrgTreeRow({ node, level, expansion, query }: OrgTreeRowProps) {
               Detail
             </Link>
           )}
-          <span className="flex items-center gap-1 text-xs text-slate-400">
+          <span className="flex items-center gap-1 text-xs text-slate-500">
             <Users className="h-3 w-3" />
             {formatNumber(node.totalKaryawan)}
           </span>

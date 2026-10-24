@@ -41,18 +41,18 @@ export function PegawaiProfileHeader({
         <Link
           href={backHref}
           aria-label="Kembali ke daftar pegawai"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300 text-slate-400 hover:bg-slate-100"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300 text-slate-500 hover:bg-slate-100"
         >
           <ChevronLeft className="h-4 w-4" />
         </Link>
 
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-950 text-lg font-bold text-white">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-lg font-semibold text-emerald-800">
           {getInitials(nama)}
         </div>
 
         <div>
           <p className="text-lg font-bold text-slate-900">{nama}</p>
-          <p className="text-sm text-slate-400">{nik}</p>
+          <p className="text-sm text-slate-500">{nik}</p>
           <p className="text-sm text-slate-500">
             {[jabatan, penempatan].filter(Boolean).join(" · ")}
           </p>

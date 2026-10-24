@@ -21,7 +21,7 @@ export function MenungguValidasiList({ rows }: MenungguValidasiListProps) {
               <p className="text-sm font-semibold text-slate-800">
                 {row.namaPelatihan}
               </p>
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-slate-500">
                 {row.namaUnit} · Diajukan {row.tanggalDiajukan}
               </p>
             </div>

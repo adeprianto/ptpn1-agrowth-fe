@@ -42,7 +42,7 @@ export function ConsolidationPanel({
       style={{ borderColor: `${accent}40`, backgroundColor: `${accent}0d` }}
     >
       <p
-        className="text-[11px] font-bold uppercase tracking-wider"
+        className="text-sm font-semibold"
         style={{ color: accent }}
       >
         {title}
@@ -93,7 +93,7 @@ export function ConsolidationPanel({
                   </p>
                   {row.note && (
                     <p
-                      className="text-[10px] text-slate-500"
+                      className="text-[11px] text-slate-500"
                       style={row.over ? { color: OVER_COLOR } : undefined}
                     >
                       {row.note}

@@ -58,7 +58,7 @@ export function AnalitikTable({ rows, total, metric, groupLabel, onRowClick }: A
     <div className="overflow-x-auto">
       <table className="w-full min-w-160 text-sm">
         <thead>
-          <tr className={`border-b border-emerald-900 text-left text-xs font-medium ${TABLE_HEAD_CLASS}`}>
+          <tr className={`border-b border-slate-200 text-left text-xs font-medium ${TABLE_HEAD_CLASS}`}>
             {/* klik judul kolom untuk mengurutkan: naik -> turun -> urutan asli */}
             <ColumnHeader label={groupLabel} sortKey="label" sort={sort} onSortChange={setSort} />
             {METRICS.map((m) => (
@@ -125,7 +125,7 @@ export function AnalitikTable({ rows, total, metric, groupLabel, onRowClick }: A
                 {formatMetric(m.key, total[m.key])}
               </td>
             ))}
-            <td className="px-4 py-3 text-xs font-normal text-slate-400">100%</td>
+            <td className="px-4 py-3 text-xs font-normal text-slate-500">100%</td>
           </tr>
         </tfoot>
       </table>

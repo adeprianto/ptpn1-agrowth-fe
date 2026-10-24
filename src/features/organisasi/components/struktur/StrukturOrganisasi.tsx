@@ -77,7 +77,7 @@ export function StrukturOrganisasi() {
         ))}
       </TreeExplorer>
 
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-slate-500">
         Klik baris untuk membuka/tutup entity di bawahnya. Angka di kanan
         menunjukkan jumlah karyawan termasuk seluruh entity di bawahnya.
       </p>

@@ -81,7 +81,7 @@ export function BudgetGauge({
           <span className="text-lg font-bold text-slate-800">
             {formatPercent(rawPercentage)}
           </span>
-          <span className="text-[11px] text-slate-400">
+          <span className="text-[11px] text-slate-500">
             dari anggaran terpakai
           </span>
           <span

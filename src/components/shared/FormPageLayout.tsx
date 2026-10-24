@@ -94,12 +94,12 @@ export function FormPageLayout({
         <Link
           href={backHref}
           aria-label="Kembali"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-400 hover:bg-slate-50"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-500 hover:bg-slate-50"
         >
           <ChevronLeft className="h-4 w-4" />
         </Link>
         <div className="min-w-0">
-          <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">{title}</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
           {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
         </div>
       </div>
@@ -107,7 +107,7 @@ export function FormPageLayout({
       {error && <Alert tone="error">{error}</Alert>}
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-400 sm:p-10">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 sm:p-10">
           {loadingLabel}
         </div>
       ) : (

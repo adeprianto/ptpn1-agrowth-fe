@@ -13,12 +13,13 @@ export type ButtonVariant =
 export type ButtonSize = "sm" | "md" | "lg";
 
 const variantClass: Record<ButtonVariant, string> = {
-  primary: "bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:outline-emerald-600",
-  secondary: "bg-slate-400 text-white hover:bg-slate-500 focus-visible:outline-slate-500",
+  // emerald-700/rose-600: teks putih di atasnya lolos kontras 4,5:1
+  primary: "bg-emerald-700 text-white hover:bg-emerald-800 focus-visible:outline-emerald-700",
+  secondary: "bg-slate-100 text-slate-700 hover:bg-slate-200 focus-visible:outline-slate-400",
   outline:
-    "border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 focus-visible:outline-slate-400",
-  ghost: "text-slate-600 hover:bg-slate-100 focus-visible:outline-slate-400",
-  danger: "bg-rose-500 text-white hover:bg-rose-600 focus-visible:outline-rose-500",
+    "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-slate-400",
+  ghost: "text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-slate-400",
+  danger: "bg-rose-600 text-white hover:bg-rose-700 focus-visible:outline-rose-600",
 };
 
 const sizeClass: Record<ButtonSize, string> = {

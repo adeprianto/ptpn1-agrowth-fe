@@ -88,7 +88,7 @@ export function ConfirmDialog({
         {children}
 
         {/* selalu tampil, bukan hanya saat deskripsi kosong */}
-        <p className="text-xs text-slate-400">Tindakan ini tidak bisa dibatalkan.</p>
+        <p className="text-xs text-slate-500">Tindakan ini tidak bisa dibatalkan.</p>
       </div>
     </Modal>
   );

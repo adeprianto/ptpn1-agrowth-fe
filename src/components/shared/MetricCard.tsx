@@ -8,6 +8,11 @@ interface MetricCardProps {
   variant?: "default" | "featured";
 }
 
+/**
+ * Satu angka ringkasan: label kecil di atas nilai. Ikonnya kecil dan abu di
+ * samping label — angkanya yang harus paling dulu terbaca. `featured`
+ * ditandai tint hijau pucat, bukan blok gelap.
+ */
 export function MetricCard({
   label,
   value,
@@ -23,39 +28,32 @@ export function MetricCard({
         "rounded-2xl border p-5",
         // keadaan
         isFeatured
-          ? "border-emerald-900 bg-emerald-950"
-          : "border-slate-300 bg-white",
+          ? "border-emerald-200 bg-emerald-50"
+          : "border-slate-200 bg-white",
       )}
     >
-      <div
-        className={cn(
-          // tata letak
-          "flex h-12 w-12 items-center justify-center",
-          // tampilan
-          "rounded-full",
-          // keadaan
-          isFeatured ? "bg-emerald-800/60" : "bg-emerald-400",
-        )}
-      >
-        <Icon className="h-5 w-5 text-white" />
-      </div>
-
       <p
         className={cn(
+          // tata letak
+          "flex items-center gap-2",
           // teks
-          "mt-4 text-xs font-medium uppercase tracking-wide",
+          "text-sm",
           // keadaan
-          isFeatured ? "text-emerald-300/70" : "text-slate-400",
+          isFeatured ? "text-emerald-800" : "text-slate-500",
         )}
       >
+        <Icon
+          aria-hidden
+          className={cn("h-4 w-4 shrink-0", isFeatured ? "text-emerald-600" : "text-slate-500")}
+        />
         {label}
       </p>
       <p
         className={cn(
           // teks
-          "mt-1 text-lg font-bold",
+          "mt-2 text-2xl font-semibold tabular-nums",
           // keadaan
-          isFeatured ? "text-white" : "text-slate-800",
+          isFeatured ? "text-emerald-950" : "text-slate-900",
         )}
       >
         {value}

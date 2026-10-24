@@ -43,7 +43,7 @@ export function Card({
     <div
       className={cn(
         // tampilan
-        "rounded-2xl border border-slate-300 bg-white",
+        "rounded-2xl border border-slate-200 bg-white",
         // jarak dalam — ikut ukuran layar, lihat paddingClass
         paddingClass[flush ? "none" : padding],
         className,
@@ -77,9 +77,9 @@ export function CardHeader({
       )}
     >
       <div>
-        <h2 className="text-base font-semibold text-slate-800">{title}</h2>
+        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
         {description && (
-          <p className="mt-0.5 text-sm text-slate-400">{description}</p>
+          <p className="mt-0.5 text-sm text-slate-500">{description}</p>
         )}
       </div>
       {action}

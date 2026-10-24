@@ -119,18 +119,18 @@ export function HeatMatrixTable({
         <table className="w-full min-w-[560px] border-collapse text-xs">
           <thead>
             <tr className={TABLE_HEAD_CLASS}>
-              <th className="border-b border-emerald-800 px-3 py-2.5 text-left font-semibold">
+              <th className="border-b border-slate-200 px-3 py-2.5 text-left font-medium">
                 {rowHeader}
               </th>
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className="border-b border-l border-emerald-800 px-3 py-2.5 text-center font-semibold"
+                  className="border-b border-l border-slate-200 px-3 py-2.5 text-center font-medium"
                 >
                   {column.label}
                 </th>
               ))}
-              <th className="border-b border-l border-emerald-800 bg-emerald-950 px-3 py-2.5 text-center font-semibold text-white">
+              <th className="border-b border-l border-slate-200 bg-slate-50 px-3 py-2.5 text-center font-semibold text-slate-700">
                 Total
               </th>
             </tr>
@@ -229,7 +229,7 @@ export function HeatMatrixTable({
             }}
           />
           <span>{mode === "nilai" ? "banyak" : `porsi besar (${formatPercent(percentOfAll(max))})`}</span>
-          <span className="text-slate-400">— kolom & baris Total tidak diberi warna.</span>
+          <span className="text-slate-500">— kolom & baris Total tidak diberi warna.</span>
         </div>
       </div>
     </div>

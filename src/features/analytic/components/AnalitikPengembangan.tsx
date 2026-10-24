@@ -233,7 +233,7 @@ export function AnalitikPengembangan() {
         menuItems={[{ label: "Unduh Excel", onClick: handleExport }]}
         headerAction={
           canDrill && rows.length > 0 ? (
-            <span className="hidden items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1 text-xs text-slate-400 sm:flex">
+            <span className="hidden items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1 text-xs text-slate-500 sm:flex">
               <MousePointerClick className="h-3 w-3" />
               Klik batang untuk masuk lebih dalam
             </span>

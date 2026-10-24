@@ -226,7 +226,7 @@ export function LaporanEntityModal({
 
         <div>
           <p className="text-sm font-medium text-slate-700">Biaya Kegiatan</p>
-          <p className="mb-3 mt-0.5 text-xs text-slate-400">
+          <p className="mb-3 mt-0.5 text-xs text-slate-500">
             Biaya untuk seluruh kegiatan di entity ini, bukan per peserta. Kosongkan yang tidak ada.
           </p>
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">

@@ -57,7 +57,7 @@ export function DataTableActiveFilters() {
 
   if (state.columnFilters.length === 0) {
     return (
-      <p className="text-slate-400">
+      <p className="text-slate-500">
         Ketik di kotak bawah judul kolom untuk mencari, atau klik ikon corong
         untuk memfilter.
       </p>

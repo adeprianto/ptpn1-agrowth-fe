@@ -204,13 +204,13 @@ function EntityLevelDetail({
   const capaianTotal = share(datum.total, totalTarget);
 
   return (
-    <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h4 className="text-sm font-semibold text-slate-800">
             Rincian Peserta — {judul}
           </h4>
-          <p className="mt-0.5 text-[11px] text-slate-400">
+          <p className="mt-0.5 text-[11px] text-slate-500">
             {onReset ? (
               <>
                 Klik bar lain untuk ganti entitas, atau{" "}
@@ -287,11 +287,11 @@ function EntityLevelDetail({
                   }}
                 />
               </div>
-              <p className="mt-0.5 text-[10px] text-slate-400">
+              <p className="mt-0.5 text-[11px] text-slate-500">
                 Capaian RKAP peserta {levelLabel(level)}
               </p>
 
-              <dl className="mt-2 space-y-1.5 border-t border-slate-100 pt-2 text-[10px] leading-snug text-slate-500">
+              <dl className="mt-2 space-y-1.5 border-t border-slate-100 pt-2 text-[11px] leading-snug text-slate-500">
                 <div>
                   <dt className="inline font-bold text-slate-800">
                     {formatPercent(share(terlatih, totalKaryawan))}

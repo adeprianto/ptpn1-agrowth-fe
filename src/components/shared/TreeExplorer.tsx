@@ -81,9 +81,9 @@ export function TreeExplorer({
           {errorLabel}: {error}
         </p>
       ) : loading ? (
-        <p className="px-3 py-8 text-center text-sm text-slate-400">{loadingLabel}</p>
+        <p className="px-3 py-8 text-center text-sm text-slate-500">{loadingLabel}</p>
       ) : empty ? (
-        <p className="px-3 py-8 text-center text-sm text-slate-400">{emptyLabel}</p>
+        <p className="px-3 py-8 text-center text-sm text-slate-500">{emptyLabel}</p>
       ) : (
         children
       )}

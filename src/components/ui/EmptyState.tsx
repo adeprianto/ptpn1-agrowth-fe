@@ -36,7 +36,7 @@ export function EmptyState({
     >
       {Icon && <Icon className="h-8 w-8 text-slate-300" />}
       <p className="text-sm font-medium text-slate-600">{title}</p>
-      {description && <p className="text-sm text-slate-400">{description}</p>}
+      {description && <p className="text-sm text-slate-500">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );

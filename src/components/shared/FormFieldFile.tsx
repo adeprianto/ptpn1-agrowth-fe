@@ -133,7 +133,7 @@ export default function FormFieldFile({
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
-          className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 shadow-sm transition-all hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
+          className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2"
         >
           Pilih Berkas Komputer
         </button>
@@ -152,7 +152,7 @@ export default function FormFieldFile({
             type="button"
             onClick={removeFile}
             aria-label={`Hapus berkas ${file.name}`}
-            className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
           >
             <X className="h-4 w-4" />
           </button>

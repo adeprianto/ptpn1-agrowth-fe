@@ -37,15 +37,15 @@ export function PanelCard({
     <div
       className={cn(
         // tampilan
-        "rounded-2xl border border-slate-300 bg-white p-5",
+        "rounded-2xl border border-slate-200 bg-white p-5",
         className,
       )}
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-sm font-semibold text-slate-800">{title}</h3>
+          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
           {subtitle && (
-            <p className="mt-0.5 truncate text-xs text-slate-400">{subtitle}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>
           )}
         </div>
 
@@ -53,7 +53,7 @@ export function PanelCard({
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-600"
             aria-label="Menu kartu"
           >
             <MoreVertical className="h-4 w-4" />

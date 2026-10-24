@@ -40,7 +40,7 @@ interface MiniTableProps {
 
 const SIZES = {
   compact: {
-    table: "text-[10px] xl:text-[11px]",
+    table: "text-[11px] xl:text-xs",
     cell: "px-1 xl:px-1.5 first:pl-2 last:pr-2",
     rowHeight: 36,
     headerHeight: 32,
@@ -81,7 +81,7 @@ export function Stacked({ main, sub }: { main: ReactNode; sub: ReactNode }) {
   return (
     <span className="block leading-tight">
       {main}
-      <span className="block text-[10px] text-slate-400">{sub}</span>
+      <span className="block text-[11px] text-slate-500">{sub}</span>
     </span>
   );
 }
@@ -119,9 +119,9 @@ export function MiniTable({
                   <th
                     key={item.key}
                     colSpan={item.span}
-                    className={`text-center text-[9px] font-semibold uppercase tracking-wider text-emerald-100 ${cell} ${
+                    className={`text-center text-[11px] font-medium text-slate-500 ${cell} ${
                       item.group
-                        ? "border-b border-l border-emerald-800 first:border-l-0"
+                        ? "border-b border-l border-slate-200 first:border-l-0"
                         : ""
                     }`}
                   >
@@ -134,13 +134,13 @@ export function MiniTable({
               {columns.map((column) => (
                 <th
                   key={columnKey(column)}
-                  className={`border-b border-emerald-800 font-semibold leading-tight text-emerald-50 ${cell} ${alignClass(
+                  className={`border-b border-slate-200 font-medium leading-tight text-slate-500 ${cell} ${alignClass(
                     column.align,
                   )} ${column.nowrap ? "whitespace-nowrap" : ""}`}
                 >
                   {column.label}
                   {column.sublabel && (
-                    <span className="block text-[9px] font-normal text-emerald-200">
+                    <span className="block text-[11px] font-normal text-slate-500">
                       {column.sublabel}
                     </span>
                   )}
@@ -185,7 +185,7 @@ export function MiniTable({
       </div>
 
       {legend && (
-        <dl className="mt-2 space-y-0.5 text-[10px] leading-snug text-slate-400">
+        <dl className="mt-2 space-y-0.5 text-[11px] leading-snug text-slate-500">
           {legend.map((item) => (
             <div key={item.term}>
               <dt className="inline font-semibold text-slate-500">

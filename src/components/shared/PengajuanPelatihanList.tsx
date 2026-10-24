@@ -44,7 +44,7 @@ export function PengajuanPelatihanList({ rows }: PengajuanPelatihanListProps) {
               <p className="text-sm font-semibold text-slate-800">
                 {row.namaPelatihan}
               </p>
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-slate-500">
                 {row.namaUnit} . Diajukan {row.tanggalDiajukan}
               </p>
             </div>
@@ -54,7 +54,7 @@ export function PengajuanPelatihanList({ rows }: PengajuanPelatihanListProps) {
       })}
 
       {rows.length === 0 && (
-        <li className="py-8 text-center text-sm text-slate-400">
+        <li className="py-8 text-center text-sm text-slate-500">
           Belum ada pengajuan pelatihan.
         </li>
       )}

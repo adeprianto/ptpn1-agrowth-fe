@@ -1,12 +1,20 @@
 @import "tailwindcss";
 
+/*
+ * Aplikasi ini hanya punya tema terang. Dulu ada blok `prefers-color-scheme:
+ * dark` yang mengubah warna teks bawaan jadi terang, padahal kartu tetap
+ * putih — di laptop bertema gelap teks yang tidak diberi warna sendiri jadi
+ * nyaris tak terbaca. `color-scheme` membuat kontrol bawaan browser (select,
+ * scrollbar, date picker) ikut terang.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f8fafc; /* slate-50 */
+  --foreground: #0f172a; /* slate-900 */
   /* scrollbar (lihat bagian "Scrollbar" di bawah) */
-  --scrollbar-track: #f1f5f9; /* slate-100 */
-  --scrollbar-thumb: rgb(5 150 105 / 0.45); /* emerald-600 */
-  --scrollbar-thumb-hover: rgb(5 150 105 / 0.75);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgb(100 116 139 / 0.35); /* slate-500 */
+  --scrollbar-thumb-hover: rgb(100 116 139 / 0.6);
 }
 
 @theme inline {
@@ -16,17 +24,19 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/*
+ * Geist sudah dimuat di app/layout.tsx; dulu body memaksa Arial sehingga font
+ * itu tidak pernah terpakai.
+ */
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Angka di tabel sejajar per digit (Rp, jumlah peserta, persen). */
+table {
+  font-variant-numeric: tabular-nums;
 }
 
 /*
@@ -79,7 +89,8 @@ textarea {
 }
 
 /*
- * Scrollbar tipis bertema emerald untuk seluruh aplikasi.
+ * Scrollbar tipis bernada abu netral untuk seluruh aplikasi; warna merek
+ * disimpan untuk data dan tombol utama, bukan untuk bingkai.
  *
  * Chrome/Edge/Safari memakai ::-webkit-scrollbar supaya bentuknya bisa diatur
  * (tipis & membulat). Aturan standar `scrollbar-width` hanya dipasang untuk

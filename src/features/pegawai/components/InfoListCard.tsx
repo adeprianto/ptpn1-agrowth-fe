@@ -24,7 +24,7 @@ export function InfoListCard({ title, items }: InfoListCardProps) {
               <span className="mt-0.5 h-4 w-4 shrink-0" />
             )}
             <div>
-              <p className="text-xs text-slate-400">{item.label}</p>
+              <p className="text-xs text-slate-500">{item.label}</p>
               <p className="text-sm font-medium text-slate-800">{item.value}</p>
             </div>
           </div>

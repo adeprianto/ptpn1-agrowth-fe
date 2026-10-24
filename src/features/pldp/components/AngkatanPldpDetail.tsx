@@ -54,7 +54,7 @@ function TahapCard({
     <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-900 text-xs font-semibold text-white">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">
             {urutan}
           </span>
           <p className="font-semibold text-slate-800">{tahap.label}</p>
@@ -65,7 +65,7 @@ function TahapCard({
         {tahap.mulai ? `${formatDate(tahap.mulai)} – ${formatDate(tahap.selesai)}` : "-"}
       </p>
       {hari !== null && (
-        <p className="mt-1 text-xs text-slate-400">
+        <p className="mt-1 text-xs text-slate-500">
           {libur.length > 0
             ? `${formatNumber(tahap.hariEfektif)} hari efektif dari ${formatNumber(hari)} hari`
             : `${formatNumber(hari)} hari`}
@@ -132,7 +132,7 @@ export function AngkatanPldpDetail({ angkatanId }: { angkatanId: string }) {
 
       {!data ? (
         !error && (
-          <Card padding="roomy" className="text-center text-sm text-slate-400">
+          <Card padding="roomy" className="text-center text-sm text-slate-500">
             Memuat data angkatan...
           </Card>
         )

@@ -6,7 +6,7 @@ import { Button, EmptyState, Skeleton } from "@/components/ui";
 import { ColumnHeader } from "./ColumnHeader";
 import { useDataTableContext } from "./DataTableContext";
 import { DataTableSearchRow } from "./DataTableSearchRow";
-import { TABLE_HEAD_CLASS } from "./tableTheme";
+import { TABLE_HEAD_BORDER_CLASS, TABLE_HEAD_CLASS } from "./tableTheme";
 import {
   cellClassFromMeta,
   headerClassFromMeta,
@@ -25,7 +25,7 @@ export function DataTableHead() {
       {table.getHeaderGroups().map((group) => (
         <tr
           key={group.id}
-          className={cn("border-b border-emerald-900 text-xs font-medium", TABLE_HEAD_CLASS)}
+          className={cn("text-xs font-medium", TABLE_HEAD_BORDER_CLASS, TABLE_HEAD_CLASS)}
         >
           {group.headers.map((header) => {
             const column = header.column;
@@ -93,7 +93,7 @@ export function DataTableBody() {
     return (
       <tbody aria-busy="true">
         {Array.from({ length: skeletonRows }, (_, index) => (
-          <tr key={index} className="border-b border-slate-50 last:border-0">
+          <tr key={index} className="border-b border-slate-100 last:border-0">
             {Array.from({ length: columnCount }, (_, column) => (
               <td key={column} className={cellPaddingClass}>
                 {/* satu teks untuk pembaca layar, bukan per blok */}
@@ -125,7 +125,7 @@ export function DataTableBody() {
   return (
     <tbody className={loading ? "opacity-50" : undefined}>
       {rows.map((row) => (
-        <tr key={row.id} className="border-b border-slate-50 last:border-0">
+        <tr key={row.id} className="border-b border-slate-100 last:border-0">
           {row.getAllCells().map((cell) => {
             const meta = cell.column.columnDef.meta as
               | DataTableColumnMeta
@@ -176,7 +176,7 @@ function TableEmpty() {
   const filtered = state.columnFilters.length > 0;
 
   if (!empty) {
-    return <p className="px-4 py-10 text-center text-sm text-slate-400 sm:px-6">{emptyMessage}</p>;
+    return <p className="px-4 py-10 text-center text-sm text-slate-500 sm:px-6">{emptyMessage}</p>;
   }
 
   if (filtered) {
@@ -214,7 +214,7 @@ function TableEmpty() {
     );
   }
 
-  return <p className="px-4 py-10 text-center text-sm text-slate-400 sm:px-6">{emptyMessage}</p>;
+  return <p className="px-4 py-10 text-center text-sm text-slate-500 sm:px-6">{emptyMessage}</p>;
 }
 
 /**
@@ -230,7 +230,7 @@ export function DataTableContent({ className }: { className?: string }) {
         // tata letak — tabel lebar digulir di dalam kotak ini, bukan di halaman
         "overflow-x-auto",
         // tampilan
-        "rounded-2xl border border-slate-300 bg-white",
+        "rounded-2xl border border-slate-200 bg-white",
         className,
       )}
     >

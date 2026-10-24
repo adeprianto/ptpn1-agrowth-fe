@@ -54,8 +54,9 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         className={cn(
           // tata letak
           "flex shrink-0 flex-col",
-          // tampilan
-          "bg-emerald-950 text-emerald-50",
+          // tampilan — terang dan senada halaman; hijau merek hanya pada
+          // menu yang aktif, supaya perhatian jatuh ke isi halaman
+          "border-r border-slate-200 bg-white text-slate-700",
           // gerak
           "transition-transform duration-200 ease-out",
           // ponsel & tablet — laci yang melayang di atas halaman
@@ -66,21 +67,22 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         )}
       >
         {/* Brand */}
-        <div className="flex items-center gap-3 px-5 py-5 sm:px-6">
-          <div className="relative h-9 w-9 shrink-0 rounded-xl bg-white p-2">
+        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200 px-5">
+          <div className="relative h-9 w-9 shrink-0 rounded-lg border border-slate-200 bg-white">
             <Image
               src="/images/ptpn1.png"
               alt=""
               fill
+              sizes="36px"
               priority
-              className="object-contain p-1"
+              className="object-contain p-1.5"
             />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-tight text-white">
+            <p className="truncate text-sm font-semibold leading-tight text-slate-900">
               SI Pengembangan SDM
             </p>
-            <p className="text-xs text-emerald-300/70">PTPN1</p>
+            <p className="text-xs text-slate-500">PTPN1</p>
           </div>
 
           {/* Penutup laci; di layar lebar sidebar memang selalu terbuka */}
@@ -88,22 +90,22 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             type="button"
             onClick={onClose}
             aria-label="Tutup menu"
-            className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-emerald-300/70 hover:bg-emerald-900 hover:text-white lg:hidden"
+            className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Nav, sekarang dikelompokkan per grup */}
-        <nav className="scrollbar-dark flex-1 space-y-4 overflow-y-auto px-3 py-2">
+        <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
           {groups.map((group) => (
             <div key={group.label}>
               {/* Label grup, misal "Overview", "SDM", "Kompetensi" */}
-              <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-400/60">
+              <p className="px-3 pb-1.5 text-xs font-medium text-slate-500">
                 {group.label}
               </p>
 
-              <div className="space-y-1">
+              <div className="space-y-0.5">
                 {group.items.map((item) => {
                   // Semua halaman diawali /dashboard, jadi menu Dashboard hanya
                   // aktif di /dashboard itu sendiri; menu lain ikut aktif di
@@ -125,16 +127,19 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                         // tata letak
                         "group flex items-center gap-3",
                         // tampilan
-                        "rounded-xl px-3 py-2.5",
+                        "rounded-lg px-3 py-2",
                         // teks
-                        "text-sm font-medium",
+                        "text-sm",
                         // gerak
                         "transition-colors",
+                        // interaksi
+                        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/40",
                         // keadaan
                         isActive
-                          ? "bg-emerald-800 text-white"
-                          : "text-emerald-100/70 hover:bg-emerald-900 hover:text-white",
+                          ? "bg-emerald-50 font-medium text-emerald-900"
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                       )}
+                      aria-current={isActive ? "page" : undefined}
                     >
                       <Icon
                         className={cn(
@@ -142,8 +147,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                           "h-4 w-4 shrink-0",
                           // keadaan
                           isActive
-                            ? "text-emerald-300"
-                            : "text-emerald-400/60 group-hover:text-emerald-300",
+                            ? "text-emerald-600"
+                            : "text-slate-500 group-hover:text-slate-600",
                         )}
                       />
                       <span className="truncate">{item.label}</span>
@@ -156,12 +161,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         </nav>
 
         {/* Role tier badge */}
-        <div className="border-t border-emerald-900 px-5 py-4 sm:px-6">
-          <p className="text-[11px] uppercase tracking-wide text-emerald-400/70">
-            Level Akses
-          </p>
-          <p className="text-sm font-medium text-white">{roleLabel[user.role]}</p>
-          <p className="truncate text-xs text-emerald-300/60">
+        <div className="border-t border-slate-200 px-5 py-4">
+          <p className="text-xs text-slate-500">Level Akses</p>
+          <p className="text-sm font-medium text-slate-900">{roleLabel[user.role]}</p>
+          <p className="truncate text-xs text-slate-500">
             {user.officeName}
           </p>
         </div>

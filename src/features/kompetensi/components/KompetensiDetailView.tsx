@@ -29,7 +29,7 @@ function Butir({ judul, items }: { judul: string; items: string[] }) {
           {items.length}
         </Badge>
       </p>
-      {items.length > 0 ? <TagChipList tags={items} /> : <p className="text-sm text-slate-400">-</p>}
+      {items.length > 0 ? <TagChipList tags={items} /> : <p className="text-sm text-slate-500">-</p>}
     </div>
   );
 }
@@ -105,7 +105,7 @@ export function KompetensiDetailView({ kompetensiId }: { kompetensiId: string })
                     <p className="mt-1.5 text-sm font-semibold text-slate-800">{row.label}</p>
                   </div>
                   <p className="text-sm leading-relaxed text-slate-600">
-                    {row.uraian ?? <span className="text-slate-400">Belum diisi</span>}
+                    {row.uraian ?? <span className="text-slate-500">Belum diisi</span>}
                   </p>
                 </li>
               ))}

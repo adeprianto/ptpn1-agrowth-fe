@@ -81,7 +81,7 @@ export function createVendorTableConfig({
             <p className="whitespace-nowrap text-slate-700">
               {orDash(row.original.telepon)}
             </p>
-            <p className="text-xs text-slate-400">{orDash(row.original.email)}</p>
+            <p className="text-xs text-slate-500">{orDash(row.original.email)}</p>
           </>
         ),
       }),

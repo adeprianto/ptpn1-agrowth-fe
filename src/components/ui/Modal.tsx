@@ -162,7 +162,7 @@ export function Modal({
                 <h2 className="text-lg font-bold text-slate-900">{title}</h2>
               )}
               {description && (
-                <p className="mt-0.5 text-sm text-slate-400">{description}</p>
+                <p className="mt-0.5 text-sm text-slate-500">{description}</p>
               )}
             </div>
             {!hideCloseButton && (
@@ -170,7 +170,7 @@ export function Modal({
                 type="button"
                 onClick={onClose}
                 aria-label="Tutup"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-600"
               >
                 <X className="h-5 w-5" />
               </button>

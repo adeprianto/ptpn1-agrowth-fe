@@ -261,7 +261,7 @@ export function UnitForm({ mode, unitId }: UnitFormProps) {
                 }
                 disabled={values.operasional.length === 1}
                 aria-label="Hapus baris"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-400"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -269,7 +269,7 @@ export function UnitForm({ mode, unitId }: UnitFormProps) {
           ))}
         </div>
 
-        <p className="mt-2 text-xs text-slate-400">
+        <p className="mt-2 text-xs text-slate-500">
           Baris yang jenisnya belum dipilih akan diabaikan. Pasangan jenis dan
           komoditas tidak boleh kembar.
         </p>

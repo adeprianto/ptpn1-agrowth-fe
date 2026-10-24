@@ -68,14 +68,14 @@ function BreakdownRow({
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           {toggle && (
             <ChevronDown
-              className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
+              className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform ${
                 toggle.open ? "" : "-rotate-90"
               }`}
             />
           )}
           {label}
           {toggle && (
-            <span className="font-normal text-slate-400">
+            <span className="font-normal text-slate-500">
               ({toggle.count} sub-kategori)
             </span>
           )}
@@ -83,7 +83,7 @@ function BreakdownRow({
           {/* Saat grup tertutup, beri tahu kalau ada sub yang melebihi */}
           {toggle && !toggle.open && toggle.overCount > 0 && (
             <span
-              className="text-[10px] font-medium"
+              className="text-[11px] font-medium"
               style={{ color: OVER_COLOR }}
             >
               {toggle.overCount} sub melebihi RKAP
@@ -150,13 +150,13 @@ export function BreakdownPanel({ title, items, onClose }: BreakdownPanelProps) {
     setOpenGroups((prev) => ({ ...prev, [name]: !prev[name] }));
 
   return (
-    <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+    <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h4 className="text-sm font-semibold text-slate-800">
             Rincian Anggaran & Realisasi — {title}
           </h4>
-          <p className="mt-0.5 text-[11px] text-slate-400">
+          <p className="mt-0.5 text-[11px] text-slate-500">
             {items.length} kategori RKAP
             {overCount > 0 && (
               <span style={{ color: OVER_COLOR }}>
@@ -169,7 +169,7 @@ export function BreakdownPanel({ title, items, onClose }: BreakdownPanelProps) {
         <button
           type="button"
           onClick={onClose}
-          className="text-xs text-slate-400 hover:text-slate-600"
+          className="text-xs text-slate-500 hover:text-slate-600"
         >
           Tutup
         </button>
@@ -187,7 +187,7 @@ export function BreakdownPanel({ title, items, onClose }: BreakdownPanelProps) {
 
       <div className="overflow-x-auto rounded-lg border border-slate-200">
         <table className="w-full min-w-[640px] border-collapse text-xs">
-          <thead className={TABLE_HEAD_CLASS}>
+          <thead className={`border-b border-slate-200 ${TABLE_HEAD_CLASS}`}>
             <tr>
               <th className="px-3 py-2 text-left font-semibold">Kategori</th>
               <th className="px-3 py-2 text-right font-semibold">RKAP</th>
@@ -262,7 +262,7 @@ export function BreakdownPanel({ title, items, onClose }: BreakdownPanelProps) {
         </table>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
         <p>
           Klik baris <span className="font-semibold text-slate-500">PSDM</span>{" "}
           untuk membuka sub-kategorinya.{" "}

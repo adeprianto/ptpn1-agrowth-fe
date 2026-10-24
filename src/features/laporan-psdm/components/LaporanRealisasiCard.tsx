@@ -10,7 +10,7 @@ type LaporanRealisasiCardProp = {
 export default function LaporanRealisasiCard({title, className, icon: Icon}: LaporanRealisasiCardProp) {
     return <div className={cn(
         // tampilan
-        "rounded-lg border border-slate-300 bg-white p-4",
+        "rounded-lg border border-slate-200 bg-white p-4",
         // teks
         "text-slate-800",
         className,

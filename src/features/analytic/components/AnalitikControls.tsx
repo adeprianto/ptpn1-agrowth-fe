@@ -17,7 +17,7 @@ import {
 function ControlRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
-      <p className="shrink-0 text-xs font-medium tracking-wide text-slate-400 uppercase sm:w-24 sm:pt-2">
+      <p className="shrink-0 text-sm text-slate-500 sm:w-24 sm:pt-2">
         {label}
       </p>
       <div className="min-w-0 flex-1">{children}</div>
@@ -116,7 +116,7 @@ export function AnalitikControls({
             max={dateTo}
             onChange={(e) => e.target.value && onDateChange(e.target.value, dateTo)}
           />
-          <span className="text-slate-400">s/d</span>
+          <span className="text-slate-500">s/d</span>
           <Input
             type="date"
             aria-label="Tanggal akhir"
@@ -130,7 +130,7 @@ export function AnalitikControls({
       <ControlRow label="Filter">
         <div className="flex flex-wrap items-center gap-2">
           {filters.length === 0 && (
-            <span className="py-1 text-sm text-slate-400">Semua data dalam cakupan Anda</span>
+            <span className="py-1 text-sm text-slate-500">Semua data dalam cakupan Anda</span>
           )}
 
           {filters.map((filter, index) => (
@@ -160,7 +160,7 @@ export function AnalitikControls({
             <button
               type="button"
               onClick={onReset}
-              className="ml-auto flex items-center gap-1.5 px-2 text-xs text-slate-400 hover:text-slate-600"
+              className="ml-auto flex items-center gap-1.5 px-2 text-xs text-slate-500 hover:text-slate-600"
             >
               <RotateCcw className="h-3 w-3" />
               Reset semua
@@ -181,7 +181,7 @@ export function AnalitikControls({
                 "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors sm:px-4",
                 metric === key
                   ? "bg-white text-emerald-800 shadow-sm"
-                  : "text-slate-500 hover:text-slate-700",
+                  : "text-slate-600 hover:text-slate-900",
               )}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -210,7 +210,7 @@ export function AnalitikControls({
                   locked
                     ? "cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300 line-through"
                     : active
-                      ? "border-emerald-950 bg-emerald-950 text-white"
+                      ? "border-emerald-300 bg-emerald-50 font-medium text-emerald-900"
                       : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50",
                 )}
               >

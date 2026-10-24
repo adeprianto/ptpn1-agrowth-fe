@@ -97,7 +97,7 @@ export function createUnitTableConfig({
               </span>
               <div>
                 <p className="font-medium text-slate-800">{row.original.nama}</p>
-                <p className="text-xs text-slate-400">{row.original.kode}</p>
+                <p className="text-xs text-slate-500">{row.original.kode}</p>
               </div>
             </div>
           );

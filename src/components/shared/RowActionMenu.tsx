@@ -127,7 +127,7 @@ export function RowActionMenu({ actions, label = "Aksi" }: RowActionMenuProps) {
           // tata letak
           "flex h-9 w-9 items-center justify-center",
           // tampilan
-          "rounded-lg text-slate-400",
+          "rounded-lg text-slate-500",
           // interaksi
           "hover:bg-slate-100 hover:text-slate-600",
           // keadaan

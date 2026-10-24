@@ -107,12 +107,12 @@ export function BudgetBreakdown() {
               psdmTotal,
               <span className="flex items-center gap-1">
                 <ChevronDown
-                  className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${
+                  className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform ${
                     psdmOpen ? "" : "-rotate-90"
                   }`}
                 />
                 PSDM
-                <span className="font-normal text-slate-400">
+                <span className="font-normal text-slate-500">
                   ({psdmRows.length} sub-kategori)
                 </span>
               </span>,

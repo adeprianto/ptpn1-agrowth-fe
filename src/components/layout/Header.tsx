@@ -40,10 +40,10 @@ export function Header({ onOpenSidebar }: HeaderProps) {
 
       {/* Identitas aplikasi — menggantikan brand di sidebar selama ia tersembunyi */}
       <div className="flex min-w-0 items-center gap-2 lg:hidden">
-        <div className="relative h-8 w-8 shrink-0 rounded-lg bg-emerald-950 p-1.5">
-          <Image src="/images/ptpn1.png" alt="" fill className="object-contain p-1" />
+        <div className="relative h-8 w-8 shrink-0 rounded-lg border border-slate-200 bg-white">
+          <Image src="/images/ptpn1.png" alt="" fill sizes="32px" className="object-contain p-1" />
         </div>
-        <p className="truncate text-sm font-semibold text-slate-700">
+        <p className="truncate text-sm font-semibold text-slate-900">
           SI Pengembangan SDM
         </p>
       </div>
@@ -51,7 +51,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
       {/* Pencarian. Disembunyikan di layar sempit karena ruangnya sudah dipakai
           tombol menu dan identitas aplikasi. */}
       <div className="relative hidden w-full max-w-sm lg:block">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
         <input
           type="text"
           placeholder="Cari pegawai, unit, pelatihan..."
@@ -71,8 +71,9 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             className="relative flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
             aria-label="Notifikasi"
           >
+            {/* Tanpa titik merah: belum ada sumber notifikasi, jadi titik itu
+                selalu menyala padahal daftarnya kosong */}
             <Bell className="h-5 w-5" />
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-500" />
           </button>
 
           {notifOpen && (
@@ -88,7 +89,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                 <p className="px-3 py-2 text-sm font-semibold text-slate-700">
                   Notifikasi
                 </p>
-                <div className="px-3 py-6 text-center text-sm text-slate-400">
+                <div className="px-3 py-6 text-center text-sm text-slate-500">
                   Belum ada notifikasi baru
                 </div>
               </div>
@@ -106,18 +107,18 @@ export function Header({ onOpenSidebar }: HeaderProps) {
             }}
             className="flex items-center gap-2 rounded-xl py-1.5 pl-1.5 pr-2 hover:bg-slate-100 sm:pr-3"
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-950 text-sm font-semibold text-white">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-sm font-semibold text-emerald-800">
               {user.name.charAt(0)}
             </div>
             <div className="hidden max-w-40 text-left xl:block">
               <p className="truncate text-sm font-medium leading-tight text-slate-700">
                 {user.name}
               </p>
-              <p className="truncate text-xs leading-tight text-slate-400">
+              <p className="truncate text-xs leading-tight text-slate-500">
                 {user.officeName}
               </p>
             </div>
-            <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" />
           </button>
 
           {profileOpen && (
@@ -131,7 +132,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
                   <p className="truncate text-sm font-medium text-slate-700">
                     {user.name}
                   </p>
-                  <p className="truncate text-xs text-slate-400">{user.email}</p>
+                  <p className="truncate text-xs text-slate-500">{user.email}</p>
                 </div>
                 <div className="my-1 h-px bg-slate-100" />
                 <button

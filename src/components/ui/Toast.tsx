@@ -181,7 +181,7 @@ function ToastCard({
         type="button"
         aria-label="Tutup notifikasi"
         onClick={() => onDismiss(toast.id)}
-        className="shrink-0 self-start rounded-md p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        className="shrink-0 self-start rounded-md p-0.5 text-slate-500 hover:bg-slate-100 hover:text-slate-600"
       >
         <X className="h-4 w-4" />
       </button>

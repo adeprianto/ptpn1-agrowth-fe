@@ -134,7 +134,7 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
     >
       {detail.error && <Alert tone="error">Gagal memuat peserta: {detail.error}</Alert>}
       {!peserta || !values ? (
-        !detail.error && <p className="py-6 text-center text-sm text-slate-400">Memuat data peserta...</p>
+        !detail.error && <p className="py-6 text-center text-sm text-slate-500">Memuat data peserta...</p>
       ) : (
         <div className="space-y-5">
           {formError && <Alert tone="error">{formError}</Alert>}

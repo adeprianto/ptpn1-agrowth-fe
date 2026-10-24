@@ -131,7 +131,7 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
                     aria-label="Batal ubah nama"
                     disabled={busy}
                     onClick={() => setEditId(null)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+                    className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -140,7 +140,7 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
                 <>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-slate-800">{item.nama}</p>
-                    <p className="text-xs text-slate-400">{formatNumber(item.jumlahKompetensi)} kompetensi</p>
+                    <p className="text-xs text-slate-500">{formatNumber(item.jumlahKompetensi)} kompetensi</p>
                   </div>
                   <button
                     type="button"
@@ -150,7 +150,7 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
                       setEditId(item.id);
                       setEditNama(item.nama);
                     }}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                    className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
@@ -160,7 +160,7 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
                     title={item.jumlahKompetensi > 0 ? "Rumpun yang masih berisi kompetensi tidak bisa dihapus" : undefined}
                     disabled={busy || item.jumlahKompetensi > 0}
                     onClick={() => void run(() => deleteRumpun(item.id), `Rumpun "${item.nama}" berhasil dihapus`)}
-                    className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+                    className="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -169,7 +169,7 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
             </li>
           ))}
           {rumpun.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-slate-400">Belum ada rumpun.</li>
+            <li className="px-4 py-6 text-center text-sm text-slate-500">Belum ada rumpun.</li>
           )}
         </ul>
       </div>

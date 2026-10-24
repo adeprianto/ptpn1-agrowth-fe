@@ -52,12 +52,12 @@ function CategoryRow({ label, anggaran, realisasi, toggle }: CategoryRowProps) {
         >
           {toggle && (
             <ChevronDown
-              className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform ${toggle.open ? "" : "-rotate-90"}`}
+              className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform ${toggle.open ? "" : "-rotate-90"}`}
             />
           )}
           <span className="truncate">{label}</span>
           {toggle && (
-            <span className="shrink-0 font-normal text-slate-400">
+            <span className="shrink-0 font-normal text-slate-500">
               ({toggle.count} sub-kategori)
             </span>
           )}
@@ -65,7 +65,7 @@ function CategoryRow({ label, anggaran, realisasi, toggle }: CategoryRowProps) {
         <span className="flex shrink-0 items-center gap-2">
           {/* Selisih = RKAP − realisasi; "+" oranye kalau realisasi melebihi */}
           <span
-            className="whitespace-nowrap text-[11px] text-slate-400"
+            className="whitespace-nowrap text-[11px] text-slate-500"
             title={overBudget ? "Realisasi melebihi RKAP" : "Sisa RKAP"}
           >
             Selisih{" "}
@@ -95,7 +95,7 @@ function CategoryRow({ label, anggaran, realisasi, toggle }: CategoryRowProps) {
           }}
         />
       </div>
-      <p className="flex gap-x-3 overflow-hidden whitespace-nowrap text-left text-[11px] text-slate-400">
+      <p className="flex gap-x-3 overflow-hidden whitespace-nowrap text-left text-[11px] text-slate-500">
         <span className="whitespace-nowrap">
           Realisasi{" "}
           <span
@@ -223,7 +223,7 @@ export function BudgetAvailableSummary({ data }: { data: KategoriRkap[] }) {
 
   return (
     <div className="flex flex-1 flex-col">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+      <p className="text-sm text-slate-500">
         Total RKAP
       </p>
       <p className="mt-1 text-2xl font-bold text-slate-900">
@@ -239,7 +239,7 @@ export function BudgetAvailableSummary({ data }: { data: KategoriRkap[] }) {
           }}
         />
       </div>
-      <div className="mt-1.5 flex justify-between text-[11px] text-slate-400">
+      <div className="mt-1.5 flex justify-between text-[11px] text-slate-500">
         <span style={overStyle}>Terpakai {formatPercent(percent)}</span>
         {over ? (
           <OverBadge label="Melebihi RKAP" />
@@ -284,25 +284,25 @@ export function BudgetAvailableSummary({ data }: { data: KategoriRkap[] }) {
             >
               <p className="text-xs font-semibold text-slate-700">
                 {group.label}{" "}
-                <span className="font-normal text-slate-400">
+                <span className="font-normal text-slate-500">
                   ({group.count} kategori)
                 </span>
               </p>
               <dl className="mt-2 space-y-1 text-[11px]">
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-400">RKAP</dt>
+                  <dt className="text-slate-500">RKAP</dt>
                   <dd className="font-medium text-slate-700">
                     {formatRupiah(group.anggaran)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-400">Realisasi</dt>
+                  <dt className="text-slate-500">Realisasi</dt>
                   <dd className="font-medium text-slate-700">
                     {formatRupiah(group.realisasi)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">
-                  <dt className="text-slate-400">
+                  <dt className="text-slate-500">
                     {groupSisa < 0 ? "Kelebihan" : "Tersedia"}
                   </dt>
                   <dd

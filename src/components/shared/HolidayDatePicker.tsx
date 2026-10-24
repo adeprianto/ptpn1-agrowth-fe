@@ -106,7 +106,7 @@ export function HolidayDatePicker({
               key={day}
               className={cn(
                 "py-1 text-xs font-medium",
-                index >= 5 ? "text-rose-400" : "text-slate-400",
+                index >= 5 ? "text-rose-400" : "text-slate-500",
               )}
             >
               {day}

@@ -206,7 +206,7 @@ function CustomTooltip<T extends TrendPoint>({
         </div>
       )}
       {clickable && (
-        <p className="mt-2 text-[11px] text-slate-400">
+        <p className="mt-2 text-[11px] text-slate-500">
           Klik untuk lihat rincian
         </p>
       )}
@@ -314,7 +314,7 @@ export function TrendChart<T extends TrendPoint, E extends string>({
         </div>
       </div>
 
-      <p className="mb-2 text-[11px] text-slate-400">
+      <p className="mb-2 text-[11px] text-slate-500">
         {mode === "bulanan"
           ? "Nilai di tiap bulan saja."
           : "Nilai akumulasi dari Januari sampai bulan tersebut."}

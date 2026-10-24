@@ -36,9 +36,9 @@ export function DepartemenTreeRow({
             aria-label={isOpen ? "Ciutkan" : "Perluas"}
           >
             {isOpen ? (
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
             ) : (
-              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+              <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
             )}
           </button>
         ) : (
@@ -47,7 +47,7 @@ export function DepartemenTreeRow({
 
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-700">
           {node.nama}
-          <span className="ml-2 text-xs font-normal text-slate-400">{node.kode}</span>
+          <span className="ml-2 text-xs font-normal text-slate-500">{node.kode}</span>
         </span>
 
         {node.tipe && (
@@ -56,7 +56,7 @@ export function DepartemenTreeRow({
           </Badge>
         )}
 
-        <span className="hidden shrink-0 text-xs text-slate-400 sm:inline">
+        <span className="hidden shrink-0 text-xs text-slate-500 sm:inline">
           {node.jobFunction?.nama ?? "-"}
         </span>
 

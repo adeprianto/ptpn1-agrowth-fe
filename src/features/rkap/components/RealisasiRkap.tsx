@@ -206,7 +206,7 @@ export default function RealisasiRkap() {
             </tr>
           )}
         </ReportTable>
-        <p className="mt-3 text-xs text-slate-400">
+        <p className="mt-3 text-xs text-slate-500">
           Karyawan unik pada baris Total dihitung ulang lintas kategori (bukan penjumlahan baris di atasnya),
           karena satu karyawan bisa mengikuti beberapa kategori.
         </p>
@@ -297,7 +297,7 @@ function KelompokRows({
   return (
     <>
       <tr className="border-b border-slate-200 bg-emerald-50/70">
-        <td colSpan={3} className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-emerald-900">
+        <td colSpan={3} className="px-4 py-2 text-xs font-semibold text-emerald-900">
           {label}
         </td>
         <td className="px-4 py-2 text-right text-xs font-semibold tabular-nums text-emerald-900">
@@ -309,11 +309,11 @@ function KelompokRows({
         const kosong = row.activities === 0;
 
         return (
-          <tr key={row.id} className={cn("border-b border-slate-100", kosong && "text-slate-400")}>
+          <tr key={row.id} className={cn("border-b border-slate-100", kosong && "text-slate-500")}>
             <td className="px-4 py-3 tabular-nums">{startIndex + index + 1}</td>
             <td className="px-4 py-3">
               <p className={cn("font-medium", kosong ? "text-slate-500" : "text-slate-800")}>{row.name}</p>
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-slate-500">
                 {sumberKategori(row)}
                 {!row.counts_toward_target && (
                   <Badge tone="slate" className="ml-2">
@@ -371,10 +371,10 @@ function ReportTable({
   const kosong = !loading && (!children || (Array.isArray(children) && children.flat().every((child) => !child)));
 
   return (
-    <div className={cn("overflow-x-auto rounded-2xl border border-slate-300", className)}>
+    <div className={cn("overflow-x-auto rounded-2xl border border-slate-200 bg-white", className)}>
       <table className={cn("w-full text-left text-sm text-slate-700", minWidth)}>
         <thead>
-          <tr className={cn("text-xs font-medium uppercase tracking-wide", TABLE_HEAD_CLASS)}>
+          <tr className={cn("border-b border-slate-200 text-xs font-medium", TABLE_HEAD_CLASS)}>
             {headers.map((header) => (
               <th
                 key={header.label}
@@ -392,7 +392,7 @@ function ReportTable({
         <tbody>
           {loading || kosong ? (
             <tr>
-              <td colSpan={headers.length} className="px-4 py-10 text-center text-sm text-slate-400">
+              <td colSpan={headers.length} className="px-4 py-10 text-center text-sm text-slate-500">
                 {loading ? "Memuat data..." : emptyMessage}
               </td>
             </tr>

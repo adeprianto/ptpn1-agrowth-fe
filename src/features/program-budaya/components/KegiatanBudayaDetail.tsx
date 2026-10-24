@@ -102,7 +102,7 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
             <>
               <p className="font-medium text-slate-800">{row.original.entityNama}</p>
               {row.original.entityTipe && (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   {ENTITY_TIPE_LABEL[ENTITY_TIPE_BY_TYPE[row.original.entityTipe]]}
                 </p>
               )}
@@ -119,7 +119,7 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
             return (
               <>
                 <p>{jumlahPeserta === null ? "-" : `${formatNumber(jumlahPeserta)} orang`}</p>
-                <p className="text-xs text-slate-400">{formatNumber(peserta.length)} terdaftar</p>
+                <p className="text-xs text-slate-500">{formatNumber(peserta.length)} terdaftar</p>
               </>
             );
           },
@@ -135,7 +135,7 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
             return (
               <>
                 <p>{formatNumber(jamFormal)} jam / peserta</p>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   {jamPerHari !== null && `${formatNumber(jamPerHari)} jam/hari · `}
                   total {formatNumber(totalJamLaporan(row.original))} jam
                 </p>
@@ -178,7 +178,7 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
                 Buka <ExternalLink className="h-3.5 w-3.5" />
               </a>
             ) : (
-              <span className="text-slate-400">-</span>
+              <span className="text-slate-500">-</span>
             ),
         }),
         actionsColumn<LaporanEntity>({
@@ -250,7 +250,7 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
 
       {!data ? (
         !error && (
-          <Card padding="roomy" className="text-center text-sm text-slate-400">
+          <Card padding="roomy" className="text-center text-sm text-slate-500">
             Memuat data kegiatan...
           </Card>
         )

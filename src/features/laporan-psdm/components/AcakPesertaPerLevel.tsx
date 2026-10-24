@@ -103,7 +103,7 @@ export function AcakPesertaPerLevel<TPeserta>({
   return (
     <div className="space-y-4">
       <div className="flex items-start gap-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
         <p>
           Untuk kegiatan yang pesertanya tidak tercatat (mis. daring): isi jumlah peserta, bagi
           per level BOD bila perlu, lalu karyawan dipilih <b>secara acak</b>. Sisa yang tidak
@@ -125,7 +125,7 @@ export function AcakPesertaPerLevel<TPeserta>({
 
       <div>
         <p className="text-sm font-medium text-slate-700">Pembagian per Level BOD</p>
-        <p className="mb-3 mt-0.5 text-xs text-slate-400">
+        <p className="mb-3 mt-0.5 text-xs text-slate-500">
           Opsional. Kosongkan level yang tidak ditentukan.
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

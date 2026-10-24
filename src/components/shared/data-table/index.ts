@@ -12,7 +12,7 @@
 
 // Lapisan komponen
 export { DataTable } from "./DataTable";
-export { TABLE_HEAD_CLASS } from "./tableTheme";
+export { TABLE_HEAD_BORDER_CLASS, TABLE_HEAD_CLASS } from "./tableTheme";
 export {
   DataTableProvider,
   useDataTableContext,

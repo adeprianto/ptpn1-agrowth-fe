@@ -215,7 +215,7 @@ export function RegionalCostChart() {
           { color: OVER_COLOR, label: "Melebihi RKAP" },
         ]}
       />
-      <p className="mb-1 text-right text-[11px] text-slate-400">
+      <p className="mb-1 text-right text-[11px] text-slate-500">
         Persentase di bawah nama entitas = serapan RKAP (realisasi ÷ RKAP).
       </p>
 

@@ -122,7 +122,7 @@ export function createEmployeeTableConfig(
           <>
             <p className="text-slate-700">{row.original.penempatanNama}</p>
             {row.original.penempatanInduk && (
-              <p className="text-xs text-slate-400">{row.original.penempatanInduk}</p>
+              <p className="text-xs text-slate-500">{row.original.penempatanInduk}</p>
             )}
           </>
         ),

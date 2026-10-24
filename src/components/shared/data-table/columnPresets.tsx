@@ -245,7 +245,7 @@ export function linkColumn<TRow extends RowData>({
           {getValue() as ReactNode}
         </Link>
         {subtitle?.(row.original) && (
-          <p className="text-xs text-slate-400">{subtitle(row.original)}</p>
+          <p className="text-xs text-slate-500">{subtitle(row.original)}</p>
         )}
       </>
     ),
@@ -284,7 +284,7 @@ export function titleColumn<TRow extends RowData>({
       <>
         <p className="font-medium text-slate-800">{getValue() as ReactNode}</p>
         {subtitle?.(row.original) && (
-          <p className="text-xs text-slate-400">{subtitle(row.original)}</p>
+          <p className="text-xs text-slate-500">{subtitle(row.original)}</p>
         )}
       </>
     ),

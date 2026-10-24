@@ -17,12 +17,11 @@ export function DashboardSection({
   return (
     <section className="space-y-4">
       <div>
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-green-600">
-          {eyebrow}
-        </p>
-        <h2 className="mt-1 text-xl font-bold text-slate-900">{title}</h2>
+        {/* konteks bagian, dibaca sebagai keterangan kecil, bukan label berteriak */}
+        <p className="text-sm text-slate-500">{eyebrow}</p>
+        <h2 className="mt-0.5 text-lg font-semibold text-slate-900">{title}</h2>
         {description && (
-          <p className="mt-0.5 text-sm text-slate-500">{description}</p>
+          <p className="mt-0.5 text-sm text-slate-600">{description}</p>
         )}
       </div>
       {children}

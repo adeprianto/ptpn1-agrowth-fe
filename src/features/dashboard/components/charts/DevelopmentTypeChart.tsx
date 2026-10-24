@@ -53,7 +53,7 @@ export function DevelopmentTypeList() {
       </div>
 
       {/* Keterangan satuan, supaya angka "6.355" dkk tidak ambigu */}
-      <p className="mb-2 text-right text-[10px] text-slate-400">
+      <p className="mb-2 text-right text-[11px] text-slate-500">
         Nilai dalam Juta Rupiah
       </p>
 
@@ -75,7 +75,7 @@ export function DevelopmentTypeList() {
                     {formatMillions(item.value)}
                   </span>
 
-                  <span className="w-10 text-right text-xs font-medium text-slate-400">
+                  <span className="w-10 text-right text-xs font-medium text-slate-500">
                     {formatPercentage(item.value)}
                   </span>
                 </div>

@@ -406,7 +406,7 @@ function UploadPreview({
       {preview.reports.length > 0 && (
         <div className="overflow-x-auto rounded-lg border border-slate-200">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <thead className="border-b border-slate-200 bg-white text-left text-xs font-medium text-slate-500">
               <tr>
                 <th className="px-3 py-2">Status</th>
                 <th className="px-3 py-2">Program</th>

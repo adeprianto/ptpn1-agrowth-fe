@@ -79,7 +79,7 @@ export function PesertaBudayaTable({ peserta, onRemove, disabled = false }: Pese
                       aria-label={`Keluarkan ${row.original.nama} dari peserta`}
                       disabled={disabled}
                       onClick={() => onRemove(row.original.pegawaiId)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+                      className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                     >
                       <X className="h-4 w-4" />
                     </button>

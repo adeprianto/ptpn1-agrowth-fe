@@ -3,8 +3,7 @@
 import {
   Clock,
   FilePlus,
-  Hourglass,
-  Trash2,
+  FileText,
   UserCheck,
   Users,
   Wallet,
@@ -188,44 +187,20 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
 /** Tampilan saat belum ada satu pun program pelatihan yang bisa dilaporkan. */
 function BelumAdaPelatihan({ section }: { section: LaporanSection }) {
   return (
-    <div className="relative mx-auto w-full overflow-hidden rounded-lg border border-slate-300 bg-white p-5 shadow-sm sm:p-10">
-      {/* Latar belakang gradien kiri & kanan */}
-      <div className="pointer-events-none absolute inset-y-0 left-0 w-64 bg-linear-to-r from-green-50/70 to-transparent"></div>
-      <div className="pointer-events-none absolute inset-y-0 right-0 w-64 bg-linear-to-l from-green-50/70 to-transparent"></div>
+    <div className="mx-auto w-full rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-12 sm:px-10">
+      <div className="flex flex-col items-center text-center">
+        <FileText aria-hidden className="mb-4 h-10 w-10 text-slate-300" />
 
-      <div className="relative z-10 flex flex-col items-center text-center">
-        {/* Ilustrasi ikon */}
-        <div className="relative mb-6 flex h-36 w-36 items-center justify-center rounded-3xl bg-gray-50/50">
-          <div className="absolute inset-2 rounded-full border-2 border-dashed border-gray-200"></div>
-          <div className="relative flex h-24 w-20 flex-col items-center justify-center rounded-xl border border-gray-100 bg-white shadow-sm">
-            <div className="mb-2 h-1 w-8 rounded-full bg-gray-200"></div>
-            <div className="mb-2 h-1 w-12 rounded-full bg-gray-200"></div>
-            <div className="mb-2 h-1 w-10 rounded-full bg-gray-200"></div>
-            <div className="mt-2 flex w-full justify-around px-2">
-              <div className="h-4 w-2 rounded-sm bg-gray-200"></div>
-              <div className="h-6 w-2 rounded-sm bg-gray-200"></div>
-              <div className="h-5 w-2 rounded-sm bg-green-400"></div>
-            </div>
-
-            <div className="absolute -left-3 -top-3 flex h-8 w-8 items-center justify-center rounded-full border border-gray-100 bg-white text-gray-500 shadow-sm">
-              <Hourglass size={14} />
-            </div>
-            <div className="absolute -bottom-3 -right-3 flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-[#004d40] text-white shadow-sm">
-              <Trash2 size={18} />
-            </div>
-          </div>
-        </div>
-
-        <span className="mb-6 rounded-full bg-gray-200 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-gray-600">
+        <span className="mb-3 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
           Status Rekapitulasi: Nihil
         </span>
 
-        <h2 className="mb-4 text-3xl font-bold text-[#003d2b]">
+        <h2 className="mb-2 text-xl font-semibold text-slate-900">
           Belum Ada Data {section.title}
         </h2>
         {section.kategoriRkap ? (
           <>
-            <p className="mb-10 max-w-3xl text-sm leading-relaxed text-gray-600">
+            <p className="mb-6 max-w-2xl text-sm leading-relaxed text-slate-600">
               Belum ada program pelatihan berkategori pembiayaan ini. Program
               tampil di sini setelah kategori pembiayaannya diatur ke kategori
               ini di form Program Pelatihan; laporannya lalu bisa ditambah
@@ -243,7 +218,7 @@ function BelumAdaPelatihan({ section }: { section: LaporanSection }) {
           </>
         ) : (
           <>
-            <p className="mb-10 max-w-3xl text-sm leading-relaxed text-gray-600">
+            <p className="mb-6 max-w-2xl text-sm leading-relaxed text-slate-600">
               Laporan realisasi dibuat dari program pelatihan. Belum ada program
               pelatihan yang tersedia — tambahkan program pelatihan terlebih dahulu,
               lalu kembali ke halaman ini untuk melaporkan realisasinya.

@@ -37,7 +37,7 @@ export function EntityInfoCard({
       </div>
 
       <div className="mt-5">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+        <p className="text-xs text-slate-500">
           {indukOrganisasiLabel}
         </p>
         <p className="mt-1 text-sm font-semibold text-slate-800">
@@ -45,7 +45,7 @@ export function EntityInfoCard({
         </p>
       </div>
 
-      <div className="mt-4 flex h-40 items-center justify-center rounded-xl bg-slate-100 text-xs text-slate-400">
+      <div className="mt-4 flex h-40 items-center justify-center rounded-xl bg-slate-100 text-xs text-slate-500">
         Peta lokasi kantor — menyusul
       </div>
     </div>

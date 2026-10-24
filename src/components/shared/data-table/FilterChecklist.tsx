@@ -56,7 +56,7 @@ export function FilterChecklist({
   return (
     <div className="space-y-2">
       <div className="relative">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
         <input
           autoFocus={autoFocus}
           type="text"
@@ -96,7 +96,7 @@ export function FilterChecklist({
         )}
       >
         {visible.length === 0 && (
-          <p className="px-3 py-4 text-center text-xs text-slate-400">
+          <p className="px-3 py-4 text-center text-xs text-slate-500">
             {options.length === 0 ? "Belum ada data" : "Tidak ada yang cocok"}
           </p>
         )}
@@ -111,7 +111,7 @@ export function FilterChecklist({
           return (
             <div key={option.value}>
               {header && (
-                <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <p className="px-3 pb-1 pt-2 text-xs font-medium text-slate-500">
                   {header}
                 </p>
               )}
@@ -131,7 +131,7 @@ export function FilterChecklist({
         })}
 
         {matches.length > MAX_VISIBLE_OPTIONS && (
-          <p className="px-3 py-2 text-center text-[11px] text-slate-400">
+          <p className="px-3 py-2 text-center text-[11px] text-slate-500">
             {(matches.length - MAX_VISIBLE_OPTIONS).toLocaleString("id-ID")} nilai
             lain disembunyikan — persempit dengan kotak cari
           </p>

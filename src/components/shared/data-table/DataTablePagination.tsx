@@ -92,7 +92,7 @@ export function DataTablePagination({
           </select>
           per halaman
         </label>
-        <span className="text-slate-400">
+        <span className="text-slate-500">
           {totalRows === 0
             ? "Tidak ada data"
             : `Menampilkan ${from.toLocaleString("id-ID")}–${to.toLocaleString(
@@ -107,7 +107,7 @@ export function DataTablePagination({
             type="button"
             onClick={() => onPageIndexChange(currentPage - 2)}
             disabled={currentPage === 1}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
             aria-label="Halaman sebelumnya"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -138,7 +138,7 @@ export function DataTablePagination({
                   "transition-colors",
                   // keadaan
                   page === currentPage
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-emerald-700 text-white"
                     : "text-slate-500 hover:bg-slate-100",
                 )}
               >
@@ -151,7 +151,7 @@ export function DataTablePagination({
             type="button"
             onClick={() => onPageIndexChange(currentPage)}
             disabled={currentPage === totalPages}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
             aria-label="Halaman berikutnya"
           >
             <ChevronRight className="h-4 w-4" />

@@ -484,7 +484,7 @@ export default function AngkatanPldpForm({
                 className="grid grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-[12rem_1fr_1fr]"
               >
                 <p className="flex items-center gap-2 pt-2 text-sm font-semibold text-slate-700 sm:pt-8">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-900 text-xs text-white">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold text-emerald-800">
                     {index + 1}
                   </span>
                   {tahap.label}
@@ -712,7 +712,7 @@ export default function AngkatanPldpForm({
         <CardHeader
           title={
             <span className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-slate-400" />
+              <Users className="h-5 w-5 text-slate-500" />
               Daftar Peserta Angkatan
               <Badge tone="emerald">{jumlahPeserta} Peserta</Badge>
             </span>

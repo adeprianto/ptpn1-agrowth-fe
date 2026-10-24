@@ -33,18 +33,18 @@ function KpiTile({
   captionColor?: string;
 }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-[0_3px_10px_rgb(0,0,0,0.2)]">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+    <div className="rounded-2xl border border-slate-200 bg-white p-5">
+      <p className="text-sm text-slate-500">
         {label}
       </p>
       <p
-        className="mt-1 text-lg font-bold text-slate-900"
+        className="mt-1 text-xl font-semibold tabular-nums text-slate-900"
         style={{ color: valueColor }}
       >
         {value}
       </p>
       <p
-        className="mt-0.5 text-[11px] text-slate-400"
+        className="mt-0.5 text-xs text-slate-500"
         style={{ color: captionColor }}
       >
         {caption}

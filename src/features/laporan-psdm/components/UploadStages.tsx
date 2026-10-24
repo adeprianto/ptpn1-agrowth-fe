@@ -97,7 +97,7 @@ export function UploadStages({
             <span
               className={cn(
                 "whitespace-nowrap text-sm",
-                statuses[index] === "waiting" ? "text-slate-400" : "font-medium text-slate-700",
+                statuses[index] === "waiting" ? "text-slate-500" : "font-medium text-slate-700",
                 statuses[index] === "failed" && "text-rose-700",
               )}
             >
@@ -173,7 +173,7 @@ function StepBadge({ status, number }: { status: StepStatus; number: number }) {
         </span>
       );
     default:
-      return <span className={cn(base, "bg-slate-100 text-slate-400")}>{number}</span>;
+      return <span className={cn(base, "bg-slate-100 text-slate-500")}>{number}</span>;
   }
 }
 

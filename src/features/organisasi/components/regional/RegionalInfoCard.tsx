@@ -14,7 +14,7 @@ export function RegionalInfoCard({
   indukOrganisasi,
 }: RegionalInfoCardProps) {
   return (
-    <div className="h-full rounded-2xl border border-slate-300 bg-white p-5">
+    <div className="h-full rounded-2xl border border-slate-200 bg-white p-5">
       <h3 className="text-base font-bold text-slate-900">Informasi Regional</h3>
 
       <div className="mt-4 space-y-3 text-sm text-slate-500">
@@ -33,7 +33,7 @@ export function RegionalInfoCard({
       </div>
 
       <div className="mt-5">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+        <p className="text-xs text-slate-500">
           Induk Organisasi
         </p>
         <p className="mt-1 text-sm font-semibold text-slate-800">
@@ -41,7 +41,7 @@ export function RegionalInfoCard({
         </p>
       </div>
 
-      <div className="mt-4 flex h-40 items-center justify-center rounded-xl bg-slate-100 text-xs text-slate-400">
+      <div className="mt-4 flex h-40 items-center justify-center rounded-xl bg-slate-100 text-xs text-slate-500">
         Peta lokasi kantor — menyusul
       </div>
     </div>

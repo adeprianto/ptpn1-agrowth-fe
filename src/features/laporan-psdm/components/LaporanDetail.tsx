@@ -107,7 +107,7 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
 
       {!form ? (
         !laporan.error && (
-          <Card padding="roomy" className="text-center text-sm text-slate-400">
+          <Card padding="roomy" className="text-center text-sm text-slate-500">
             Memuat data laporan...
           </Card>
         )

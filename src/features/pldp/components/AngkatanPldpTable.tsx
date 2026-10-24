@@ -70,7 +70,7 @@ export function createAngkatanTableConfig({
         },
         // PLDP I & II tidak dibagi per bidang
         cell: ({ row }) =>
-          row.original.bidang ? row.original.bidangLabel : <span className="text-slate-400">-</span>,
+          row.original.bidang ? row.original.bidangLabel : <span className="text-slate-500">-</span>,
       }),
       col.accessor((row) => row.lokasi ?? "", {
         id: "location",
@@ -119,10 +119,10 @@ export function createAngkatanTableConfig({
             <>
               <p>
                 {nominalBiaya === null ? "-" : formatRupiah(nominalBiaya)}
-                {nominalBiaya !== null && <span className="text-xs text-slate-400"> / peserta</span>}
+                {nominalBiaya !== null && <span className="text-xs text-slate-500"> / peserta</span>}
               </p>
               {biayaLayanan !== null && (
-                <p className="text-xs text-slate-400">+ layanan {formatRupiah(biayaLayanan)}</p>
+                <p className="text-xs text-slate-500">+ layanan {formatRupiah(biayaLayanan)}</p>
               )}
             </>
           );

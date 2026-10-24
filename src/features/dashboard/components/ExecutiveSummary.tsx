@@ -23,7 +23,8 @@ import {
   type Level,
 } from "./charts/dashboardDummyData";
 
-const GAUGE_COLOR = "#4f46e5";
+// hijau merek (emerald-600) pada angka utama layar: serapan RKAP
+const GAUGE_COLOR = "#059669";
 const JAM_COLOR = "#3b82f6";
 
 const sumBy = <T,>(items: T[], value: (item: T) => number) =>
@@ -65,11 +66,11 @@ function SummaryCard({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-[0_3px_10px_rgb(0,0,0,0.2)]">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+    <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5">
+      <p className="text-xs text-slate-500">
         {eyebrow}
       </p>
-      <h3 className="mt-1 text-sm font-semibold text-slate-800">{title}</h3>
+      <h3 className="mt-0.5 text-sm font-semibold text-slate-900">{title}</h3>
       {/* @container: isi kartu menyesuaikan lebar kartu, bukan lebar layar */}
       <div className="@container mt-4 flex flex-1 flex-col">{children}</div>
     </div>
@@ -115,7 +116,7 @@ function NeedleGauge({ percent }: { percent: number }) {
         <p className="text-lg font-bold text-slate-800">
           {formatPercent(percent)}
         </p>
-        <p className="text-[11px] text-slate-400">dari RKAP terpakai</p>
+        <p className="text-[11px] text-slate-500">dari RKAP terpakai</p>
       </div>
     </div>
   );
@@ -128,22 +129,22 @@ function BudgetSummaryCard() {
     <SummaryCard eyebrow="Keuangan RKAP" title="Konsolidasi Biaya Pengembangan">
       <NeedleGauge percent={share(realisasi, anggaran)} />
 
-      <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-100 p-3 @[16rem]:grid-cols-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-3 @[16rem]:grid-cols-2">
         <div>
-          <p className="text-[10px] text-slate-500">Realisasi Penyerapan</p>
+          <p className="text-[11px] text-slate-500">Realisasi Penyerapan</p>
           <p className="mt-0.5 text-sm font-bold text-slate-800">
             {formatMiliar(realisasi)}
           </p>
-          <p className="whitespace-nowrap text-[10px] text-slate-400">
+          <p className="whitespace-nowrap text-[11px] text-slate-500">
             {formatRupiah(realisasi)}
           </p>
         </div>
         <div className="@[16rem]:text-right">
-          <p className="text-[10px] text-slate-500">RKAP</p>
+          <p className="text-[11px] text-slate-500">RKAP</p>
           <p className="mt-0.5 text-sm font-bold text-slate-800">
             {formatMiliar(anggaran)}
           </p>
-          <p className="whitespace-nowrap text-[10px] text-slate-400">
+          <p className="whitespace-nowrap text-[11px] text-slate-500">
             {formatRupiah(anggaran)}
           </p>
         </div>
@@ -285,14 +286,14 @@ function ParticipantSummaryCard() {
 
       <div className="mt-3 space-y-1.5 rounded-lg border border-slate-200 p-3 text-[11px]">
         <div className="flex justify-between gap-2">
-          <span className="text-slate-400">Dominasi Segmen</span>
+          <span className="text-slate-500">Dominasi Segmen</span>
           <span className="font-semibold text-slate-700">
             {dominan.map((item) => levelLabel(item.level)).join(" & ")} (
             {formatPercent(dominanShare)})
           </span>
         </div>
         <div className="flex justify-between gap-2">
-          <span className="text-slate-400">Rasio Karpim : Karpel</span>
+          <span className="text-slate-500">Rasio Karpim : Karpel</span>
           <span className="font-semibold text-slate-700">
             1 :{" "}
             {karpim > 0 ? (karpel / karpim).toFixed(1).replace(".", ",") : "-"}{" "}
@@ -338,7 +339,7 @@ function TrainingHourSummaryCard() {
       <p className="text-[11px] text-slate-500">Volume Pelaksanaan Jam</p>
       <p className="text-2xl font-bold text-slate-800">
         {formatNumber(realisasi)}
-        <span className="text-xs font-normal text-slate-400">
+        <span className="text-xs font-normal text-slate-500">
           {" "}
           / {formatNumber(target)} Jam
         </span>
@@ -353,7 +354,7 @@ function TrainingHourSummaryCard() {
           }}
         />
       </div>
-      <div className="mt-1.5 flex justify-between text-[11px] text-slate-400">
+      <div className="mt-1.5 flex justify-between text-[11px] text-slate-500">
         <span>0 Jam</span>
         <span className="font-medium text-slate-600">
           {formatPercent(share(realisasi, target))} RKAP tercapai
@@ -363,18 +364,18 @@ function TrainingHourSummaryCard() {
 
       <div className="mt-3 grid grid-cols-2 gap-3 rounded-lg border border-slate-200 p-3">
         <div>
-          <p className="text-[10px] text-slate-400">Rata-rata Bulanan</p>
+          <p className="text-[11px] text-slate-500">Rata-rata Bulanan</p>
           <p className="text-sm font-bold text-slate-800">
             {formatDecimal(realisasi / BULAN_BERJALAN, 1)} Jam
           </p>
-          <p className="text-[10px] text-green-600">per bulan</p>
+          <p className="text-[11px] text-slate-500">per bulan</p>
         </div>
         <div>
-          <p className="text-[10px] text-slate-400">Rasio Jam / Peserta</p>
+          <p className="text-[11px] text-slate-500">Rasio Jam / Peserta</p>
           <p className="text-sm font-bold text-slate-800">
             {peserta > 0 ? formatDecimal(realisasi / peserta, 2) : "-"} Jam
           </p>
-          <p className="text-[10px] text-green-600">per karyawan</p>
+          <p className="text-[11px] text-slate-500">per karyawan</p>
         </div>
       </div>
 
@@ -473,7 +474,7 @@ function TrainingHourSummaryCard() {
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-slate-200 p-3 text-[11px]">
-        <span className="text-slate-400">Bidang pembelajaran dominan</span>
+        <span className="text-slate-500">Bidang pembelajaran dominan</span>
         <span className="text-right font-semibold text-slate-700">
           {bidangDominan.bidang} ({formatNumber(bidangDominan.realisasi)} jam ·{" "}
           {formatPercent(share(bidangDominan.realisasi, realisasi))})

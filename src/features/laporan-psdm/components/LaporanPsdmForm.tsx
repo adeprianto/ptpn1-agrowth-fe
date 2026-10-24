@@ -446,7 +446,7 @@ export default function LaporanPsdmForm({
 
           <div data-field-error={errors.tanggalLibur ? true : undefined}>
             <p className="text-sm font-medium text-slate-700">Tanggal Libur</p>
-            <p className="mb-3 mt-0.5 text-xs text-slate-400">
+            <p className="mb-3 mt-0.5 text-xs text-slate-500">
               Klik tanggal yang libur (bisa lebih dari satu). Sabtu/Minggu tidak
               otomatis dihitung libur.
             </p>

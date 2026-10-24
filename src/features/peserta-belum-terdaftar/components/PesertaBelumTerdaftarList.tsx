@@ -48,7 +48,7 @@ function buildColumns(startIndex: number, entityOptions: FilterOption[], onEdit:
       header: "Nama",
       meta: { search: { placeholder: "Cari nama..." }, width: "min-w-56", cellClassName: "font-medium text-slate-800" },
       cell: ({ row }) =>
-        row.original.nama ?? <span className="font-normal italic text-slate-400">belum diisi</span>,
+        row.original.nama ?? <span className="font-normal italic text-slate-500">belum diisi</span>,
     }),
     col.accessor((row) => row.levelBod ?? "", {
       id: "level_bod",

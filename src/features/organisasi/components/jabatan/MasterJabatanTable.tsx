@@ -101,7 +101,7 @@ export function createMasterPositionTableConfig({
           return (
             <>
               <p className="text-slate-700">{organisasi?.name ?? "-" }</p>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-500">
                 {organisasi ? getEntityLabel(organisasi.entityCode) : "" }
               </p>
             </>

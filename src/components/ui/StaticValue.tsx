@@ -36,7 +36,7 @@ export function StaticValue({
         // teks
         "text-sm",
         // keadaan
-        isEmpty ? "text-slate-400" : "text-slate-600",
+        isEmpty ? "text-slate-500" : "text-slate-600",
         className,
       )}
     >

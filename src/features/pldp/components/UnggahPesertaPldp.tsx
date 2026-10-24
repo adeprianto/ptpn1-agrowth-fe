@@ -62,7 +62,7 @@ export function UnggahPesertaPldp({ onImport }: UnggahPesertaPldpProps) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl bg-slate-50 p-4">
         <div className="flex items-start gap-2 text-sm text-slate-600">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           <p>
             Unduh template, isi satu <b>NIK</b> karyawan per baris, lalu unggah kembali.
             Karyawan dari file akan <b>ditambahkan</b> ke daftar peserta yang sudah ada.
