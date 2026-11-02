@@ -18,7 +18,6 @@ export type TrainingHrDevelopmentType =
   | "public_training"
   | "kursus_jabatan"
   | "benchmarking"
-  | "program_budaya"
   | "sertifikasi";
 
 export const TRAINING_HR_DEVELOPMENT_TYPE_LABEL: Record<
@@ -31,7 +30,6 @@ export const TRAINING_HR_DEVELOPMENT_TYPE_LABEL: Record<
   public_training: "Public Training",
   kursus_jabatan: "Kursus Jabatan",
   benchmarking: "Benchmarking",
-  program_budaya: "Program Budaya",
   sertifikasi: "Sertifikasi",
 };
 
@@ -76,10 +74,11 @@ export interface TrainingResource {
   /** Kode program, mis. "BODC-SC-47"; null kalau belum diisi */
   code: string | null;
   name: string;
+  /**
+   * Kategori pembelajaran. Program tidak punya financing: financing
+   * ditentukan per laporan di halaman PSDM.
+   */
   hr_development_type: TrainingHrDevelopmentType | null;
-  /** Kategori pembiayaan (kategori RKAP) bawaan program; null pada data lama */
-  rkap_category_id: number | null;
-  rkap_category?: { id: number; code: string; name: string } | null;
   competency_type: TrainingCompetencyType | null;
   learning_sector: TrainingLearningSector | null;
   description: string | null;
@@ -103,6 +102,12 @@ export interface TrainingResource {
  * `training_tags` dengan daftar ini, bukan menambahkannya.
  */
 export interface TrainingPayload {
+  /**
+   * Kode program; unik, dan backend menyimpannya dalam huruf besar. Tidak
+   * dikirim kalau kosong: saat tambah backend membuat kode otomatis, saat
+   * edit kode lama dipertahankan (mengirim `null` justru menghapusnya).
+   */
+  code?: string;
   name: string;
   /**
    * Wajib diisi saat menyimpan. Berbeda dengan `TrainingResource.vendor_id`
@@ -111,8 +116,6 @@ export interface TrainingPayload {
    */
   vendor_id: number;
   hr_development_type: TrainingHrDevelopmentType;
-  /** Wajib kecuali Program Budaya (backend mengisinya sendiri) */
-  rkap_category_id: number | null;
   competency_type: TrainingCompetencyType;
   learning_sector: TrainingLearningSector;
   description: string | null;
@@ -130,6 +133,7 @@ export interface TrainingNextCodeResource {
 
 /** Kolom yang bisa di-sort di tabel pelatihan (sama dengan whitelist backend). */
 export type TrainingSortKey =
+  | "code"
   | "name"
   | "vendor"
   | "hr_development_type"

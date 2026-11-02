@@ -1,7 +1,11 @@
+import type { TrainingHistoryResource } from "./employee";
 import type { EntityType } from "./entity";
 
 /** incomplete = isian wajib belum lengkap; complete = lengkap tapi belum di data karyawan; resolved = sudah dipindah ke karyawan */
-export type UnregisteredParticipantStatus = "incomplete" | "complete" | "resolved";
+export type UnregisteredParticipantStatus =
+  | "incomplete"
+  | "complete"
+  | "resolved";
 
 /** app/Http/Resources/UnregisteredParticipantResource.php */
 export interface UnregisteredParticipantResource {
@@ -31,9 +35,25 @@ export interface UnregisteredParticipantResource {
     duration_learning_hours: number;
     total_cost: number;
   }>;
+  /** Hanya di detail: riwayat PSDM + PLDP, sama bentuknya dengan detail pegawai */
+  pelatihan?: TrainingHistoryResource;
+  program_batches_count?: number;
+  /** Hanya di detail: angkatan PLDP yang memuat peserta ini */
+  program_batches?: Array<{
+    id: number;
+    program_code: string | null;
+    program_name: string | null;
+    batch_number: number | null;
+    sector: string | null;
+    start_date: string | null;
+    end_date: string | null;
+  }>;
 }
 
-export type UnregisteredParticipantSummary = Record<UnregisteredParticipantStatus, number>;
+export type UnregisteredParticipantSummary = Record<
+  UnregisteredParticipantStatus,
+  number
+>;
 
 /** PUT /unregistered-participants/{id}: isian yang tidak dikirim tidak diubah */
 export interface UnregisteredParticipantPayload {

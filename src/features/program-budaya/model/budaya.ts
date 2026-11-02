@@ -3,11 +3,11 @@
  *
  * Satu program (Culture Booster, Go-Digi, ...) punya banyak kegiatan. Satu
  * kegiatan dilaporkan oleh banyak entity (Head Office / Regional): tiap
- * laporan membawa jumlah peserta, jam formal learning, dan biayanya sendiri,
- * lalu daftar karyawan pesertanya.
+ * laporan membawa jam formal learning dan biayanya sendiri, lalu daftar
+ * karyawan pesertanya.
  *
- * Jumlah peserta adalah angka yang diinput, bukan hitungan daftar peserta —
- * daftarnya boleh diisi belakangan (dipilih manual atau diacak per level BOD).
+ * Jumlah peserta tidak diinput: jumlahnya adalah banyaknya karyawan di daftar
+ * peserta tiap entity (dipilih manual atau diacak per level BOD), tanpa batas.
  */
 import {
   Coffee,
@@ -33,6 +33,7 @@ import {
   type CultureActivityResource,
   type CultureCategory,
   type CultureProgramGroup,
+  type CultureProgramPayload,
   type CultureProgramResource,
 } from "@/types/api/budaya";
 import type { EntityType } from "@/types/api/entity";
@@ -61,28 +62,41 @@ export function kategoriTone(kategori: KategoriKegiatan | null): BadgeTone {
   return kategori ? KATEGORI_TONE[kategori] : "slate";
 }
 
-/** Urutan dan judul kelompok program di halaman hub. */
+/**
+ * Tiga kelompok program yang selalu ada tiap tahun (namanya yang berganti).
+ * Urutan di sini = urutan tampil di hub dan halaman master.
+ */
 export const KELOMPOK_PROGRAM: {
   value: KelompokProgram;
   label: string;
+  /** Label ringkas untuk dropdown dan badge */
+  short: string;
   desc: string;
 }[] = [
   {
     value: "utama",
     label: "Program Utama",
-    desc: "Lima program utama budaya perusahaan.",
+    short: "Utama",
+    desc: "Program utama budaya perusahaan.",
   },
   {
     value: "well_being",
     label: "(EWP) Employee Well Being Program",
+    short: "Well-being",
     desc: "Kegiatan kesejahteraan karyawan: fisik, psikologis, dan finansial.",
   },
   {
     value: "participatory",
     label: "Participatory",
+    short: "Participatory",
     desc: "Kegiatan budaya lain di luar program utama dan well-being.",
   },
 ];
+
+export const KELOMPOK_OPTIONS = KELOMPOK_PROGRAM.map((kelompok) => ({
+  value: kelompok.value,
+  label: kelompok.label,
+}));
 
 /* -------------------------------------------------------------------------- */
 /* Program                                                                     */
@@ -91,6 +105,7 @@ export const KELOMPOK_PROGRAM: {
 export interface ProgramBudaya {
   id: string;
   nama: string;
+  tahun: number;
   kelompok: KelompokProgram;
   kelompokLabel: string;
   /** Kegiatan yang boleh dilihat akun ini */
@@ -105,9 +120,9 @@ interface TampilanProgram {
 }
 
 /**
- * Ikon, warna, dan keterangan kartu tiap program, dicocokkan lewat nama
- * (nama program dipakai sebagai kunci juga di backend). Program baru yang
- * belum terdaftar di sini memakai tampilan kelompoknya.
+ * Ikon, warna, dan keterangan kartu program-program awal, dicocokkan lewat
+ * nama. Nama program berganti tiap tahun, jadi program yang tidak terdaftar
+ * di sini memakai tampilan kelompoknya (TAMPILAN_KELOMPOK).
  */
 const TAMPILAN_PROGRAM: Record<string, TampilanProgram> = {
   "Culture Booster": {
@@ -166,6 +181,27 @@ const TAMPILAN_PROGRAM: Record<string, TampilanProgram> = {
   },
 };
 
+const TAMPILAN_KELOMPOK: Record<KelompokProgram, TampilanProgram> = {
+  utama: {
+    icon: Sparkles,
+    colorClass: "bg-primary-100 text-primary-700",
+    tone: "emerald",
+    desc: "Kegiatan program utama beserta laporan tiap entity.",
+  },
+  well_being: {
+    icon: HeartPulse,
+    colorClass: "bg-secondary-100 text-secondary-700",
+    tone: "rose",
+    desc: "Kegiatan well-being karyawan beserta laporan tiap entity.",
+  },
+  participatory: {
+    icon: HandHeart,
+    colorClass: "bg-tertiary-100 text-tertiary-700",
+    tone: "blue",
+    desc: "Kegiatan participatory beserta laporan tiap entity.",
+  },
+};
+
 const TAMPILAN_BAWAAN: TampilanProgram = {
   icon: Sparkles,
   colorClass: "bg-slate-200 text-slate-700",
@@ -173,17 +209,47 @@ const TAMPILAN_BAWAAN: TampilanProgram = {
   desc: "Kegiatan program budaya beserta laporan tiap entity.",
 };
 
-export function tampilanProgram(nama: string): TampilanProgram {
-  return TAMPILAN_PROGRAM[nama] ?? TAMPILAN_BAWAAN;
+export function tampilanProgram(nama: string, kelompok: KelompokProgram | null): TampilanProgram {
+  return TAMPILAN_PROGRAM[nama] ?? (kelompok ? TAMPILAN_KELOMPOK[kelompok] : TAMPILAN_BAWAAN);
+}
+
+/** Tahun-tahun yang punya program, terbaru dulu. */
+export function daftarTahunProgram(programs: ProgramBudaya[]): number[] {
+  return [...new Set(programs.map((program) => program.tahun))].sort((a, b) => b - a);
+}
+
+/**
+ * Tahun yang dibuka pertama kali: tahun berjalan bila sudah ada programnya,
+ * kalau belum tahun terbaru yang ada, kalau kosong sama sekali tahun berjalan.
+ */
+export function tahunAwal(tahunTersedia: number[]): number {
+  const sekarang = new Date().getFullYear();
+  return tahunTersedia.includes(sekarang) ? sekarang : tahunTersedia[0] ?? sekarang;
 }
 
 export function toProgram(resource: CultureProgramResource): ProgramBudaya {
   return {
     id: String(resource.id),
     nama: resource.name,
+    tahun: resource.year,
     kelompok: resource.program_group.value,
     kelompokLabel: resource.program_group.label,
     jumlahKegiatan: resource.activities_count ?? 0,
+  };
+}
+
+/** Isian form master program; tahun disimpan sebagai teks seperti input lain. */
+export interface ProgramFormValues {
+  nama: string;
+  tahun: string;
+  kelompok: KelompokProgram | "";
+}
+
+export function toProgramPayload(form: ProgramFormValues): CultureProgramPayload {
+  return {
+    name: form.nama.trim(),
+    year: Number(form.tahun),
+    program_group: form.kelompok as KelompokProgram,
   };
 }
 
@@ -206,8 +272,6 @@ export interface LaporanEntity {
   entityNama: string;
   entityTipe: EntityType | null;
   linkDokumentasi: string | null;
-  /** Jumlah peserta yang diinput; null = belum diisi */
-  jumlahPeserta: number | null;
   jamPerHari: number | null;
   /** Jam formal learning per peserta */
   jamFormal: number | null;
@@ -226,6 +290,8 @@ export interface KegiatanBudaya {
   id: string;
   programId: string;
   programNama: string;
+  programKelompok: KelompokProgram | null;
+  programTahun: number | null;
   nama: string;
   deskripsi: string | null;
   kategori: KategoriKegiatan | null;
@@ -240,7 +306,7 @@ export interface KegiatanBudaya {
   hariEfektif: number | null;
   /** Nama entity yang sudah melaporkan kegiatan ini */
   entityPelapor: string[];
-  /** Jumlah peserta seluruh laporan entity */
+  /** Karyawan di daftar peserta seluruh laporan entity */
   jumlahPeserta: number;
   totalBiaya: number;
 }
@@ -284,7 +350,6 @@ export function toLaporanEntity(
     entityNama: resource.entity?.name ?? "-",
     entityTipe: resource.entity?.type ?? null,
     linkDokumentasi: resource.documentation_url,
-    jumlahPeserta: resource.total_participants,
     jamPerHari: resource.learning_hours_per_day,
     jamFormal: resource.formal_learning_hours,
     biayaPelatihan: resource.learning_cost,
@@ -306,6 +371,8 @@ export function toKegiatan(resource: CultureActivityResource): KegiatanBudaya {
     id: String(resource.id),
     programId: String(resource.program?.id ?? ""),
     programNama: resource.program?.name ?? "-",
+    programKelompok: resource.program?.program_group.value ?? null,
+    programTahun: resource.program?.year ?? null,
     nama: resource.name,
     deskripsi: resource.description,
     kategori: resource.category.value,
@@ -415,7 +482,6 @@ export function toKegiatanPayload(
 export interface LaporanEntityFormValues {
   entityId: string;
   linkDokumentasi: string;
-  jumlahPeserta: string;
   jamPerHari: string;
   jamFormal: string;
   biayaPelatihan: string;
@@ -427,7 +493,6 @@ export interface LaporanEntityFormValues {
 export const emptyLaporanEntityForm: LaporanEntityFormValues = {
   entityId: "",
   linkDokumentasi: "",
-  jumlahPeserta: "",
   jamPerHari: "",
   jamFormal: "",
   biayaPelatihan: "",
@@ -446,7 +511,6 @@ export function toLaporanEntityFormValues(
   return {
     entityId: data.entityId,
     linkDokumentasi: data.linkDokumentasi ?? "",
-    jumlahPeserta: text(data.jumlahPeserta),
     jamPerHari: text(data.jamPerHari),
     jamFormal: text(data.jamFormal),
     biayaPelatihan: biayaText(data.biayaPelatihan),
@@ -479,7 +543,6 @@ export function toLaporanEntityPayload(
   return {
     ...(baru ? { entity_id: Number(form.entityId) } : {}),
     documentation_url: orNull(form.linkDokumentasi),
-    total_participants: numberOrNull(form.jumlahPeserta),
     learning_hours_per_day: numberOrNull(form.jamPerHari),
     formal_learning_hours: numberOrNull(form.jamFormal),
     learning_cost: Number(form.biayaPelatihan || 0),

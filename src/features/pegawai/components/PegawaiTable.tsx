@@ -86,12 +86,14 @@ export function createEmployeeTableConfig(
   return defineTableConfig<Pegawai>({
     getRowId: (row) => row.id,
     tableClassName: "min-w-320",
+    globalSearch: { placeholder: "Cari nama atau NIK (SAP) pegawai...", label: "Cari pegawai" },
     density: "compact",
     emptyMessage: "Tidak ada pegawai yang cocok dengan pencarian atau filter.",
     columns: col.columns([
       col.accessor("nik", {
         header: "NIK (SAP)",
         meta: {
+          sticky: true,
           search: { placeholder: "Cari NIK..." },
           nowrap: true,
           cellClassName: "font-mono text-xs text-slate-600",
@@ -100,7 +102,7 @@ export function createEmployeeTableConfig(
       col.accessor("nama", {
         id: "name",
         header: "Nama Pegawai",
-        meta: { search: { placeholder: "Cari nama..." } },
+        meta: { sticky: true, search: { placeholder: "Cari nama..." } },
         cell: ({ getValue }) => (
           <span className="font-medium text-slate-800">{getValue()}</span>
         ),

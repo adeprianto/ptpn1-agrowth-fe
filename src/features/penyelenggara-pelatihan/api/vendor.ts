@@ -50,6 +50,22 @@ export async function getVendorList(
   return { rows: data.map(toVendor), meta };
 }
 
+/**
+ * Opsi dropdown penyelenggara untuk `SearchableSelect`: cari di server
+ * (nama, kota, atau email), 50 teratas urut nama. Dicari di server, bukan
+ * disaring di browser, supaya tetap ringan walau jumlah vendor ribuan.
+ */
+export async function searchVendorOptions(
+  query: string,
+  signal?: AbortSignal,
+): Promise<{ value: string; label: string }[]> {
+  const { rows } = await getVendorList(
+    { search: query || undefined, perPage: 50, sort: "name", direction: "asc" },
+    signal,
+  );
+  return rows.map((row) => ({ value: row.id, label: row.nama }));
+}
+
 /** GET /api/vendors/{id} */
 export async function getVendor(
   id: string,

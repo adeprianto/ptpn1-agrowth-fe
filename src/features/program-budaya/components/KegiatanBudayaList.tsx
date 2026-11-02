@@ -19,6 +19,7 @@ import {
 } from "@/components/shared/data-table";
 import { Alert, ButtonLink } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { KegiatanBudayaTable } from "./KegiatanBudayaTable";
@@ -38,6 +39,8 @@ const HUB_PATH = "/dashboard/program-budaya";
  * dibuka dari nama kegiatan.
  */
 export function KegiatanBudayaList({ programId }: { programId: string }) {
+  // aktivitas dibuat Head Office; Regional / Unit hanya mengisi laporannya
+  const isHo = useAuth().user.role === "HO";
   const programs = useAsyncData(getProgramBudayaList);
   // Dihitung backend dari laporan entity dalam cakupan akun, supaya karyawan
   // yang ikut beberapa kegiatan tidak terhitung dua kali.
@@ -51,11 +54,12 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
   const { tableState, rows, total, loading, error, startIndex, refresh } =
     useServerDataTable<KegiatanBudaya>({
       deps: [programId],
-      fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
+      fetcher: ({ filters, search, sort, direction, page, perPage }, signal) =>
         getKegiatanList(
           {
             programId,
-            nama: filterText(filters.name),
+            // kotak cari utama dan kotak cari kolom sama-sama mencari nama
+            nama: search ?? filterText(filters.name),
             kategori: filterList(filters.category) as
               | KategoriKegiatan[]
               | undefined,
@@ -99,11 +103,11 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
         title={program?.nama ?? "Program Budaya"}
         description={
           program
-            ? `${program.kelompokLabel} · kegiatan, laporan tiap entity, peserta, dan biayanya`
+            ? `${program.kelompokLabel} · ${program.tahun} · aktivitas, laporan tiap entity, peserta, dan biayanya`
             : undefined
         }
         action={
-          program && (
+          program && isHo && (
             <ButtonLink
               href={`${HUB_PATH}/program/${programId}/create`}
               size="lg"
@@ -177,7 +181,8 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
             tableState={tableState}
             loading={loading}
             startIndex={startIndex}
-            onDelete={hapus.ask}
+            canEdit={isHo}
+            onDelete={isHo ? hapus.ask : undefined}
           />
         </>
       )}

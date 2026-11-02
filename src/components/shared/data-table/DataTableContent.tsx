@@ -1,12 +1,14 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import { cn } from "cn";
 import { AlertTriangle, FilterX, Inbox, RotateCcw, SearchX } from "lucide-react";
 import { Button, EmptyState, Skeleton } from "@/components/ui";
 import { ColumnHeader } from "./ColumnHeader";
 import { useDataTableContext } from "./DataTableContext";
 import { DataTableSearchRow } from "./DataTableSearchRow";
-import { TABLE_HEAD_BORDER_CLASS, TABLE_HEAD_CLASS } from "./tableTheme";
+import { TABLE_HEAD_BORDER_CLASS, TABLE_HEAD_CLASS, TABLE_HEAD_STICKY_BG } from "./tableTheme";
+import { stickyCellProps } from "./stickyColumns";
 import {
   cellClassFromMeta,
   headerClassFromMeta,
@@ -16,7 +18,7 @@ import {
 
 /** Baris header: judul kolom, kontrol sort, dan ikon pembuka filter. */
 export function DataTableHead() {
-  const { table, state, cellPaddingClass, columnLabel, openFilter } =
+  const { table, state, cellPaddingClass, columnLabel, openFilter, stickyColumnIds } =
     useDataTableContext();
   const activeFilterIds = new Set(state.columnFilters.map((f) => f.id));
 
@@ -34,11 +36,14 @@ export function DataTableHead() {
             const canSort = column.getCanSort();
 
             // judul khusus, mis. checkbox "pilih semua" dari selectColumn
+            const sticky = stickyCellProps(stickyColumnIds, column.id, TABLE_HEAD_STICKY_BG);
+
             if (meta?.headerContent) {
               return (
                 <th
                   key={header.id}
-                  className={cn(cellPaddingClass, headerClassFromMeta(meta))}
+                  {...sticky}
+                  className={cn(cellPaddingClass, headerClassFromMeta(meta), sticky.className)}
                 >
                   {meta.headerContent}
                 </th>
@@ -48,6 +53,7 @@ export function DataTableHead() {
             return (
               <ColumnHeader
                 key={header.id}
+                stickyProps={sticky}
                 label={columnLabel(column)}
                 align={meta?.align}
                 paddingClass={cellPaddingClass}
@@ -83,7 +89,9 @@ const MAX_SKELETON_ROWS = 6;
 
 /** Isi tabel, termasuk baris pengganti saat data kosong, gagal, atau sedang dimuat. */
 export function DataTableBody() {
-  const { table, state, loading, error, cellPaddingClass } = useDataTableContext();
+  const { table, state, loading, error, cellPaddingClass, stickyColumnIds } =
+    useDataTableContext();
+  const leafIds = table.getAllLeafColumns().map((column) => column.id);
   const rows = table.getRowModel().rows;
   const columnCount = table.getAllLeafColumns().length;
 
@@ -94,13 +102,20 @@ export function DataTableBody() {
       <tbody aria-busy="true">
         {Array.from({ length: skeletonRows }, (_, index) => (
           <tr key={index} className="border-b border-slate-100 last:border-0">
-            {Array.from({ length: columnCount }, (_, column) => (
-              <td key={column} className={cellPaddingClass}>
+            {Array.from({ length: columnCount }, (_, column) => {
+              const sticky = stickyCellProps(stickyColumnIds, leafIds[column], "bg-white");
+              return (
+              <td
+                key={column}
+                {...sticky}
+                className={cn(cellPaddingClass, sticky.className)}
+              >
                 {/* satu teks untuk pembaca layar, bukan per blok */}
                 {index === 0 && column === 0 && <span className="sr-only">Memuat data</span>}
                 <Skeleton className="h-4 w-full max-w-40" />
               </td>
-            ))}
+              );
+            })}
           </tr>
         ))}
       </tbody>
@@ -131,10 +146,13 @@ export function DataTableBody() {
               | DataTableColumnMeta
               | undefined;
 
+            const sticky = stickyCellProps(stickyColumnIds, cell.column.id, "bg-white");
+
             return (
               <td
                 key={cell.id}
-                className={cn(cellPaddingClass, cellClassFromMeta(meta))}
+                {...sticky}
+                className={cn(cellPaddingClass, cellClassFromMeta(meta), sticky.className)}
               >
                 <table.FlexRender cell={cell} />
               </td>
@@ -222,10 +240,47 @@ function TableEmpty() {
  * Pakai `DataTableHead` / `DataTableBody` langsung kalau butuh markup sendiri.
  */
 export function DataTableContent({ className }: { className?: string }) {
-  const { tableClassName } = useDataTableContext();
+  const { tableClassName, stickyColumnIds } = useDataTableContext();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const stickyKey = stickyColumnIds.join("|");
+
+  // Kolom yang menempel: posisi `left` tiap kolom = lebar kolom-kolom
+  // menempel di sebelah kirinya. Diukur dari sel judul dan diperbarui saat
+  // lebarnya berubah (data baru, layar diubah), lalu dibagikan lewat
+  // variabel CSS supaya header, baris cari, dan isi memakai angka yang sama.
+  useLayoutEffect(() => {
+    const table = tableRef.current;
+    if (!table || stickyKey === "") return;
+
+    const headers = () =>
+      Array.from(
+        table.querySelectorAll<HTMLTableCellElement>("thead tr:first-child th[data-sticky-index]"),
+      );
+    const measure = () => {
+      let left = 0;
+      headers().forEach((th, index) => {
+        table.style.setProperty(`--sticky-left-${index}`, `${left}px`);
+        left += th.getBoundingClientRect().width;
+      });
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    headers().forEach((th) => observer.observe(th));
+    return () => observer.disconnect();
+  }, [stickyKey]);
+
+  // Tandai saat tabel sudah digulir ke samping, untuk garis tepi kolom menempel
+  const handleScroll = () => {
+    const scroller = scrollRef.current;
+    if (scroller) scroller.dataset.scrolled = String(scroller.scrollLeft > 0);
+  };
 
   return (
     <div
+      ref={scrollRef}
+      onScroll={stickyKey ? handleScroll : undefined}
       className={cn(
         // tata letak — tabel lebar digulir di dalam kotak ini, bukan di halaman
         "overflow-x-auto",
@@ -237,7 +292,7 @@ export function DataTableContent({ className }: { className?: string }) {
       {/* text-slate-700 = warna teks bawaan sel. Tanpa ini sel mewarisi warna
           body (var(--foreground)) yang jadi #ededed di mode gelap sistem
           operasi — nyaris tak terbaca di atas latar tabel yang putih. */}
-      <table className={cn("w-full text-left text-sm text-slate-700", tableClassName)}>
+      <table ref={tableRef} className={cn("w-full text-left text-sm text-slate-700", tableClassName)}>
         <DataTableHead />
         <DataTableBody />
       </table>

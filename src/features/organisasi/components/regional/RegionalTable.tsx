@@ -40,12 +40,14 @@ export function createRegionalTableConfig({
   return defineTableConfig<Regional>({
     getRowId: (row) => row.id,
     tableClassName: "min-w-180",
+    globalSearch: { placeholder: "Cari nama atau kode regional...", label: "Cari regional" },
     emptyMessage: "Tidak ada regional yang cocok dengan pencarian.",
     columns: col.columns([
       rowNumberColumn<Regional>(startIndex),
       titleColumn<Regional>({
         id: "name",
         header: "Regional",
+        meta: { sticky: true },
         value: (row) => row.nama,
         subtitle: (row) => row.kode,
         search: { placeholder: "Cari nama regional..." },

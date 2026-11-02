@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Eye, FolderTree, Layers, Pencil, Plus, Target, Trash2 } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
@@ -18,7 +18,7 @@ import {
   useServerDataTable,
   type FilterOption,
 } from "@/components/shared/data-table";
-import { Alert, Button, ButtonLink, SearchInput } from "@/components/ui";
+import { Alert, Button, ButtonLink } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { formatNumber } from "@/lib/format";
@@ -27,7 +27,6 @@ import { deleteKompetensi, getKompetensiList, getRumpunList } from "../api/kompe
 import type { Kompetensi } from "../model/kompetensi";
 
 /** Jeda mengetik sebelum pencarian dikirim ke backend. */
-const SEARCH_DELAY_MS = 400;
 
 const col = createDataTableColumnHelper<Kompetensi>();
 
@@ -42,6 +41,7 @@ function buildColumns(startIndex: number, rumpunOptions: FilterOption[], onDelet
       id: "code",
       header: "Kode",
       meta: {
+        sticky: true,
         search: { placeholder: "Cari kode..." },
         nowrap: true,
         cellClassName: "font-mono text-xs text-slate-700",
@@ -54,7 +54,7 @@ function buildColumns(startIndex: number, rumpunOptions: FilterOption[], onDelet
       subtitle: (row) => row.namaEn,
       href: (row) => `/dashboard/kompetensi/${row.id}`,
       search: { placeholder: "Cari nama kompetensi..." },
-      meta: { width: "min-w-64" },
+      meta: { sticky: true, width: "min-w-64" },
     }),
     col.accessor("rumpun", {
       id: "competency_group_id",
@@ -81,19 +81,17 @@ function buildColumns(startIndex: number, rumpunOptions: FilterOption[], onDelet
  * knowledge), lalu tabel kompetensi yang bisa difilter per rumpun.
  */
 export function KompetensiList() {
-  const [search, setSearch] = useState("");
-  const [keyword, setKeyword] = useState("");
   const [kelolaRumpun, setKelolaRumpun] = useState(false);
 
   const rumpun = useAsyncData(getRumpunList);
 
   const { tableState, rows, total, loading, error, refresh, startIndex } =
     useServerDataTable<Kompetensi>({
-      deps: [keyword],
-      fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
+      fetcher: ({ filters, search, sort, direction, page, perPage }, signal) =>
         getKompetensiList(
           {
-            search: keyword || undefined,
+            // kotak cari utama: kode, nama, definisi, skill, atau knowledge
+            search,
             kode: filterText(filters.code),
             nama: filterText(filters.name),
             rumpunId: filterList(filters.competency_group_id),
@@ -106,18 +104,6 @@ export function KompetensiList() {
         ).then((res) => ({ rows: res.rows, total: res.meta?.total ?? res.rows.length })),
     });
 
-  // Pencarian baru dikirim setelah pengguna berhenti mengetik, mulai dari halaman pertama.
-  const { setPagination } = tableState;
-  useEffect(() => {
-    const next = search.trim();
-    if (next === keyword) return;
-
-    const timer = setTimeout(() => {
-      setKeyword(next);
-      setPagination((current) => ({ ...current, pageIndex: 0 }));
-    }, SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [search, keyword, setPagination]);
 
   const hapus = useDeleteConfirm<Kompetensi>({
     onDelete: (row) => deleteKompetensi(row.id),
@@ -143,6 +129,7 @@ export function KompetensiList() {
       defineTableConfig<Kompetensi>({
         getRowId: (row) => row.id,
         tableClassName: "min-w-240",
+        globalSearch: { placeholder: "Cari kode, nama, definisi, skill, atau knowledge...", label: "Cari kompetensi" },
         emptyMessage: "Belum ada kompetensi yang cocok dengan pencarian atau filter.",
         columns: buildColumns(startIndex, rumpunOptions, ask),
       }),
@@ -183,14 +170,6 @@ export function KompetensiList() {
 
       {rumpun.error && <Alert tone="error">Gagal memuat rumpun: {rumpun.error}</Alert>}
 
-      <div className="max-w-md">
-        <SearchInput
-          value={search}
-          onValueChange={setSearch}
-          placeholder="Cari kode, nama, definisi, skill, atau knowledge..."
-          aria-label="Cari kompetensi"
-        />
-      </div>
 
       <DataTable
         config={config}

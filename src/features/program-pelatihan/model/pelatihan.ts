@@ -20,20 +20,24 @@ export const JENIS_PSDM_LABEL = TRAINING_HR_DEVELOPMENT_TYPE_LABEL;
 export const JENIS_KOMPETENSI_LABEL = TRAINING_COMPETENCY_TYPE_LABEL;
 export const BIDANG_LABEL = TRAINING_LEARNING_SECTOR_LABEL;
 
-/** Satu program pelatihan dalam bentuk yang dipakai komponen. */
+/**
+ * Label kategori pembelajaran dari nilai mentah, mis. snapshot di laporan
+ * ("public_training" -> "Public Training"); nilai asing ditampilkan apa adanya.
+ */
+export function labelJenisPsdm(value: string): string {
+  return (JENIS_PSDM_LABEL as Record<string, string>)[value] ?? value;
+}
+
+/** Satu program pembelajaran dalam bentuk yang dipakai komponen. */
 export interface Pelatihan {
   id: string;
-  /** Kode program, mis. "SERT-HC-294"; dibuat otomatis oleh backend */
+  /** Kode program, mis. "SERT-HC-294"; diisi pengguna atau dibuat otomatis oleh backend */
   kode: string | null;
   nama: string;
   penyelenggaraId: string | null;
   penyelenggara: string | null;
   jenisPsdm: TrainingHrDevelopmentType | null;
   jenisPsdmLabel: string;
-  /** Kategori pembiayaan bawaan program (id kategori RKAP); null pada data lama */
-  kategoriPembiayaanId: string | null;
-  /** Nama kategori pembiayaan, mis. "PSDM - Pengembangan BOD & BOC" */
-  kategoriPembiayaan: string | null;
   jenisKompetensi: TrainingCompetencyType | null;
   jenisKompetensiLabel: string;
   bidang: TrainingLearningSector | null;
@@ -49,11 +53,11 @@ export interface Pelatihan {
 
 /** Isian form pelatihan; dipetakan ke `TrainingPayload` sebelum dikirim. */
 export interface PelatihanInput {
+  /** Kosong = kode otomatis (tambah) atau kode lama tetap (edit) */
+  kode: string;
   nama: string;
   penyelenggaraId: string;
   jenisPsdm: TrainingHrDevelopmentType;
-  /** Id kategori RKAP; kosong hanya untuk Program Budaya (diisi backend) */
-  kategoriPembiayaan: string;
   jenisKompetensi: TrainingCompetencyType;
   bidang: TrainingLearningSector;
   deskripsi: string;
@@ -79,8 +83,6 @@ export function toTraining(resource: TrainingResource): Pelatihan {
     penyelenggara: resource.vendor?.name ?? null,
     jenisPsdm: resource.hr_development_type,
     jenisPsdmLabel: labelOf(JENIS_PSDM_LABEL, resource.hr_development_type),
-    kategoriPembiayaanId: resource.rkap_category_id === null ? null : String(resource.rkap_category_id),
-    kategoriPembiayaan: resource.rkap_category?.name ?? null,
     jenisKompetensi: resource.competency_type,
     jenisKompetensiLabel: labelOf(JENIS_KOMPETENSI_LABEL, resource.competency_type),
     bidang: resource.learning_sector,
@@ -100,12 +102,15 @@ const orNull = (value: string) => {
 };
 
 export function toTrainingPayload(input: PelatihanInput): TrainingPayload {
+  const code = input.kode.trim().toUpperCase();
+
   return {
+    // kosong tidak dikirim: null akan menghapus kode lama saat edit
+    ...(code ? { code } : {}),
     name: input.nama.trim(),
     // sudah dipastikan terisi oleh validasi form sebelum sampai ke sini
     vendor_id: Number(input.penyelenggaraId),
     hr_development_type: input.jenisPsdm,
-    rkap_category_id: input.kategoriPembiayaan ? Number(input.kategoriPembiayaan) : null,
     competency_type: input.jenisKompetensi,
     learning_sector: input.bidang,
     description: orNull(input.deskripsi),
@@ -118,10 +123,10 @@ export function toTrainingPayload(input: PelatihanInput): TrainingPayload {
 /** Isi form dari data yang sedang diedit. */
 export function toTrainingInput(row: Pelatihan): PelatihanInput {
   return {
+    kode: row.kode ?? "",
     nama: row.nama,
     penyelenggaraId: row.penyelenggaraId ?? "",
     jenisPsdm: row.jenisPsdm as TrainingHrDevelopmentType,
-    kategoriPembiayaan: row.kategoriPembiayaanId ?? "",
     jenisKompetensi: row.jenisKompetensi as TrainingCompetencyType,
     // Data hasil impor Excel bisa tanpa bidang, atau bidangnya teks bebas di
     // luar daftar pilihan; keduanya dikosongkan supaya dipilih ulang.

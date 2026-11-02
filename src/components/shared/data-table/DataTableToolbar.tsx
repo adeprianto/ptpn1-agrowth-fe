@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { RotateCcw, X } from "lucide-react";
+import { SearchInput } from "@/components/ui/Input";
 import { useDataTableContext } from "./DataTableContext";
 import type { ColumnFilterValue } from "./dataTableFeatures";
 
@@ -55,14 +56,7 @@ export function DataTableActiveFilters() {
     setColumnValues,
   } = useDataTableContext();
 
-  if (state.columnFilters.length === 0) {
-    return (
-      <p className="text-slate-500">
-        Ketik di kotak bawah judul kolom untuk mencari, atau klik ikon corong
-        untuk memfilter.
-      </p>
-    );
-  }
+  if (state.columnFilters.length === 0) return null;
 
   const hasChecklist = (columnId: string) =>
     filterFields.some((field) => field.id === columnId);
@@ -106,7 +100,7 @@ export function DataTableActiveFilters() {
   );
 }
 
-/** Tautan kecil untuk mengembalikan sort & filter ke nilai awal. */
+/** Kembalikan pencarian, filter, dan urutan ke nilai awal. */
 export function DataTableResetButton() {
   const { state } = useDataTableContext();
 
@@ -116,18 +110,59 @@ export function DataTableResetButton() {
     <button
       type="button"
       onClick={state.reset}
-      className="ml-auto text-xs font-medium text-slate-500 hover:text-slate-700 hover:underline"
+      className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
     >
-      Reset filter &amp; urutan
+      <RotateCcw aria-hidden className="h-3.5 w-3.5" />
+      Reset filter
     </button>
   );
 }
 
+/** Jeda sebelum ketikan diterapkan, supaya tiap huruf tidak memanggil API. */
+const SEARCH_DEBOUNCE_MS = 400;
+
+/** Kotak cari utama di atas tabel (lihat `TableConfig.globalSearch`). */
+export function DataTableGlobalSearch() {
+  const { state, globalSearch } = useDataTableContext();
+  const applied = state.globalSearch;
+  const [draft, setDraft] = useState(applied);
+
+  // Kalau pencarian diubah dari luar (tombol Reset), kotak ini ikut
+  // menyesuaikan. Disamakan saat render, bukan lewat efek.
+  const [lastApplied, setLastApplied] = useState(applied);
+  if (applied !== lastApplied) {
+    setLastApplied(applied);
+    setDraft(applied);
+  }
+
+  const { setGlobalSearch } = state;
+  useEffect(() => {
+    if (draft.trim() === applied) return;
+    const timer = setTimeout(() => setGlobalSearch(draft), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [draft, applied, setGlobalSearch]);
+
+  if (!globalSearch) return null;
+
+  return (
+    <div className="w-full sm:w-80">
+      <SearchInput
+        value={draft}
+        onValueChange={setDraft}
+        placeholder={globalSearch.placeholder}
+        aria-label={globalSearch.label ?? "Cari"}
+      />
+    </div>
+  );
+}
+
 /**
- * Baris di atas tabel: chip filter yang sedang aktif dan tombol reset.
+ * Baris di atas tabel: kotak cari utama (kalau diaktifkan lewat
+ * `globalSearch`), chip filter yang sedang aktif, dan tombol Reset filter.
  *
- * Filter dipasang dari header kolom — kotak cari di bawah judulnya, atau ikon
- * corong untuk daftar centang — jadi baris ini hanya menampilkan hasilnya.
+ * Filter per kolom tetap dipasang dari header kolom — kotak cari di bawah
+ * judulnya, atau ikon corong untuk daftar centang — dan hasilnya tampil
+ * sebagai chip yang bisa dilepas satu per satu.
  *
  * @example Tambahkan kontrol sendiri di sisi kiri
  * <DataTableToolbar>
@@ -135,13 +170,16 @@ export function DataTableResetButton() {
  * </DataTableToolbar>
  */
 export function DataTableToolbar({ children }: { children?: ReactNode }) {
-  const { filterFields, searchFields } = useDataTableContext();
+  const { filterFields, searchFields, globalSearch, state } = useDataTableContext();
 
   const hasFilters = filterFields.length > 0 || searchFields.length > 0;
-  if (!hasFilters) return children ? <div>{children}</div> : null;
+  // baris kosong tidak dirender, supaya tidak ada celah di atas tabel
+  if (!globalSearch && !children && (!hasFilters || !state.isDirty)) return null;
+  if (!hasFilters && !globalSearch) return <div>{children}</div>;
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
+      <DataTableGlobalSearch />
       {children}
       <DataTableActiveFilters />
       <DataTableResetButton />

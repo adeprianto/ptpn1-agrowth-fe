@@ -18,6 +18,8 @@ export interface ServerTableParams {
   direction: "asc" | "desc";
   /** Filter kolom sebagai objek `{ [idKolom]: nilai }` */
   filters: Record<string, unknown>;
+  /** Isi kotak cari utama di atas tabel; undefined kalau kosong */
+  search?: string;
   /** 1-indexed, sesuai parameter `page` backend */
   page: number;
   perPage: number;
@@ -86,7 +88,7 @@ export function useServerDataTable<TRow>({
   deps = [],
 }: UseServerDataTableOptions<TRow>): UseServerDataTableReturn<TRow> {
   const tableState = useDataTableState({ defaultSorting, defaultPageSize });
-  const { sorting, columnFilters, pagination } = tableState;
+  const { sorting, columnFilters, pagination, globalSearch } = tableState;
 
   // Fungsi fetch biasanya ditulis inline, jadi identitasnya berubah tiap
   // render. Disimpan di ref supaya tidak ikut memicu fetch ulang.
@@ -105,6 +107,7 @@ export function useServerDataTable<TRow>({
   const queryKey = JSON.stringify({
     sorting,
     columnFilters,
+    globalSearch,
     pagination,
     deps,
     reloadToken,
@@ -126,6 +129,7 @@ export function useServerDataTable<TRow>({
       sort: sorting[0]?.id,
       direction: sorting[0]?.desc ? "desc" : "asc",
       filters: columnFiltersToRecord(columnFilters),
+      search: globalSearch || undefined,
       page: pagination.pageIndex + 1,
       perPage: pagination.pageSize,
     };

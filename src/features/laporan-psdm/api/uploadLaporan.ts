@@ -72,9 +72,13 @@ export async function commitUpload(token: string): Promise<PsdmUploadCommitResou
   }
 }
 
-/** Unduh error + peringatan hasil pratinjau sebagai Excel, supaya file bisa diperbaiki baris per baris. */
+/**
+ * Unduh error + peringatan hasil pratinjau sebagai Excel, supaya file bisa
+ * diperbaiki baris per baris. Dipakai juga upload angkatan PLDP
+ * (`kodeKategori` = "pldp").
+ */
 export async function downloadUploadIssues(
-  preview: PsdmUploadPreviewResource,
+  preview: Pick<PsdmUploadPreviewResource, "errors" | "warnings">,
   kodeKategori: string,
 ): Promise<void> {
   // exceljs cukup besar, jadi baru dimuat saat tombol unduh ditekan

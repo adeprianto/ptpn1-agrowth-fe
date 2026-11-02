@@ -32,9 +32,9 @@ interface KelolaPesertaModalProps {
  * Daftar karyawan peserta satu laporan entity.
  *
  * Program Budaya umumnya tidak mencatat peserta satu per satu, jadi daftarnya
- * bisa diacak per level BOD dari jumlah peserta laporan; memilih manual dari
- * tabel karyawan tetap bisa. Karyawannya harus dari entity pelapor atau unit
- * di bawahnya, dan jumlahnya tidak boleh melebihi jumlah peserta laporan.
+ * bisa diacak per level BOD; memilih manual dari tabel karyawan tetap bisa.
+ * Karyawannya harus dari entity pelapor atau unit di bawahnya. Jumlahnya tidak
+ * dibatasi — jumlah peserta laporan adalah banyaknya karyawan di daftar ini.
  *
  * Perubahan baru tersimpan setelah tombol Simpan ditekan. Komponen ini
  * dipasang hanya saat dibuka, jadi daftarnya selalu mulai dari data tersimpan.
@@ -53,9 +53,6 @@ export function KelolaPesertaModal({
   const [peserta, setPeserta] = useState<PesertaBudaya[]>(laporan.peserta);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const batas = laporan.jumlahPeserta;
-  const melebihi = batas !== null && peserta.length > batas;
 
   const removeParticipant = useCallback(
     (pegawaiId: string) =>
@@ -96,10 +93,7 @@ export function KelolaPesertaModal({
       title={
         <span className="flex flex-wrap items-center gap-2">
           Peserta {laporan.entityNama}
-          <Badge tone={melebihi ? "rose" : "emerald"}>
-            {formatNumber(peserta.length)}
-            {batas !== null && ` dari ${formatNumber(batas)}`} Peserta
-          </Badge>
+          <Badge tone="emerald">{formatNumber(peserta.length)} Peserta</Badge>
         </span>
       }
       description={
@@ -115,19 +109,11 @@ export function KelolaPesertaModal({
             </Button>
           </ModalActions>
         ) : (
-          <ModalActions
-            secondary={
-              melebihi && (
-                <p className="text-sm text-rose-600">
-                  Daftar peserta melebihi jumlah peserta laporan ({formatNumber(batas)}).
-                </p>
-              )
-            }
-          >
+          <ModalActions>
             <Button variant="secondary" disabled={saving} onClick={onClose}>
               Batal
             </Button>
-            <Button loading={saving} disabled={melebihi} onClick={handleSave}>
+            <Button loading={saving} onClick={handleSave}>
               Simpan {formatNumber(peserta.length)} Peserta
             </Button>
           </ModalActions>
@@ -138,12 +124,6 @@ export function KelolaPesertaModal({
         {error && (
           <Alert tone="error" onDismiss={() => setError(null)}>
             {error}
-          </Alert>
-        )}
-
-        {!readOnly && batas === null && (
-          <Alert tone="info">
-            Jumlah peserta laporan ini belum diisi, jadi daftar peserta tidak dibatasi jumlahnya.
           </Alert>
         )}
 
@@ -170,7 +150,6 @@ export function KelolaPesertaModal({
                 onApply={applyRandom}
                 toPeserta={participantFromEmployee}
                 entityId={laporan.entityId}
-                jumlahAwal={batas}
                 disabled={saving}
               />
             </div>

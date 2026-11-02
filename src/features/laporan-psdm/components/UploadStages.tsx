@@ -49,6 +49,10 @@ interface UploadStagesProps {
   bytesTotal: number;
   /** Subteks tahap menyimpan, mis. "Menyimpan 24 laporan baru dan mengganti 3 laporan." */
   saveSummary?: string;
+  /** Subteks tahap memeriksa; bawaan untuk laporan PSDM */
+  checkingDetail?: string;
+  /** Judul tahap menyimpan; bawaan "Menyimpan laporan…" */
+  savingLabel?: string;
 }
 
 /**
@@ -64,6 +68,8 @@ export function UploadStages({
   bytesLoaded,
   bytesTotal,
   saveSummary,
+  checkingDetail,
+  savingLabel,
 }: UploadStagesProps) {
   const statuses = stepStatuses(stage, failedStep, hasDataErrors);
   const currentIndex = Math.min(
@@ -122,6 +128,8 @@ export function UploadStages({
           bytesLoaded={bytesLoaded}
           bytesTotal={bytesTotal}
           saveSummary={saveSummary}
+          checkingDetail={checkingDetail}
+          savingLabel={savingLabel}
         />
       )}
     </div>
@@ -183,6 +191,8 @@ function ProgressPanel({
   bytesLoaded,
   bytesTotal,
   saveSummary,
+  checkingDetail = "Membaca baris, mencocokkan program dan peserta, menghitung biaya.",
+  savingLabel = "Menyimpan laporan…",
 }: Omit<UploadStagesProps, "failedStep" | "hasDataErrors">) {
   const uploading = stage === "uploading";
   const showUploadBar = useDelayedFlag(uploading, UPLOAD_BAR_DELAY_MS);
@@ -203,9 +213,9 @@ function ProgressPanel({
     }
   } else if (stage === "checking") {
     label = "Memeriksa data…";
-    detail = "Membaca baris, mencocokkan program dan peserta, menghitung biaya.";
+    detail = checkingDetail;
   } else {
-    label = "Menyimpan laporan…";
+    label = savingLabel;
     detail = saveSummary;
   }
 

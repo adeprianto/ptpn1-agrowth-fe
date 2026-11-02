@@ -6,7 +6,6 @@ import {
   createDataTableColumnHelper,
   DataTable,
   defineTableConfig,
-  filterText,
   rowNumberColumn,
   titleColumn,
   useServerDataTable,
@@ -31,15 +30,15 @@ export function createEntityEmployeeTableConfig(
     getRowId: (row) => row.id,
     density: "compact",
     tableClassName: "min-w-160",
+    globalSearch: { placeholder: "Cari nama atau NIK (SAP) karyawan...", label: "Cari karyawan" },
     emptyMessage: "Tidak ada karyawan yang cocok dengan pencarian.",
     columns: col.columns([
       rowNumberColumn<Pegawai>(startIndex),
       titleColumn<Pegawai>({
-        id: "search",
+        id: "pegawai",
         header: "Pegawai",
         value: (row) => row.nama,
         subtitle: (row) => row.nik,
-        search: { placeholder: "Cari nama atau kode SAP..." },
       }),
       col.accessor("jabatan", {
         id: "posisi",
@@ -100,12 +99,12 @@ export function EntityEmployeeTable({
   const { tableState, rows, total, loading, error, startIndex } =
     useServerDataTable<Pegawai>({
       deps: [entityId],
-      fetcher: ({ filters, page, perPage }, signal) =>
+      fetcher: ({ search, page, perPage }, signal) =>
         getEmployeeList(
           {
             entityId,
-            // backend mencari di nama maupun NIK lewat satu parameter `search`
-            search: filterText(filters.search),
+            // kotak cari utama; backend mencari di nama maupun NIK
+            search,
             page,
             perPage,
           },

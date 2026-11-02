@@ -2,8 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { callBackend } from "@/lib/api-client";
 import { getPlacementRegional, levelBodLabel } from "@/features/pegawai/model/pegawai";
-import { TEMPLATE_PER_KEGIATAN_LABEL } from "@/features/laporan-psdm/model/laporan";
-import { JENIS_PROGRAM_BUDAYA } from "@/features/laporan-psdm/model/section";
 import { toTraining } from "@/features/program-pelatihan/model/pelatihan";
 import { toAuthUser } from "@/types/auth";
 import type { EmployeeResource } from "@/types/api/employee";
@@ -15,11 +13,6 @@ import type { UserResource } from "@/types/api/user";
 const PER_PAGE = 2000;
 /** Jumlah baris kosong yang disiapkan untuk diisi user. */
 const DATA_ROWS = 500;
-/**
- * Program Budaya: biaya pelatihan diisi SEKALI per kegiatan di baris ini
- * (label di kolom A, nominal di kolom B), lalu dibagi rata ke peserta.
- */
-const PER_KEGIATAN_ROW = 9;
 
 const GREY_FILL: ExcelJS.Fill = {
   type: "pattern",
@@ -76,10 +69,7 @@ export async function GET(request: NextRequest) {
     }
     const training = toTraining(trainingRes.body.data);
 
-    // Program Budaya: biaya pelatihan sekali per kegiatan (lihat PER_KEGIATAN_ROW),
-    // jadi tabelnya mulai dua baris lebih bawah.
-    const perKegiatan = training.jenisPsdm === JENIS_PROGRAM_BUDAYA;
-    const headerRow = perKegiatan ? PER_KEGIATAN_ROW + 2 : 10;
+    const headerRow = 10;
     const firstDataRow = headerRow + 1;
     const lastDataRow = headerRow + DATA_ROWS;
 
@@ -175,23 +165,6 @@ export async function GET(request: NextRequest) {
       row.getCell("B").value = `: ${value}`;
     });
 
-    if (perKegiatan) {
-      // Satu nominal untuk seluruh kegiatan; kolom biaya di tabel menjadi
-      // bagian rata per peserta (rumus, dikunci).
-      const label = peserta.getCell(`A${PER_KEGIATAN_ROW}`);
-      label.value = TEMPLATE_PER_KEGIATAN_LABEL;
-      label.font = { bold: true };
-
-      const nominal = peserta.getCell(`B${PER_KEGIATAN_ROW}`);
-      nominal.numFmt = "#,##0";
-      nominal.border = THIN_BORDER;
-      nominal.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFEF9C3" } };
-      nominal.protection = { locked: false };
-
-      const hint = peserta.getCell(`C${PER_KEGIATAN_ROW}`);
-      hint.value = "Diisi sekali untuk seluruh kegiatan, lalu dibagi rata ke setiap peserta.";
-      hint.font = { italic: true, color: { argb: "FF64748B" } };
-    }
     // baris sebelum tabel sengaja kosong sebagai jarak
 
     // Kolom tabel: `auto` = diisi rumus & dikunci (abu-abu), sisanya diisi user.
@@ -203,9 +176,7 @@ export async function GET(request: NextRequest) {
       { header: "Unit", width: 24, auto: true },
       { header: "Jabatan", width: 34, auto: true },
       { header: "BOD Level", width: 11, auto: true },
-      perKegiatan
-        ? { header: "Biaya Pelatihan per Peserta", width: 16, auto: true }
-        : { header: "Biaya Pelatihan", width: 16, auto: false },
+      { header: "Biaya Pelatihan", width: 16, auto: false },
       { header: "Transport", width: 14, auto: false },
       { header: "Per Diem", width: 14, auto: false },
       { header: "Penginapan", width: 14, auto: false },
@@ -236,12 +207,6 @@ export async function GET(request: NextRequest) {
       row.getCell("D").value = { formula: lookup(4) };
       row.getCell("E").value = { formula: lookup(5) };
       row.getCell("F").value = { formula: lookup(6) };
-      if (perKegiatan) {
-        // biaya per kegiatan dibagi jumlah NIK yang terisi (perkiraan; pembagian final di form)
-        row.getCell("G").value = {
-          formula: `IF($A${r}="","",IFERROR($B$${PER_KEGIATAN_ROW}/COUNTA($A$${firstDataRow}:$A$${lastDataRow}),0))`,
-        };
-      }
       row.getCell("K").value = { formula: `IF($A${r}="","",SUM(H${r}:J${r}))` };
       row.getCell("L").value = { formula: `IF($A${r}="","",G${r}+K${r})` };
 

@@ -40,6 +40,8 @@ interface DataTablePaginationProps {
   onPageIndexChange: (pageIndex: number) => void;
   onPageSizeChange: (pageSize: number) => void;
   pageSizeOptions?: number[];
+  /** Data sedang dimuat; teks jumlah data ditahan sampai hasilnya ada */
+  loading?: boolean;
   className?: string;
 }
 
@@ -54,6 +56,7 @@ export function DataTablePagination({
   onPageIndexChange,
   onPageSizeChange,
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
+  loading = false,
   className = "",
 }: DataTablePaginationProps) {
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
@@ -93,7 +96,9 @@ export function DataTablePagination({
           per halaman
         </label>
         <span className="text-slate-500">
-          {totalRows === 0
+          {loading && totalRows === 0
+            ? "Memuat data..."
+            : totalRows === 0
             ? "Tidak ada data"
             : `Menampilkan ${from.toLocaleString("id-ID")}–${to.toLocaleString(
                 "id-ID",

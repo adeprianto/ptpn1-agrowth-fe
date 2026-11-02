@@ -1,29 +1,37 @@
 /**
- * Peserta laporan PSDM yang belum ada di data karyawan (hasil upload Excel).
+ * Peserta laporan PSDM dan angkatan PLDP yang belum ada di data karyawan.
  * Datanya dilengkapi di sini; begitu no SAP cocok dengan data karyawan,
- * backend memindahkan semua laporannya ke karyawan itu.
+ * backend memindahkan semua laporan dan keikutsertaan PLDP-nya ke karyawan itu.
  */
 import type { BadgeTone, SelectOption } from "@/components/ui";
-import { KATEGORI_PSDM, PSDM_HUB, SLUG_SEMUA_KATEGORI } from "@/features/laporan-psdm/model/section";
+import { laporanPsdmHref } from "@/features/laporan-psdm/model/section";
+import {
+  toTrainingHistory,
+  type RiwayatPelatihan,
+} from "@/features/pegawai/model/pegawai";
 import type {
   UnregisteredParticipantPayload,
   UnregisteredParticipantResource,
   UnregisteredParticipantStatus,
 } from "@/types/api/unregistered-participant";
 
-export const PESERTA_BELUM_TERDAFTAR_HREF = "/dashboard/peserta-belum-terdaftar";
+export const PESERTA_BELUM_TERDAFTAR_HREF =
+  "/dashboard/peserta-belum-terdaftar";
 
 export type StatusPeserta = UnregisteredParticipantStatus;
 
-export const STATUS_PESERTA: Record<StatusPeserta, { label: string; tone: BadgeTone }> = {
+export const STATUS_PESERTA: Record<
+  StatusPeserta,
+  { label: string; tone: BadgeTone }
+> = {
   incomplete: { label: "Belum lengkap", tone: "amber" },
   complete: { label: "Lengkap", tone: "blue" },
   resolved: { label: "Terhubung ke karyawan", tone: "emerald" },
 };
 
-export const STATUS_OPTIONS: SelectOption[] = (Object.keys(STATUS_PESERTA) as StatusPeserta[]).map(
-  (status) => ({ value: status, label: STATUS_PESERTA[status].label }),
-);
+export const STATUS_OPTIONS: SelectOption[] = (
+  Object.keys(STATUS_PESERTA) as StatusPeserta[]
+).map((status) => ({ value: status, label: STATUS_PESERTA[status].label }));
 
 /** Sama dengan UnregisteredParticipants::LEVELS di backend. */
 export const LEVEL_BOD_OPTIONS: SelectOption[] = [
@@ -37,7 +45,10 @@ export const LEVEL_BOD_OPTIONS: SelectOption[] = [
   "BOC",
 ].map((level) => ({ value: level, label: level }));
 
-const FIELD_LABEL: Record<UnregisteredParticipantResource["missing_fields"][number], string> = {
+const FIELD_LABEL: Record<
+  UnregisteredParticipantResource["missing_fields"][number],
+  string
+> = {
   name: "nama",
   level_bod: "level BOD",
   entity_id: "entity",
@@ -57,6 +68,16 @@ export interface LaporanPeserta {
   href: string;
 }
 
+export interface AngkatanPeserta {
+  id: string;
+  /** mis. "PLDP I · Angkatan 12" */
+  label: string;
+  tanggalMulai: string | null;
+  tanggalAkhir: string | null;
+  /** Halaman detail angkatan di modul PLDP */
+  href: string;
+}
+
 export interface PesertaBelumTerdaftar {
   id: string;
   sap: string | null;
@@ -68,9 +89,15 @@ export interface PesertaBelumTerdaftar {
   status: StatusPeserta;
   /** mis. "nama, level BOD" */
   belumDiisi: string[];
-  karyawan: { nik: string; nama: string } | null;
+  karyawan: { id: string; nik: string; nama: string } | null;
   jumlahLaporan: number;
   laporan: LaporanPeserta[];
+  jumlahAngkatanPldp: number;
+  angkatanPldp: AngkatanPeserta[];
+  /** Hanya di detail: riwayat PSDM + PLDP, sama dengan detail pegawai */
+  riwayat: RiwayatPelatihan[];
+  totalPelatihan: number;
+  totalJamPelatihan: number;
 }
 
 /** Isian form ubah; teks kosong = dikosongkan. */
@@ -82,14 +109,9 @@ export interface PesertaFormValues {
   entityId: string;
 }
 
-/** Halaman kategori laporan dari kode kategori RKAP; kategori di luar PSDM ke halaman konsolidasi. */
-function laporanHref(id: number, kodeKategori: string | undefined): string {
-  const slug = KATEGORI_PSDM.find((kategori) => kategori.kode === kodeKategori)?.slug ?? SLUG_SEMUA_KATEGORI;
-
-  return `${PSDM_HUB.href}/${slug}/${id}`;
-}
-
-export function toPesertaBelumTerdaftar(resource: UnregisteredParticipantResource): PesertaBelumTerdaftar {
+export function toPesertaBelumTerdaftar(
+  resource: UnregisteredParticipantResource,
+): PesertaBelumTerdaftar {
   return {
     id: String(resource.id),
     sap: resource.sap,
@@ -101,8 +123,15 @@ export function toPesertaBelumTerdaftar(resource: UnregisteredParticipantResourc
     status: resource.status,
     belumDiisi: resource.missing_fields.map((field) => FIELD_LABEL[field]),
     karyawan: resource.resolved_employee
-      ? { nik: resource.resolved_employee.nik, nama: resource.resolved_employee.name }
+      ? {
+          id: String(resource.resolved_employee.id),
+          nik: resource.resolved_employee.nik,
+          nama: resource.resolved_employee.name,
+        }
       : null,
+    riwayat: resource.pelatihan?.riwayat.map(toTrainingHistory) ?? [],
+    totalPelatihan: resource.pelatihan?.total_diikuti ?? 0,
+    totalJamPelatihan: resource.pelatihan?.total_jam ?? 0,
     jumlahLaporan: resource.reports_count ?? resource.reports?.length ?? 0,
     laporan: (resource.reports ?? [])
       .filter((report) => report.id !== null)
@@ -116,12 +145,28 @@ export function toPesertaBelumTerdaftar(resource: UnregisteredParticipantResourc
         alokasiBiaya: report.cost_allocation ?? "-",
         jam: report.duration_learning_hours,
         biaya: report.total_cost,
-        href: laporanHref(report.id as number, report.rkap_category?.code),
+        href: laporanPsdmHref(report.id as number, report.rkap_category?.code),
       })),
+    jumlahAngkatanPldp:
+      resource.program_batches_count ?? resource.program_batches?.length ?? 0,
+    angkatanPldp: (resource.program_batches ?? []).map((batch) => ({
+      id: String(batch.id),
+      label: [
+        batch.program_code ?? batch.program_name ?? "PLDP",
+        batch.batch_number === null
+          ? "Angkatan -"
+          : `Angkatan ${batch.batch_number}`,
+      ].join(" · "),
+      tanggalMulai: batch.start_date,
+      tanggalAkhir: batch.end_date,
+      href: `/dashboard/pldp/${batch.id}`,
+    })),
   };
 }
 
-export function toPesertaFormValues(peserta: PesertaBelumTerdaftar): PesertaFormValues {
+export function toPesertaFormValues(
+  peserta: PesertaBelumTerdaftar,
+): PesertaFormValues {
   return {
     sap: peserta.sap ?? "",
     nama: peserta.nama ?? "",
@@ -133,7 +178,9 @@ export function toPesertaFormValues(peserta: PesertaBelumTerdaftar): PesertaForm
 
 const orNull = (value: string) => (value.trim() === "" ? null : value.trim());
 
-export function toPesertaPayload(values: PesertaFormValues): UnregisteredParticipantPayload {
+export function toPesertaPayload(
+  values: PesertaFormValues,
+): UnregisteredParticipantPayload {
   return {
     sap: orNull(values.sap),
     name: orNull(values.nama),

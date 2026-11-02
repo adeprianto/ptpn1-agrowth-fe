@@ -1,17 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Layers, Plus, UserCheck, Users, Wallet } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
-import { filterList, filterText, useServerDataTable } from "@/components/shared/data-table";
-import { Alert, ButtonLink, SearchInput, TabBar } from "@/components/ui";
+import {
+  filterList,
+  filterText,
+  useServerDataTable,
+} from "@/components/shared/data-table";
+import { Alert, ButtonLink, TabBar } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { AngkatanPldpTable } from "./AngkatanPldpTable";
+import { UploadAngkatanPldp } from "./UploadAngkatanPldp";
 import {
   deleteAngkatan,
   getAngkatanList,
@@ -25,7 +30,6 @@ import type { AngkatanPldp, BidangPldp } from "../model/pldp";
 const SEMUA = "semua";
 
 /** Jeda mengetik sebelum pencarian peserta dikirim ke backend. */
-const SEARCH_DELAY_MS = 400;
 
 /**
  * Halaman PLDP: tab per program (PLDP I–IV), ringkasan angka program yang
@@ -33,26 +37,26 @@ const SEARCH_DELAY_MS = 400;
  */
 export default function PldpList() {
   const [programId, setProgramId] = useState(SEMUA);
-  const [search, setSearch] = useState("");
-  const [peserta, setPeserta] = useState("");
 
   const programs = useAsyncData(getProgramList);
   const options = useAsyncData(getAngkatanOptions);
   // Kartu ringkasan dihitung backend supaya karyawan unik tidak terhitung dua
   // kali saat seluruh program digabung.
   const ringkasanData = useAsyncData(
-    (signal) => getRingkasanPldp(programId === SEMUA ? undefined : programId, signal),
+    (signal) =>
+      getRingkasanPldp(programId === SEMUA ? undefined : programId, signal),
     { deps: [programId] },
   );
 
   const { tableState, rows, total, loading, error, startIndex, refresh } =
     useServerDataTable<AngkatanPldp>({
-      deps: [programId, peserta],
-      fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
+      deps: [programId],
+      fetcher: ({ filters, search, sort, direction, page, perPage }, signal) =>
         getAngkatanList(
           {
             programId: programId === SEMUA ? undefined : programId,
-            peserta: peserta || undefined,
+            // kotak cari utama: NIK atau nama peserta
+            peserta: search,
             // id kolom di tabel -> parameter cari/filter di backend
             angkatan: filterText(filters.batch_number),
             bidang: filterList(filters.sector) as BidangPldp[] | undefined,
@@ -64,7 +68,10 @@ export default function PldpList() {
             perPage,
           },
           signal,
-        ).then((res) => ({ rows: res.rows, total: res.meta?.total ?? res.rows.length })),
+        ).then((res) => ({
+          rows: res.rows,
+          total: res.meta?.total ?? res.rows.length,
+        })),
     });
 
   const hapus = useDeleteConfirm<AngkatanPldp>({
@@ -75,56 +82,66 @@ export default function PldpList() {
       programs.refresh();
       ringkasanData.refresh();
     },
-    successMessage: (row) => `${row.label} "${row.programKode}" berhasil dihapus`,
+    successMessage: (row) =>
+      `${row.label} "${row.programKode}" berhasil dihapus`,
     errorMessage: () => "Angkatan gagal dihapus",
   });
 
-  // Pindah tab atau ganti kata kunci peserta selalu mulai dari halaman pertama.
+  // Pindah tab selalu mulai dari halaman pertama.
   const { setPagination } = tableState;
-  const firstPage = () => setPagination((current) => ({ ...current, pageIndex: 0 }));
+  const firstPage = () =>
+    setPagination((current) => ({ ...current, pageIndex: 0 }));
 
   const pilihProgram = (id: string) => {
     setProgramId(id);
     firstPage();
   };
 
-  // Pencarian peserta baru dikirim setelah pengguna berhenti mengetik.
-  useEffect(() => {
-    const keyword = search.trim();
-    if (keyword === peserta) return;
-
-    const timer = setTimeout(() => {
-      setPeserta(keyword);
-      setPagination((current) => ({ ...current, pageIndex: 0 }));
-    }, SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [search, peserta, setPagination]);
-
   const daftarProgram = programs.data ?? [];
   const ringkasan = ringkasanData.data;
   const namaProgram =
-    daftarProgram.find((program) => program.id === programId)?.nama ?? "Seluruh program PLDP";
+    daftarProgram.find((program) => program.id === programId)?.nama ??
+    "Seluruh program PLDP";
 
   return (
     <div className="space-y-4">
-      <Breadcrumb items={[{ label: "Dashboard", href: "/dashboard" }, { label: "PLDP" }]} />
+      <Breadcrumb
+        items={[{ label: "Dashboard", href: "/dashboard" }, { label: "PLDP" }]}
+      />
 
       <PageHeader
         title="Plantation Leadership Development Program"
-        description="Rekap angkatan, jadwal, peserta, dan biaya program PLDP I sampai IV"
+        description="Rekap angkatan, jadwal, peserta, dan biaya program PLDP I sampai IV. Tambah satu angkatan lewat form, atau upload banyak angkatan sekaligus dari Excel"
         action={
-          // program dari tab yang sedang dibuka langsung terpilih di form
-          <ButtonLink
-            href={programId === SEMUA ? "/dashboard/pldp/create" : `/dashboard/pldp/create?program=${programId}`}
-            size="lg"
-            icon={Plus}
-          >
-            Tambah Angkatan
-          </ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            {/* banyak angkatan sekaligus dari Excel */}
+            <UploadAngkatanPldp
+              onSaved={() => {
+                refresh();
+                programs.refresh();
+                options.refresh();
+                ringkasanData.refresh();
+              }}
+            />
+            {/* program dari tab yang sedang dibuka langsung terpilih di form */}
+            <ButtonLink
+              href={
+                programId === SEMUA
+                  ? "/dashboard/pldp/create"
+                  : `/dashboard/pldp/create?program=${programId}`
+              }
+              size="lg"
+              icon={Plus}
+            >
+              Tambah Angkatan
+            </ButtonLink>
+          </div>
         }
       />
 
-      {programs.error && <Alert tone="error">Gagal memuat program: {programs.error}</Alert>}
+      {programs.error && (
+        <Alert tone="error">Gagal memuat program: {programs.error}</Alert>
+      )}
 
       <div className="overflow-x-auto">
         <TabBar
@@ -132,7 +149,10 @@ export default function PldpList() {
           onChange={pilihProgram}
           tabs={[
             { value: SEMUA, label: "Semua Program" },
-            ...daftarProgram.map((program) => ({ value: program.id, label: program.kode })),
+            ...daftarProgram.map((program) => ({
+              value: program.id,
+              label: program.kode,
+            })),
           ]}
         />
       </div>
@@ -147,14 +167,22 @@ export default function PldpList() {
           />
           <SummaryStatCard
             label="Total Keikutsertaan"
-            value={ringkasan ? `${formatNumber(ringkasan.jumlahPeserta)} Peserta` : "-"}
-            hint="Dihitung setiap kali ikut angkatan"
+            value={
+              ringkasan
+                ? `${formatNumber(ringkasan.jumlahPeserta)} Peserta`
+                : "-"
+            }
+            // hint="Dihitung setiap kali ikut angkatan"
             icon={Users}
           />
           <SummaryStatCard
             label="Karyawan Terlibat"
-            value={ringkasan ? `${formatNumber(ringkasan.jumlahKaryawan)} Orang` : "-"}
-            hint="Satu orang dihitung sekali"
+            value={
+              ringkasan
+                ? `${formatNumber(ringkasan.jumlahKaryawan)} Orang`
+                : "-"
+            }
+            // hint="Satu orang dihitung sekali"
             icon={UserCheck}
           />
           <SummaryStatCard
@@ -166,15 +194,6 @@ export default function PldpList() {
       </div>
 
       {error && <Alert tone="error">Gagal memuat data angkatan: {error}</Alert>}
-
-      <div className="max-w-md">
-        <SearchInput
-          value={search}
-          onValueChange={setSearch}
-          placeholder="Cari angkatan berdasarkan NIK atau nama peserta..."
-          aria-label="Cari peserta"
-        />
-      </div>
 
       <AngkatanPldpTable
         rows={rows}
@@ -193,8 +212,14 @@ export default function PldpList() {
         impact={
           hapus.target
             ? [
-                { label: "Peserta", value: formatNumber(hapus.target.jumlahPeserta) },
-                { label: "Total biaya", value: formatRupiah(hapus.target.totalBiaya) },
+                {
+                  label: "Peserta",
+                  value: formatNumber(hapus.target.jumlahPeserta),
+                },
+                {
+                  label: "Total biaya",
+                  value: formatRupiah(hapus.target.totalBiaya),
+                },
               ]
             : undefined
         }

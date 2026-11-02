@@ -28,11 +28,6 @@ const TIPE_OPTIONS = (Object.keys(PENYELENGGARA_TIPE_LABEL) as PenyelenggaraTipe
   (tipe) => ({ value: tipe, label: PENYELENGGARA_TIPE_LABEL[tipe] }),
 );
 
-const STATUS_OPTIONS = [
-  { value: "1", label: "Aktif" },
-  { value: "0", label: "Non-aktif" },
-];
-
 interface PenyelenggaraTableOptions {
   startIndex?: number;
   onDelete?: (row: Penyelenggara) => void;
@@ -46,12 +41,14 @@ export function createVendorTableConfig({
   return defineTableConfig<Penyelenggara>({
     getRowId: (row) => row.id,
     tableClassName: "min-w-200",
+    globalSearch: { placeholder: "Cari nama, kota, atau email penyelenggara...", label: "Cari penyelenggara" },
     emptyMessage: "Belum ada penyelenggara yang cocok dengan pencarian atau filter.",
     columns: col.columns([
       rowNumberColumn<Penyelenggara>(startIndex),
       titleColumn<Penyelenggara>({
         id: "name",
         header: "Nama",
+        meta: { sticky: true },
         value: (row) => row.nama,
         subtitle: (row) =>
           row.picNama
@@ -104,16 +101,6 @@ export function createVendorTableConfig({
               </a>
             )}
           </>
-        ),
-      }),
-      col.accessor((row) => (row.aktif ? "1" : "0"), {
-        id: "status",
-        header: "Status",
-        meta: { label: "Status", filter: { options: STATUS_OPTIONS }, nowrap: true },
-        cell: ({ row }) => (
-          <Badge tone={row.original.aktif ? "emerald" : "rose" }>
-            {row.original.aktif ? "Aktif" : "Non-aktif" }
-          </Badge>
         ),
       }),
       actionsColumn<Penyelenggara>({

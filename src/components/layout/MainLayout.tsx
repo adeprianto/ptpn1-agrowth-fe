@@ -31,8 +31,14 @@ export function MainLayout({ children }: { children: ReactNode }) {
 
         <div className="flex min-w-0 flex-1 flex-col">
           <Header onOpenSidebar={() => setSidebarOpen(true)} />
-          <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
-          <Footer />
+          {/* Footer ikut tergulir bersama isi halaman, bukan menempel di bawah
+              layar: di ponsel footer yang menempel memakan ruang dan menutupi
+              isi. `flex-1` pada <main> menjaga footer tetap di dasar layar
+              saat isi halaman pendek. */}
+          <div id="main-scroll" className="flex flex-1 flex-col overflow-y-auto">
+            <main className="flex-1 p-4 sm:p-6">{children}</main>
+            <Footer />
+          </div>
         </div>
       </div>
     </UnsavedChangesProvider>

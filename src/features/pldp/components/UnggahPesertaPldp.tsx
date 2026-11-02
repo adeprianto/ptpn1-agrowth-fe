@@ -16,8 +16,8 @@ interface UnggahPesertaPldpProps {
 }
 
 /**
- * Tab "Unggah Excel" di form angkatan: unduh template berisi kolom NIK,
- * isi, lalu unggah kembali.
+ * Tab "Unggah Excel" di form angkatan: unduh template (No SAP, Nama,
+ * Regional, Jabatan, Level BOD), isi, lalu unggah kembali.
  *
  * Berbeda dengan Laporan PSDM, hasil impor ditambahkan ke daftar peserta,
  * bukan menggantinya — supaya peserta lama (termasuk alumni yang sudah tidak
@@ -64,8 +64,11 @@ export function UnggahPesertaPldp({ onImport }: UnggahPesertaPldpProps) {
         <div className="flex items-start gap-2 text-sm text-slate-600">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" />
           <p>
-            Unduh template, isi satu <b>NIK</b> karyawan per baris, lalu unggah kembali.
-            Karyawan dari file akan <b>ditambahkan</b> ke daftar peserta yang sudah ada.
+            Unduh template, isi satu peserta per baris (<b>No SAP</b> wajib), lalu unggah kembali.
+            Peserta dari file akan <b>ditambahkan</b> ke daftar yang sudah ada. No SAP yang belum
+            ada di data karyawan disimpan sebagai <b>peserta belum terdaftar</b> — untuk mereka{" "}
+            <b>Nama</b> wajib diisi, sedangkan Regional, Jabatan, dan Level BOD boleh dilengkapi
+            nanti.
           </p>
         </div>
 
@@ -84,7 +87,7 @@ export function UnggahPesertaPldp({ onImport }: UnggahPesertaPldpProps) {
 
       {importing && (
         <p className="flex items-center justify-center gap-2 text-sm text-slate-500">
-          <Spinner size="sm" /> Membaca file dan mencocokkan NIK...
+          <Spinner size="sm" /> Membaca file dan mencocokkan No SAP...
         </p>
       )}
 
@@ -96,8 +99,20 @@ export function UnggahPesertaPldp({ onImport }: UnggahPesertaPldpProps) {
 
       {lastImport && (
         <Alert tone="success" onDismiss={() => setLastImport(null)}>
-          {lastImport.peserta.length} karyawan dari file ditambahkan ke daftar peserta (yang sudah
-          ada di daftar tidak digandakan).
+          {lastImport.peserta.length} peserta dari file ditambahkan ke daftar
+          {lastImport.belumTerdaftar > 0 &&
+            `, ${lastImport.belumTerdaftar} di antaranya belum ada di data karyawan`}{" "}
+          (yang sudah ada di daftar tidak digandakan).
+        </Alert>
+      )}
+
+      {lastImport && lastImport.catatan.length > 0 && (
+        <Alert tone="info" title={`${lastImport.catatan.length} catatan:`}>
+          <ul className="list-disc pl-5">
+            {lastImport.catatan.map((pesan) => (
+              <li key={pesan}>{pesan}</li>
+            ))}
+          </ul>
         </Alert>
       )}
 

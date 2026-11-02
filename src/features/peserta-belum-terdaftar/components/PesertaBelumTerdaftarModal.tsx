@@ -18,7 +18,11 @@ import {
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { ApiError } from "@/lib/http-client";
 import { formatDateRange, formatNumber, formatRupiah } from "@/lib/format";
-import { getEntityOptions, getPesertaBelumTerdaftar, updatePesertaBelumTerdaftar } from "../api/peserta";
+import {
+  getEntityOptions,
+  getPesertaBelumTerdaftar,
+  updatePesertaBelumTerdaftar,
+} from "../api/peserta";
 import {
   LEVEL_BOD_OPTIONS,
   STATUS_PESERTA,
@@ -39,12 +43,19 @@ interface PesertaBelumTerdaftarModalProps {
  * Lengkapi data satu peserta belum terdaftar, beserta daftar laporan yang
  * memuatnya. Peserta yang sudah terhubung ke karyawan hanya bisa dilihat.
  */
-export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: PesertaBelumTerdaftarModalProps) {
+export function PesertaBelumTerdaftarModal({
+  pesertaId,
+  onClose,
+  onSaved,
+}: PesertaBelumTerdaftarModalProps) {
   const toast = useToast();
-  const detail = useAsyncData((signal) => getPesertaBelumTerdaftar(pesertaId as string, signal), {
-    deps: [pesertaId],
-    enabled: pesertaId !== null,
-  });
+  const detail = useAsyncData(
+    (signal) => getPesertaBelumTerdaftar(pesertaId as string, signal),
+    {
+      deps: [pesertaId],
+      enabled: pesertaId !== null,
+    },
+  );
   const entityOptions = useAsyncData(getEntityOptions);
 
   const [values, setValues] = useState<PesertaFormValues | null>(null);
@@ -66,8 +77,13 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
 
   const readOnly = peserta?.status === "resolved";
 
-  function set<K extends keyof PesertaFormValues>(field: K, value: PesertaFormValues[K]) {
-    setValues((current) => (current ? { ...current, [field]: value } : current));
+  function set<K extends keyof PesertaFormValues>(
+    field: K,
+    value: PesertaFormValues[K],
+  ) {
+    setValues((current) =>
+      current ? { ...current, [field]: value } : current,
+    );
   }
 
   async function handleSave() {
@@ -77,10 +93,16 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
     setFormError(null);
 
     try {
-      const { relink, message } = await updatePesertaBelumTerdaftar(pesertaId, values);
+      const { relink, message } = await updatePesertaBelumTerdaftar(
+        pesertaId,
+        values,
+      );
       // tersimpan semua, tetapi ada catatan: bukan error
       if (relink?.conflicts.length) {
-        toast.warning("No SAP cocok, tetapi belum semua laporan dipindahkan", message);
+        toast.warning(
+          "No SAP cocok, tetapi belum semua laporan dipindahkan",
+          message,
+        );
       } else if (relink && relink.employee_id === null) {
         // data tersimpan, no SAP-nya belum ada di data karyawan: kabar netral
         toast.info(message);
@@ -90,7 +112,11 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
       onSaved();
       onClose();
     } catch (error) {
-      if (error instanceof ApiError && error.errors && !Array.isArray(error.errors)) {
+      if (
+        error instanceof ApiError &&
+        error.errors &&
+        !Array.isArray(error.errors)
+      ) {
         // kunci validasi backend -> isian form
         const map: Record<string, keyof PesertaFormValues> = {
           sap: "sap",
@@ -101,7 +127,10 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
         };
         setErrors(
           Object.fromEntries(
-            Object.entries(error.errors).map(([field, messages]) => [map[field] ?? field, messages[0]]),
+            Object.entries(error.errors).map(([field, messages]) => [
+              map[field] ?? field,
+              messages[0],
+            ]),
           ),
         );
       }
@@ -117,32 +146,49 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
       onClose={() => !saving && onClose()}
       dismissable={!saving}
       size="lg"
-      title={readOnly ? "Peserta Terhubung ke Karyawan" : "Lengkapi Data Peserta"}
-      description="Isi no SAP bila peserta sudah ada di data karyawan; laporannya akan otomatis dipindahkan ke karyawan itu."
+      title={
+        readOnly ? "Peserta Terhubung ke Karyawan" : "Lengkapi Data Peserta"
+      }
+      description="Isi no SAP bila peserta sudah ada di data karyawan; laporan dan keikutsertaan PLDP-nya akan otomatis dipindahkan ke karyawan itu."
       footer={
         <ModalActions>
           <Button variant="ghost" onClick={onClose} disabled={saving}>
             {readOnly ? "Tutup" : "Batal"}
           </Button>
           {!readOnly && (
-            <Button icon={Save} onClick={handleSave} loading={saving} disabled={!values}>
+            <Button
+              icon={Save}
+              onClick={handleSave}
+              loading={saving}
+              disabled={!values}
+            >
               Simpan
             </Button>
           )}
         </ModalActions>
       }
     >
-      {detail.error && <Alert tone="error">Gagal memuat peserta: {detail.error}</Alert>}
+      {detail.error && (
+        <Alert tone="error">Gagal memuat peserta: {detail.error}</Alert>
+      )}
       {!peserta || !values ? (
-        !detail.error && <p className="py-6 text-center text-sm text-slate-500">Memuat data peserta...</p>
+        !detail.error && (
+          <p className="py-6 text-center text-sm text-slate-500">
+            Memuat data peserta...
+          </p>
+        )
       ) : (
         <div className="space-y-5">
           {formError && <Alert tone="error">{formError}</Alert>}
 
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={STATUS_PESERTA[peserta.status].tone}>{STATUS_PESERTA[peserta.status].label}</Badge>
+            <Badge tone={STATUS_PESERTA[peserta.status].tone}>
+              {STATUS_PESERTA[peserta.status].label}
+            </Badge>
             {peserta.status === "incomplete" && (
-              <span className="text-sm text-slate-500">Belum diisi: {peserta.belumDiisi.join(", ")}</span>
+              <span className="text-sm text-slate-500">
+                Belum diisi: {peserta.belumDiisi.join(", ")}
+              </span>
             )}
           </div>
 
@@ -150,7 +196,7 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
             <ResolvedInfo peserta={peserta} />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="No SAP" htmlFor="peserta-sap" error={errors.sap} hint="Kosongkan bila peserta tidak punya no SAP (mis. BOC)">
+              <Field label="No SAP" htmlFor="peserta-sap" error={errors.sap}>
                 <Input
                   id="peserta-sap"
                   value={values.sap}
@@ -168,7 +214,11 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
                   disabled={saving}
                 />
               </Field>
-              <Field label="Level BOD" htmlFor="peserta-level" error={errors.levelBod}>
+              <Field
+                label="Level BOD"
+                htmlFor="peserta-level"
+                error={errors.levelBod}
+              >
                 <Select
                   id="peserta-level"
                   value={values.levelBod}
@@ -179,7 +229,11 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
                   disabled={saving}
                 />
               </Field>
-              <Field label="Entity" htmlFor="peserta-entity" error={errors.entityId}>
+              <Field
+                label="Entity"
+                htmlFor="peserta-entity"
+                error={errors.entityId}
+              >
                 <Select
                   id="peserta-entity"
                   value={values.entityId}
@@ -190,7 +244,12 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
                   disabled={saving}
                 />
               </Field>
-              <Field label="Jabatan" htmlFor="peserta-jabatan" error={errors.jabatan} className="sm:col-span-2">
+              <Field
+                label="Jabatan"
+                htmlFor="peserta-jabatan"
+                error={errors.jabatan}
+                className="sm:col-span-2"
+              >
                 <Input
                   id="peserta-jabatan"
                   value={values.jabatan}
@@ -203,6 +262,7 @@ export function PesertaBelumTerdaftarModal({ pesertaId, onClose, onSaved }: Pese
           )}
 
           <LaporanList peserta={peserta} />
+          <AngkatanList peserta={peserta} />
         </div>
       )}
     </Modal>
@@ -214,11 +274,17 @@ function ResolvedInfo({ peserta }: { peserta: PesertaBelumTerdaftar }) {
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <Field label="Karyawan">
         <StaticValue>
-          {peserta.karyawan ? `${peserta.karyawan.nik} · ${peserta.karyawan.nama}` : "-"}
+          {peserta.karyawan
+            ? `${peserta.karyawan.nik} · ${peserta.karyawan.nama}`
+            : "-"}
         </StaticValue>
       </Field>
       <Field label="Data dari upload">
-        <StaticValue>{[peserta.sap, peserta.nama, peserta.levelBod].filter(Boolean).join(" · ") || "-"}</StaticValue>
+        <StaticValue>
+          {[peserta.sap, peserta.nama, peserta.levelBod]
+            .filter(Boolean)
+            .join(" · ") || "-"}
+        </StaticValue>
       </Field>
     </div>
   );
@@ -229,25 +295,35 @@ function LaporanList({ peserta }: { peserta: PesertaBelumTerdaftar }) {
   return (
     <div>
       <p className="mb-2 text-sm font-semibold text-slate-700">
-        Laporan yang memuat peserta ini ({formatNumber(peserta.laporan.length)})
+        Laporan PSDM yang memuat peserta ini (
+        {formatNumber(peserta.laporan.length)})
       </p>
       {peserta.laporan.length === 0 ? (
         <p className="text-sm text-slate-500">
           {peserta.status === "resolved"
             ? "Semua laporannya sudah dipindahkan ke karyawan."
-            : "Belum ada laporan yang memuat peserta ini."}
+            : "Belum ada laporan PSDM yang memuat peserta ini."}
         </p>
       ) : (
         <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
           {peserta.laporan.map((laporan) => (
-            <li key={laporan.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+            <li
+              key={laporan.id}
+              className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+            >
               <div className="min-w-0">
-                <Link href={laporan.href} className="font-medium text-primary-700 hover:underline">
+                <Link
+                  href={laporan.href}
+                  className="font-medium text-primary-700 hover:underline"
+                >
                   {laporan.kodeProgram} · {laporan.namaProgram}
                 </Link>
                 <p className="text-xs text-slate-500">
                   {laporan.tanggalMulai && laporan.tanggalAkhir
-                    ? formatDateRange(laporan.tanggalMulai, laporan.tanggalAkhir)
+                    ? formatDateRange(
+                        laporan.tanggalMulai,
+                        laporan.tanggalAkhir,
+                      )
                     : "-"}{" "}
                   · {laporan.kategori} · {laporan.alokasiBiaya}
                 </p>
@@ -259,6 +335,40 @@ function LaporanList({ peserta }: { peserta: PesertaBelumTerdaftar }) {
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** Angkatan PLDP yang (masih) memuat peserta ini; tidak tampil kalau tidak ada. */
+function AngkatanList({ peserta }: { peserta: PesertaBelumTerdaftar }) {
+  if (peserta.angkatanPldp.length === 0) return null;
+
+  return (
+    <div>
+      <p className="mb-2 text-sm font-semibold text-slate-700">
+        Angkatan PLDP yang memuat peserta ini (
+        {formatNumber(peserta.angkatanPldp.length)})
+      </p>
+      <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+        {peserta.angkatanPldp.map((angkatan) => (
+          <li
+            key={angkatan.id}
+            className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
+          >
+            <Link
+              href={angkatan.href}
+              className="font-medium text-primary-700 hover:underline"
+            >
+              {angkatan.label}
+            </Link>
+            <p className="text-xs text-slate-500">
+              {angkatan.tanggalMulai && angkatan.tanggalAkhir
+                ? formatDateRange(angkatan.tanggalMulai, angkatan.tanggalAkhir)
+                : "-"}
+            </p>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

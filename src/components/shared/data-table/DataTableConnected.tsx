@@ -9,13 +9,14 @@ import { DataTablePagination } from "./DataTablePagination";
  * Pakai `DataTablePagination` langsung kalau butuh di luar `DataTable`.
  */
 export function DataTablePaginationBar({ className }: { className?: string }) {
-  const { state, totalRows, pageSizeOptions } = useDataTableContext();
+  const { state, totalRows, pageSizeOptions, loading } = useDataTableContext();
 
   return (
     <DataTablePagination
       pageIndex={state.pagination.pageIndex}
       pageSize={state.pagination.pageSize}
       totalRows={totalRows}
+      loading={loading}
       pageSizeOptions={pageSizeOptions}
       className={className}
       onPageIndexChange={(pageIndex) =>

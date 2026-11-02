@@ -19,6 +19,7 @@ import {
 } from "./dataTableFeatures";
 import {
   densityCellClass,
+  type GlobalSearchConfig,
   densityPaddingXClass,
   TABLE_CONFIG_DEFAULTS,
   type TableConfig,
@@ -26,6 +27,7 @@ import {
   type TableEmptyConfig,
 } from "./tableConfig";
 import { useDataTableState, type DataTableState } from "./useDataTableState";
+import { stickyPrefix } from "./stickyColumns";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyTable = ReactTable<DataTableFeatures, any>;
@@ -81,6 +83,10 @@ interface DataTableContextValue {
   filterFields: FilterField[];
   /** Kolom yang punya kotak cari di bawah judulnya */
   searchFields: SearchField[];
+  /** Kotak cari utama di atas tabel; undefined = tidak ditampilkan */
+  globalSearch?: GlobalSearchConfig;
+  /** Id kolom yang menempel di kiri saat digulir ke samping, urut dari kiri */
+  stickyColumnIds: string[];
   /** Kolom yang modal filternya sedang terbuka; null = tidak ada */
   openFilterField: FilterField | null;
   /** Buka modal daftar centang untuk satu kolom */
@@ -113,6 +119,19 @@ export function useDataTableContext(): DataTableContextValue {
   }
 
   return context;
+}
+
+/**
+ * Semua nilai teks/angka sebuah baris (sampai dua tingkat objek), digabung dan
+ * dikecilkan, untuk pencarian utama mode client.
+ */
+function rowText(row: unknown, depth = 0): string {
+  if (row === null || row === undefined) return "";
+  if (typeof row === "string" || typeof row === "number") return String(row).toLowerCase();
+  if (depth >= 2 || typeof row !== "object") return "";
+  return Object.values(row as Record<string, unknown>)
+    .map((value) => rowText(value, depth + 1))
+    .join(" ");
 }
 
 function labelOf(column: ColumnLike) {
@@ -179,10 +198,18 @@ export function DataTableProvider<TRow extends RowData>({
   const state = tableState ?? internalState;
   const isServer = rowCount !== undefined;
 
+  // Mode client: pencarian utama menyaring baris di browser. Mode server:
+  // API yang menyaring (lewat `params.search` di useServerDataTable).
+  const keyword = state.globalSearch.toLowerCase();
+  const rows =
+    !isServer && keyword
+      ? data.filter((row) => rowText(row).includes(keyword))
+      : data;
+
   const table = useTable({
     features: dataTableFeatures,
     columns,
-    data,
+    data: rows,
     getRowId,
     // semua kolom memakai cara saring yang sama: teks dari kotak cari +
     // nilai dari daftar centang (lihat filterFn_column)
@@ -216,6 +243,13 @@ export function DataTableProvider<TRow extends RowData>({
       ? [{ id: column.id, label: labelOf(column), config: meta.filter }]
       : [];
   });
+
+  const stickyColumnIds = stickyPrefix(
+    leafColumns.map((column) => ({
+      id: column.id,
+      sticky: Boolean((column.columnDef.meta as DataTableColumnMeta | undefined)?.sticky),
+    })),
+  );
 
   const searchFields: SearchField[] = leafColumns.flatMap((column) => {
     const meta = column.columnDef.meta as DataTableColumnMeta | undefined;
@@ -267,6 +301,8 @@ export function DataTableProvider<TRow extends RowData>({
     pageSizeOptions: [...settings.pageSizeOptions],
     filterFields,
     searchFields,
+    globalSearch: settings.globalSearch,
+    stickyColumnIds,
     openFilterField:
       filterFields.find((field) => field.id === filterColumnId) ?? null,
     openFilter,

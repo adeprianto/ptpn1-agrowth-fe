@@ -3,8 +3,11 @@
  *
  * Satu program (PLDP I–IV) punya banyak angkatan; satu angkatan berjalan
  * dalam tiga tahap (pre-learning, kelas tatap muka, project assignment) dan
- * punya banyak peserta. Peserta selalu punya NIK, tetapi hanya sebagian yang
- * ada di data karyawan — alumni angkatan lama banyak yang sudah tidak aktif.
+ * punya banyak peserta. Peserta selalu punya NIK (no SAP), tetapi tidak semua
+ * ada di data karyawan — mis. alumni angkatan lama. Peserta seperti itu
+ * disimpan sebagai peserta belum terdaftar (sama dengan laporan PSDM) beserta
+ * nama, jabatan, level BOD, dan entity-nya, lalu dilengkapi di halaman
+ * Peserta Belum Terdaftar.
  *
  * Biaya angkatan = biaya per peserta x jumlah peserta + biaya layanan
  * opsional yang selalu sekali per angkatan. (Biaya per kegiatan dicatat di
@@ -22,6 +25,7 @@ import {
 import {
   PROGRAM_BATCH_SECTOR_LABEL,
   type DevelopmentProgramResource,
+  type ProgramBatchParticipantPayload,
   type ProgramBatchParticipantResource,
   type ProgramBatchPayload,
   type ProgramBatchResource,
@@ -93,6 +97,8 @@ export interface AngkatanPldp {
   /** Label bidang, atau "-" kalau tanpa bidang */
   bidangLabel: string;
   lokasi: string | null;
+  /** null = tanpa penyelenggara */
+  penyelenggaraId: string | null;
   penyelenggara: string | null;
   mulai: string | null;
   selesai: string | null;
@@ -110,15 +116,34 @@ export interface AngkatanPldp {
   totalBiaya: number;
 }
 
+/** Data peserta yang belum ada di data karyawan; ikut dikirim saat angkatan disimpan. */
+export interface DataBelumTerdaftar {
+  /** null = belum tersimpan (baru ditambahkan di form ini) */
+  id: string | null;
+  nama: string | null;
+  jabatan: string | null;
+  /** BOD, BOD-1..BOD-6, BOC */
+  levelBod: string | null;
+  entityId: number | null;
+}
+
 export interface PesertaPldp {
+  /** No SAP */
   nik: string;
   /** null kalau NIK-nya tidak ada di data karyawan */
   pegawaiId: string | null;
+  /** Diisi untuk peserta yang belum ada di data karyawan */
+  belumTerdaftar: DataBelumTerdaftar | null;
   nama: string | null;
   jabatan: string | null;
   levelBod: string;
   regional: string;
   unit: string;
+}
+
+/** Nama, level BOD, dan entity sudah diisi? (sama dengan status "Lengkap" di backend) */
+export function dataLengkap(data: DataBelumTerdaftar): boolean {
+  return Boolean(data.nama && data.levelBod && data.entityId !== null);
 }
 
 export interface AngkatanPldpDetail extends AngkatanPldp {
@@ -179,6 +204,7 @@ export function toAngkatan(resource: ProgramBatchResource): AngkatanPldp {
     bidang: resource.sector,
     bidangLabel: resource.sector ? BIDANG_LABEL[resource.sector] : "-",
     lokasi: resource.location,
+    penyelenggaraId: resource.vendor_id === null ? null : String(resource.vendor_id),
     penyelenggara: resource.vendor?.name ?? null,
     mulai: resource.start_date,
     selesai: resource.end_date,
@@ -221,10 +247,31 @@ export function toAngkatan(resource: ProgramBatchResource): AngkatanPldp {
 
 function toPeserta(resource: ProgramBatchParticipantResource): PesertaPldp {
   const employee = resource.employee;
+  const belum = resource.unregistered_participant;
+
+  if (!employee && belum) {
+    return {
+      nik: resource.employee_nik,
+      pegawaiId: null,
+      belumTerdaftar: {
+        id: String(belum.id),
+        nama: belum.name,
+        jabatan: belum.position,
+        levelBod: belum.level_bod,
+        entityId: belum.entity_id,
+      },
+      nama: belum.name,
+      jabatan: belum.position,
+      levelBod: belum.level_bod ?? "-",
+      regional: getPlacementRegional(belum.entity),
+      unit: belum.entity?.name ?? "-",
+    };
+  }
 
   return {
     nik: resource.employee_nik,
     pegawaiId: employee ? String(employee.id) : null,
+    belumTerdaftar: null,
     nama: employee?.name ?? null,
     jabatan: employee?.jabatan?.name ?? null,
     levelBod: levelBodLabel(employee?.jabatan?.level_bod ?? null),
@@ -238,11 +285,47 @@ export function participantFromEmployee(pegawai: Pegawai): PesertaPldp {
   return {
     nik: pegawai.nik,
     pegawaiId: pegawai.id,
+    belumTerdaftar: null,
     nama: pegawai.nama,
     jabatan: pegawai.jabatan,
     levelBod: levelBodLabel(pegawai.levelBod),
     regional: pegawai.regional,
     unit: pegawai.penempatanNama,
+  };
+}
+
+/**
+ * Peserta yang no SAP-nya belum ada di data karyawan (dari Excel atau isian
+ * manual). `entityNama` hanya untuk tampilan; pilihan entity-nya Head Office
+ * atau Regional, jadi sekaligus menjadi regionalnya.
+ */
+export function participantBelumTerdaftar(
+  sap: string,
+  data: Omit<DataBelumTerdaftar, "id">,
+  entityNama: string | null,
+): PesertaPldp {
+  return {
+    nik: sap,
+    pegawaiId: null,
+    belumTerdaftar: { id: null, ...data },
+    nama: data.nama,
+    jabatan: data.jabatan,
+    levelBod: data.levelBod ?? "-",
+    regional: entityNama ?? "-",
+    unit: entityNama ?? "-",
+  };
+}
+
+function toParticipantPayload(peserta: PesertaPldp): ProgramBatchParticipantPayload {
+  const data = peserta.belumTerdaftar;
+  if (!data) return { sap: peserta.nik };
+
+  return {
+    sap: peserta.nik,
+    name: data.nama,
+    position: data.jabatan,
+    level_bod: data.levelBod,
+    entity_id: data.entityId,
   };
 }
 
@@ -266,6 +349,8 @@ export interface AngkatanFormValues {
   nomor: string;
   /** "" = belum dipilih; hanya diisi untuk program yang dibagi per bidang */
   bidang: BidangPldp | "";
+  /** id vendor; "" = tanpa penyelenggara (boleh) */
+  penyelenggaraId: string;
   lokasi: string;
   preMulai: string;
   preSelesai: string;
@@ -295,6 +380,7 @@ export const emptyAngkatanForm: AngkatanFormValues = {
   programId: "",
   nomor: "",
   bidang: "",
+  penyelenggaraId: "",
   lokasi: "",
   preMulai: "",
   preSelesai: "",
@@ -326,6 +412,7 @@ export function toAngkatanFormValues(data: AngkatanPldpDetail): AngkatanFormValu
     programId: data.programId,
     nomor: data.nomor === null ? "" : String(data.nomor),
     bidang: data.bidang ?? "",
+    penyelenggaraId: data.penyelenggaraId ?? "",
     lokasi: data.lokasi ?? "",
     preMulai: pre.mulai ?? "",
     preSelesai: pre.selesai ?? "",
@@ -360,6 +447,7 @@ export function toAngkatanPayload(form: AngkatanFormValues, punyaBidang: boolean
     development_program_id: Number(form.programId),
     batch_number: Number(form.nomor),
     sector: punyaBidang ? form.bidang || null : null,
+    vendor_id: numberOrNull(form.penyelenggaraId),
     location: orNull(form.lokasi),
     pre_learning_start: orNull(form.preMulai),
     pre_learning_end: orNull(form.preSelesai),
@@ -375,7 +463,7 @@ export function toAngkatanPayload(form: AngkatanFormValues, punyaBidang: boolean
     holiday_dates: form.tanggalLibur,
     cost_amount: numberOrNull(form.nominalBiaya),
     service_fee: form.adaBiayaLayanan ? numberOrNull(form.biayaLayanan) : null,
-    participant_niks: form.peserta.map((peserta) => peserta.nik),
+    participants: form.peserta.map(toParticipantPayload),
   };
 }
 

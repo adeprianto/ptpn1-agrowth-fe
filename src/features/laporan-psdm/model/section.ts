@@ -15,8 +15,6 @@ import type { BreadcrumbItem } from "@/components/shared/Breadcrumb";
 import type { JenisPsdm } from "@/features/program-pelatihan/model/pelatihan";
 import type { JenisBiayaPelatihan } from "./laporan";
 
-export const JENIS_PROGRAM_BUDAYA: JenisPsdm = "program_budaya";
-
 /** Hub PSDM: pintu masuk halaman konsolidasi dan tiap kategori. */
 export const PSDM_HUB = {
   href: "/dashboard/laporan-psdm",
@@ -37,10 +35,10 @@ export interface LaporanSection {
    */
   jenisPsdm: { only?: JenisPsdm[]; except?: JenisPsdm[] };
   /**
-   * Kode kategori RKAP / kategori pembiayaan halaman ini (mis.
-   * "PSDM-AGROWALLET"): laporan disaring menurut kategori ini, dan Kategori
-   * Biaya laporan baru otomatis diisi ini. Kosong = halaman konsolidasi,
-   * kategori dipilih di form.
+   * Kode financing (kategori RKAP) halaman ini, mis. "PSDM-AGROWALLET":
+   * laporan disaring menurut financing laporannya, dan laporan baru (form
+   * maupun upload) otomatis memakai financing ini. Kosong = halaman
+   * konsolidasi, hanya untuk melihat (tidak bisa menambah laporan).
    */
   kategoriRkap?: string;
   /** Perbedaan isian form laporan */
@@ -65,9 +63,11 @@ export interface KategoriPsdm {
  * training_selected). Kursus Jabatan (PLDP) punya halamannya sendiri, dan
  * Biaya Perjalanan Dinas adalah turunan dari laporan, bukan kategori pilihan.
  *
- * Halaman dikelompokkan menurut kategori pembiayaan laporannya
- * (`rkap_category_id`, disalin dari kategori program), bukan jenis
- * pelatihannya, mis. Public Training yang dibiayai anggaran BOD & BOC.
+ * Halaman dikelompokkan menurut financing laporannya (`rkap_category_id`,
+ * ditentukan halaman tempat laporan dibuat), bukan program atau kategori
+ * pembelajarannya: program tidak punya financing, jadi satu program bisa
+ * muncul di beberapa halaman, mis. AIMS untuk peserta BOD/BOC di halaman
+ * BOD & BOC dan AIMS untuk peserta lain di halaman IHT.
  */
 export const KATEGORI_PSDM: KategoriPsdm[] = [
   { slug: "bod-boc", kode: "PSDM-BODBOC", nama: "Pengembangan BOD & BOC" },
@@ -81,8 +81,18 @@ export const KATEGORI_PSDM: KategoriPsdm[] = [
 /** Potongan URL halaman konsolidasi (semua kategori). */
 export const SLUG_SEMUA_KATEGORI = "semua";
 
+/**
+ * Halaman detail satu laporan dari kode kategori RKAP-nya; kategori di luar
+ * PSDM (mis. data lama) dibuka lewat halaman konsolidasi.
+ */
+export function laporanPsdmHref(id: number | string, kodeKategori: string | null | undefined): string {
+  const slug = KATEGORI_PSDM.find((kategori) => kategori.kode === kodeKategori)?.slug ?? SLUG_SEMUA_KATEGORI;
+
+  return `${PSDM_HUB.href}/${slug}/${id}`;
+}
+
 const BASE_SECTION = {
-  jenisPsdm: { except: [JENIS_PROGRAM_BUDAYA] },
+  jenisPsdm: {},
   form: { pesertaAcak: false },
 } satisfies Pick<LaporanSection, "jenisPsdm" | "form">;
 

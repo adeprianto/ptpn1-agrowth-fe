@@ -77,10 +77,16 @@ export interface TrainingRealizationResource {
   /** true = data impor yang liburnya belum ditandai ("Perlu dicek") */
   duration_days_mismatch: boolean;
   learning_hours_per_day: number;
-  /** Nama kategori biaya (teks); mengikuti nama kategori RKAP untuk laporan baru */
+  /**
+   * Snapshot kategori pembelajaran (jenis pengembangan SDM) program saat
+   * laporan dibuat; tidak ikut berubah kalau jenis program diedit.
+   */
+  hr_development_type: string | null;
+  /** Nama financing laporan (teks), sama dengan `rkap_category.name` */
   financing_category: string;
-  /** Kategori RKAP; null hanya kalau data lama belum tersinkron */
-  rkap_category_id: number | null;
+  /** Financing laporan (kategori RKAP); wajib, ditentukan halaman tempat laporan dibuat */
+  rkap_category_id: number;
+  rkap_category?: { id: number; code: string; name: string } | null;
   /** null pada data lama hasil impor Excel */
   learning_cost_type: LearningCostType | null;
   /** true = biaya pelatihan dari upload hanya terisi sebagian ("Biaya perlu dicek") */
@@ -117,6 +123,12 @@ export interface TrainingRealizationDetailPayload {
  * peserta lama di backend diganti penuh dengan `details` ini.
  */
 export interface TrainingRealizationPayload {
+  /**
+   * Kode financing halaman tempat laporan dibuat, mis. "PSDM-BODBOC"; wajib
+   * saat menambah. Saat mengubah diabaikan backend (financing tetap).
+   * PSDM-PLDP & PSDM-DINAS ditolak.
+   */
+  rkap_category?: string;
   training_id: number;
   learning_method: string;
   learning_city: string | null;

@@ -15,23 +15,23 @@ interface PanelCardProps {
   children: ReactNode;
   /** Tambahan class, mis. "lg:col-span-2" untuk atur lebar di grid */
   className?: string;
-  /** Placeholder aksi menu titik-tiga. Ganti per card kalau perlu aksi nyata. */
+  /**
+   * Aksi menu titik-tiga. Hanya item yang punya `onClick` yang tampil; tanpa
+   * item seperti itu tombol menunya tidak dirender sama sekali, supaya tidak
+   * ada menu yang terlihat bisa diklik padahal tidak melakukan apa-apa.
+   */
   menuItems?: PanelCardMenuItem[];
 }
-
-const defaultMenuItems: PanelCardMenuItem[] = [
-  { label: "Lihat Detail" },
-  { label: "Unduh Data" },
-];
 
 export function PanelCard({
   title,
   subtitle,
   children,
   className = "",
-  menuItems = defaultMenuItems,
+  menuItems = [],
 }: PanelCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const actions = menuItems.filter((item) => item.onClick);
 
   return (
     <div
@@ -50,23 +50,25 @@ export function PanelCard({
         </div>
 
         <div className="relative shrink-0">
-          <button
-            type="button"
-            onClick={() => setMenuOpen((v) => !v)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Menu kartu"
-          >
-            <MoreVertical className="h-4 w-4" />
-          </button>
+          {actions.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-600"
+              aria-label="Menu kartu"
+            >
+              <MoreVertical className="h-4 w-4" />
+            </button>
+          )}
 
-          {menuOpen && (
+          {menuOpen && actions.length > 0 && (
             <>
               <div
                 className="fixed inset-0 z-10"
                 onClick={() => setMenuOpen(false)}
               />
               <div className="absolute right-0 z-20 mt-1 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
-                {menuItems.map((item) => (
+                {actions.map((item) => (
                   <button
                     key={item.label}
                     type="button"

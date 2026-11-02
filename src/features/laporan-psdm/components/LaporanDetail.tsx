@@ -10,6 +10,7 @@ import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
 import { formatDateLabel } from "@/lib/holiday-dates";
 import { getTraining } from "@/features/program-pelatihan/api/pelatihan";
+import { labelJenisPsdm } from "@/features/program-pelatihan/model/pelatihan";
 import { PESERTA_BELUM_TERDAFTAR_HREF } from "@/features/peserta-belum-terdaftar/model/peserta";
 import { PesertaBiayaTable } from "./PesertaBiayaTable";
 import { getTrainingRealizationDetail } from "../api/laporan";
@@ -116,21 +117,17 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
           {/* 1. Rincian Pelatihan */}
           <Card padding="roomy">
             <CardHeader
-              title={
-                <span className="flex items-center gap-2">
-                  Rincian Pelatihan
-                  {data && (
-                    <Badge tone={data.aktif ? "emerald" : "rose"}>
-                      {data.aktif ? "Aktif" : "Non-aktif"}
-                    </Badge>
-                  )}
-                </span>
-              }
+              title="Rincian Pelatihan"
             />
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Info label="Nama Pelatihan">{data?.nama}</Info>
               <Info label="Penyelenggara / PIC">{data?.penyelenggara}</Info>
-              <Info label="Jenis Pengembangan SDM">{data?.jenisPsdmLabel}</Info>
+              {/* snapshot saat laporan dibuat, bukan jenis program sekarang */}
+              <Info label="Kategori Pembelajaran">
+                {laporan.data?.kategoriPembelajaran
+                  ? labelJenisPsdm(laporan.data.kategoriPembelajaran)
+                  : data?.jenisPsdmLabel}
+              </Info>
               <Info label="Jenis Kompetensi">{data?.jenisKompetensiLabel}</Info>
               <Info label="Bidang">{data?.bidangLabel}</Info>
             </div>
@@ -177,7 +174,7 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
           <Card padding="roomy">
             <CardHeader title="Biaya Pelatihan" />
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
-              <Info label="Kategori Biaya">{laporan.data?.kategoriBiayaNama ?? "-"}</Info>
+              <Info label="Financing">{laporan.data?.kategoriBiayaNama ?? "-"}</Info>
               <Info label="Alokasi Biaya">{laporan.data?.alokasiBiayaNama ?? "-"}</Info>
               <Info
                 label={

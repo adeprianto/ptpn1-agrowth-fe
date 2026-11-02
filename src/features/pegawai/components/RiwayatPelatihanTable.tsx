@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import {
   createDataTableColumnHelper,
   DataTable,
@@ -8,12 +9,13 @@ import {
   type TableConfig,
 } from "@/components/shared/data-table";
 import { Badge, Card, type BadgeTone } from "@/components/ui";
-import { formatDate, orDash } from "@/lib/format";
-import type { RiwayatPelatihan } from "../model/pegawai";
+import { formatDate, formatNumber, orDash } from "@/lib/format";
+import { SUMBER_RIWAYAT, type RiwayatPelatihan } from "../model/pegawai";
 
 const col = createDataTableColumnHelper<RiwayatPelatihan>();
 
 const STATUS_TONE: Record<RiwayatPelatihan["status"], BadgeTone> = {
+  "Akan Datang": "slate",
   Berjalan: "amber",
   Selesai: "emerald",
 };
@@ -24,12 +26,35 @@ export function createTrainingHistoryTableConfig(): TableConfig<RiwayatPelatihan
     density: "compact",
     defaultPageSize: 10,
     showToolbar: false,
-    tableClassName: "min-w-140",
+    tableClassName: "min-w-180",
     emptyMessage: "Belum ada riwayat pelatihan.",
     columns: col.columns([
+      col.accessor("sumber", {
+        header: "Program",
+        meta: { nowrap: true, width: "w-24" },
+        cell: ({ row }) => {
+          const sumber = SUMBER_RIWAYAT[row.original.sumber];
+          return <Badge tone={sumber.tone}>{sumber.label}</Badge>;
+        },
+      }),
       col.accessor("nama", {
         header: "Pelatihan",
-        meta: { cellClassName: "font-medium text-slate-700" },
+        meta: { width: "min-w-64" },
+        cell: ({ row }) => (
+          <div>
+            <Link
+              href={row.original.href}
+              className="font-medium text-slate-800 hover:text-primary-700 hover:underline"
+            >
+              {row.original.nama}
+            </Link>
+            {(row.original.kode || row.original.keterangan) && (
+              <p className="text-xs text-slate-500">
+                {[row.original.kode, row.original.keterangan].filter(Boolean).join(" · ")}
+              </p>
+            )}
+          </div>
+        ),
       }),
       col.accessor("penyelenggara", {
         header: "Penyelenggara",
@@ -45,7 +70,7 @@ export function createTrainingHistoryTableConfig(): TableConfig<RiwayatPelatihan
         header: "Durasi",
         sortFn: "basic",
         meta: { nowrap: true, cellClassName: "text-slate-500" },
-        cell: ({ getValue }) => `${getValue()} Jam`,
+        cell: ({ getValue }) => `${formatNumber(getValue())} Jam`,
       }),
       col.accessor("status", {
         header: "Status",
@@ -62,6 +87,7 @@ interface RiwayatPelatihanTableProps {
   rows: RiwayatPelatihan[];
 }
 
+/** Riwayat pelatihan seseorang: laporan PSDM dan angkatan PLDP yang diikutinya. */
 export function RiwayatPelatihanTable({ rows }: RiwayatPelatihanTableProps) {
   const config = useMemo(() => createTrainingHistoryTableConfig(), []);
 
@@ -72,7 +98,7 @@ export function RiwayatPelatihanTable({ rows }: RiwayatPelatihanTableProps) {
       </h3>
 
       <div className="mt-4">
-        {/* mode client: riwayat ikut terbawa di respons detail pegawai */}
+        {/* mode client: riwayat ikut terbawa di respons detail */}
         <DataTable config={config} data={rows} />
       </div>
     </Card>

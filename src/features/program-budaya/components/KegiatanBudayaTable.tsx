@@ -26,6 +26,9 @@ const col = createDataTableColumnHelper<KegiatanBudaya>();
 
 interface KegiatanBudayaTableOptions {
   startIndex?: number;
+  /** Tampilkan "Ubah Kegiatan" — hanya untuk akun Head Office */
+  canEdit?: boolean;
+  /** Diisi hanya untuk akun Head Office */
   onDelete?: (row: KegiatanBudaya) => void;
 }
 
@@ -38,11 +41,13 @@ interface KegiatanBudayaTableOptions {
  */
 export function createKegiatanTableConfig({
   startIndex = 1,
+  canEdit = false,
   onDelete,
 }: KegiatanBudayaTableOptions = {}): TableConfig<KegiatanBudaya> {
   return defineTableConfig<KegiatanBudaya>({
     getRowId: (row) => row.id,
     tableClassName: "min-w-300",
+    globalSearch: { placeholder: "Cari nama kegiatan...", label: "Cari kegiatan" },
     emptyMessage: "Belum ada kegiatan di program ini, atau tidak ada yang cocok dengan pencarian dan filter.",
     columns: col.columns([
       rowNumberColumn<KegiatanBudaya>(startIndex),
@@ -53,7 +58,7 @@ export function createKegiatanTableConfig({
         href: (row) => `/dashboard/program-budaya/${row.id}`,
         subtitle: (row) => row.penyelenggara,
         search: { placeholder: "Cari kegiatan..." },
-        meta: { width: "min-w-72" },
+        meta: { sticky: true, width: "min-w-72" },
       }),
       col.accessor((row) => row.programNama, {
         id: "program",
@@ -61,7 +66,7 @@ export function createKegiatanTableConfig({
         enableSorting: false,
         meta: { nowrap: true },
         cell: ({ row }) => (
-          <Badge tone={tampilanProgram(row.original.programNama).tone}>
+          <Badge tone={tampilanProgram(row.original.programNama, row.original.programKelompok).tone}>
             {row.original.programNama}
           </Badge>
         ),
@@ -130,7 +135,9 @@ export function createKegiatanTableConfig({
         ariaLabel: (row) => `Aksi untuk ${row.nama}`,
         actions: (row) => [
           { label: "Lihat Laporan", icon: Eye, href: `/dashboard/program-budaya/${row.id}` },
-          { label: "Ubah Kegiatan", icon: Pencil, href: `/dashboard/program-budaya/${row.id}/edit` },
+          ...(canEdit
+            ? [{ label: "Ubah Kegiatan", icon: Pencil, href: `/dashboard/program-budaya/${row.id}/edit` }]
+            : []),
           ...(onDelete
             ? [
                 {
@@ -160,11 +167,12 @@ export function KegiatanBudayaTable({
   tableState,
   loading = false,
   startIndex,
+  canEdit,
   onDelete,
 }: KegiatanBudayaTableProps) {
   const config = useMemo(
-    () => createKegiatanTableConfig({ startIndex, onDelete }),
-    [startIndex, onDelete],
+    () => createKegiatanTableConfig({ startIndex, canEdit, onDelete }),
+    [startIndex, canEdit, onDelete],
   );
 
   return (

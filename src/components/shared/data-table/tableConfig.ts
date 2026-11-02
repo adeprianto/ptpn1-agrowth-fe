@@ -13,6 +13,18 @@ export interface TableEmptyConfig {
   filtered?: { title?: string; description?: string };
 }
 
+/**
+ * Kotak cari utama di atas tabel. Mode server: isinya dikirim ke fetcher
+ * sebagai `params.search` (petakan sendiri ke parameter API). Mode client:
+ * baris disaring di browser berdasarkan teks semua nilainya.
+ */
+export interface GlobalSearchConfig {
+  /** Sebutkan apa saja yang dicari, mis. "Cari kode, nama, atau tag..." */
+  placeholder: string;
+  /** Label untuk pembaca layar; default "Cari" */
+  label?: string;
+}
+
 /** Kerapatan baris. `compact` untuk tabel sisipan di halaman detail. */
 export type TableDensity = "compact" | "normal";
 
@@ -39,6 +51,8 @@ export interface TableConfig<TRow extends RowData> {
   /** Kelas lebar minimum tabel, mis. "min-w-300" untuk tabel berkolom banyak */
   tableClassName?: string;
   density?: TableDensity;
+  /** Kotak cari utama di atas tabel; tanpa ini hanya ada cari per kolom */
+  globalSearch?: GlobalSearchConfig;
   /** Baris tombol filter + chip filter aktif di atas tabel */
   showToolbar?: boolean;
   showPagination?: boolean;

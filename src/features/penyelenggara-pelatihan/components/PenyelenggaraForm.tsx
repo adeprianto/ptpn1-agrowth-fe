@@ -162,7 +162,7 @@ export function PenyelenggaraForm({ mode, vendorId }: PenyelenggaraFormProps) {
           {textField("nama", "Nama Penyelenggara", "Cth. PT. MarkPlus Indonesia", "text", true)}
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <Field label="Jenis Penyelenggara" required error={errors.tipe}>
+            <Field label="Jenis Penyelenggara" required error={errors.tipe} className="sm:col-span-2">
               <Select
                 value={values.tipe}
                 invalid={Boolean(errors.tipe)}
@@ -172,18 +172,6 @@ export function PenyelenggaraForm({ mode, vendorId }: PenyelenggaraFormProps) {
                 onChange={(event) =>
                   setField("tipe", event.target.value as PenyelenggaraTipe)
                 }
-              />
-            </Field>
-
-            <Field label="Status" error={errors.aktif}>
-              <Select
-                value={values.aktif ? "1" : "0"}
-                disabled={saving}
-                options={[
-                  { value: "1", label: "Aktif" },
-                  { value: "0", label: "Non-aktif" },
-                ]}
-                onChange={(event) => setField("aktif", event.target.value === "1")}
               />
             </Field>
 

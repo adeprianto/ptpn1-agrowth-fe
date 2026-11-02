@@ -13,19 +13,40 @@ import {
   toLaporanEntity,
   toLaporanEntityPayload,
   toProgram,
+  toProgramPayload,
   type KategoriKegiatan,
   type KegiatanBudayaDetail,
   type KegiatanFormValues,
   type LaporanEntity,
   type LaporanEntityFormValues,
   type ProgramBudaya,
+  type ProgramFormValues,
 } from "../model/budaya";
 
-/** GET /api/culture-programs — 9 program, urut sesuai id */
+/** GET /api/culture-programs — program semua tahun, tahun terbaru dulu lalu urut id */
 export async function getProgramBudayaList(signal?: AbortSignal): Promise<ProgramBudaya[]> {
   const { data } = await apiGet<CultureProgramResource[]>("/api/culture-programs", undefined, signal);
 
   return data.map(toProgram);
+}
+
+/** POST /api/culture-programs — hanya akun Head Office */
+export async function createProgram(form: ProgramFormValues): Promise<ProgramBudaya> {
+  const { data } = await apiPost<CultureProgramResource>("/api/culture-programs", toProgramPayload(form));
+
+  return toProgram(data);
+}
+
+/** PUT /api/culture-programs/{id} — hanya akun Head Office */
+export async function updateProgram(id: string, form: ProgramFormValues): Promise<ProgramBudaya> {
+  const { data } = await apiPut<CultureProgramResource>(`/api/culture-programs/${id}`, toProgramPayload(form));
+
+  return toProgram(data);
+}
+
+/** DELETE /api/culture-programs/{id} — ditolak (409) bila program sudah punya kegiatan */
+export async function deleteProgram(id: string) {
+  await apiDelete(`/api/culture-programs/${id}`);
 }
 
 export interface KegiatanQuery {
@@ -64,7 +85,7 @@ export async function getKegiatanList(query: KegiatanQuery = {}, signal?: AbortS
 export interface RingkasanBudaya {
   /** Kegiatan yang sudah punya laporan dari entity dalam cakupan akun */
   jumlahKegiatan: number;
-  /** Jumlah peserta yang diinput di seluruh laporan */
+  /** Keikutsertaan: karyawan di daftar peserta seluruh laporan */
   jumlahPeserta: number;
   /** Karyawan unik dari daftar peserta */
   jumlahKaryawan: number;
@@ -168,8 +189,8 @@ export async function deleteLaporanEntity(kegiatanId: string, laporanId: string)
  * PUT /api/culture-activities/{id}/entity-reports/{laporanId}/participants
  *
  * Daftar dikirim utuh: backend menyamakan peserta laporan dengan daftar ini.
- * Karyawannya harus dari entity pelapor atau unit di bawahnya, dan jumlahnya
- * tidak boleh melebihi jumlah peserta laporan.
+ * Karyawannya harus dari entity pelapor atau unit di bawahnya; jumlahnya tidak
+ * dibatasi.
  */
 export async function syncPesertaLaporan(
   kegiatanId: string,

@@ -60,10 +60,12 @@ export function UnitList() {
 
   const { tableState, rows, total, loading, error, refresh, startIndex } =
     useServerDataTable<Unit>({
-      fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
+      fetcher: ({ filters, search, sort, direction, page, perPage }, signal) =>
         getUnits(
           {
             // id kolom di tabel = nama parameter sort/filter di backend
+            // kotak cari utama: nama atau kode unit
+            search,
             nama: filterText(filters.name),
             regional: filterText(filters.regional_id),
             regionalIds: filterList(filters.regional_id),

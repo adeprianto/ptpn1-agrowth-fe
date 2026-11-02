@@ -113,7 +113,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                   const isActive =
                     item.href === "/dashboard"
                       ? pathname === item.href
-                      : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                      : pathname === item.href ||
+                        pathname.startsWith(`${item.href}/`);
                   const Icon = item.icon;
 
                   return (
@@ -136,7 +137,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
                         // keadaan
                         isActive
-                          ? "bg-primary-50 font-medium text-primary-900"
+                          ? "bg-primary-100 font-medium text-primary-900"
                           : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
                       )}
                       aria-current={isActive ? "page" : undefined}
@@ -163,10 +164,10 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         {/* Role tier badge */}
         <div className="border-t border-slate-200 px-5 py-4">
           <p className="text-xs text-slate-500">Level Akses</p>
-          <p className="text-sm font-medium text-slate-900">{roleLabel[user.role]}</p>
-          <p className="truncate text-xs text-slate-500">
-            {user.officeName}
+          <p className="text-sm font-medium text-slate-900">
+            {roleLabel[user.role]}
           </p>
+          <p className="truncate text-xs text-slate-500">{user.officeName}</p>
         </div>
       </aside>
     </>

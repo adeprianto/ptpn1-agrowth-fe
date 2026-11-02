@@ -41,13 +41,14 @@ export function createAngkatanTableConfig({
   return defineTableConfig<AngkatanPldp>({
     getRowId: (row) => row.id,
     tableClassName: "min-w-300",
+    globalSearch: { placeholder: "Cari angkatan berdasarkan NIK atau nama peserta...", label: "Cari peserta" },
     emptyMessage: "Belum ada angkatan yang cocok dengan pencarian atau filter.",
     columns: col.columns([
       rowNumberColumn<AngkatanPldp>(startIndex),
       col.accessor((row) => row.programKode, {
         id: "program",
         header: "Program",
-        meta: { nowrap: true },
+        meta: { sticky: true, nowrap: true },
         cell: ({ row }) => (
           <Badge tone={programTone(row.original.programId)}>{row.original.programKode}</Badge>
         ),
@@ -58,7 +59,7 @@ export function createAngkatanTableConfig({
         value: (row) => row.label,
         href: (row) => `/dashboard/pldp/${row.id}`,
         search: { placeholder: "Nomor..." },
-        meta: { nowrap: true, width: "min-w-36" },
+        meta: { sticky: true, nowrap: true, width: "min-w-36" },
       }),
       col.accessor((row) => row.bidangLabel, {
         id: "sector",

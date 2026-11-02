@@ -18,17 +18,18 @@ import type { Penyelenggara, PenyelenggaraTipe } from "../model/penyelenggara";
 export default function PenyelenggaraPelatihanList() {
   const { tableState, rows, total, loading, error, refresh, startIndex } =
     useServerDataTable<Penyelenggara>({
-      fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
+      fetcher: ({ filters, search, sort, direction, page, perPage }, signal) =>
         getVendorList(
           {
             // id kolom di tabel = nama parameter sort/filter di backend
+            // kotak cari utama: nama, kota, atau email
+            search,
             nama: filterText(filters.name),
             kota: filterText(filters.city),
             telepon: filterText(filters.phone),
             tipe: filterList(filters.classification) as
               | PenyelenggaraTipe[]
               | undefined,
-            status: filterList(filters.status),
             sort,
             direction,
             page,
@@ -41,7 +42,7 @@ export default function PenyelenggaraPelatihanList() {
         })),
     });
 
-  // Gagal menghapus (mis. 409 karena masih dipakai program pelatihan) tidak
+  // Gagal menghapus (mis. 409 karena masih dipakai program pembelajaran) tidak
   // menyegarkan tabel — alasannya muncul sebagai toast gagal.
   const hapus = useDeleteConfirm<Penyelenggara>({
     onDelete: (row) => deleteVendor(row.id),
@@ -83,7 +84,7 @@ export default function PenyelenggaraPelatihanList() {
       <ConfirmDialog
         open={hapus.target !== null}
         title={`Hapus ${hapus.target?.nama}?`}
-        description="Penyelenggara yang masih dipakai program pelatihan tidak bisa dihapus."
+        description="Penyelenggara yang masih dipakai program pembelajaran tidak bisa dihapus."
         confirmLabel="Hapus"
         variant="danger"
         loading={hapus.deleting}

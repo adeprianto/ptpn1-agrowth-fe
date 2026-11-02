@@ -53,16 +53,18 @@ export function createMasterPositionTableConfig({
   return defineTableConfig<JabatanMasterRow>({
     getRowId: (row) => String(row.id),
     tableClassName: "min-w-190",
+    globalSearch: { placeholder: "Cari nama jabatan, job group, atau job function...", label: "Cari jabatan" },
     emptyMessage: "Tidak ada jabatan yang cocok dengan pencarian atau filter.",
     columns: col.columns([
       rowNumberColumn<JabatanMasterRow>(),
       col.accessor("code", {
         header: "Code",
-        meta: { search: { placeholder: "Cari kode..." }, ...codeMeta },
+        meta: { sticky: true, search: { placeholder: "Cari kode..." }, ...codeMeta },
       }),
       col.accessor("namaJabatanLengkap", {
         header: "Nama Jabatan",
         meta: {
+          sticky: true,
           search: { placeholder: "Cari nama jabatan..." },
           cellClassName: "font-medium text-slate-800",
         },

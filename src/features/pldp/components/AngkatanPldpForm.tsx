@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileSpreadsheet, Table2, Users } from "lucide-react";
+import { FileSpreadsheet, Table2, UserPlus, Users } from "lucide-react";
 import { FormPageLayout } from "@/components/shared/FormPageLayout";
 import { HolidayDatePicker } from "@/components/shared/HolidayDatePicker";
 import {
@@ -13,8 +14,10 @@ import {
   CurrencyInput,
   Field,
   Input,
+  SearchableSelect,
   Select,
   TabBar,
+  type SelectOption,
   type TabItem,
 } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
@@ -29,7 +32,10 @@ import {
   requireText,
 } from "@/lib/validation";
 import { PilihKaryawanTable } from "@/features/laporan-psdm/components/PilihKaryawanTable";
+import { searchVendorOptions } from "@/features/penyelenggara-pelatihan/api/vendor";
+import { PESERTA_BELUM_TERDAFTAR_HREF } from "@/features/peserta-belum-terdaftar/model/peserta";
 import { PesertaPldpTable } from "./PesertaPldpTable";
+import { TambahPesertaManual } from "./TambahPesertaManual";
 import { UnggahPesertaPldp } from "./UnggahPesertaPldp";
 import type { ImportPesertaResult } from "../api/importPeserta";
 import {
@@ -42,6 +48,7 @@ import {
 import {
   BIDANG_OPTIONS,
   countDays,
+  dataLengkap,
   emptyAngkatanForm,
   hitungTotalBiaya,
   JENIS_PEMBELAJARAN,
@@ -57,6 +64,7 @@ const FIELD_MAP = {
   development_program_id: "programId",
   batch_number: "nomor",
   sector: "bidang",
+  vendor_id: "penyelenggaraId",
   location: "lokasi",
   pre_learning_start: "preMulai",
   pre_learning_end: "preSelesai",
@@ -72,7 +80,7 @@ const FIELD_MAP = {
   holiday_dates: "tanggalLibur",
   cost_amount: "nominalBiaya",
   service_fee: "biayaLayanan",
-  participant_niks: "peserta",
+  participants: "peserta",
 } as const;
 
 /**
@@ -118,11 +126,18 @@ function jamPerHari(
   );
 }
 
-type CaraPilihPeserta = "tabel" | "excel";
+/** Penyelenggara boleh kosong: "Tanpa penyelenggara" ditaruh paling atas daftar awal. */
+async function cariPenyelenggaraOpsional(query: string, signal: AbortSignal): Promise<SelectOption[]> {
+  const options = await searchVendorOptions(query, signal);
+  return query ? options : [{ value: "", label: "Tanpa penyelenggara" }, ...options];
+}
+
+type CaraPilihPeserta = "tabel" | "excel" | "manual";
 
 const PESERTA_TABS: TabItem<CaraPilihPeserta>[] = [
   { value: "tabel", label: "Pilih dari Tabel Karyawan", icon: Table2 },
   { value: "excel", label: "Unggah Excel", icon: FileSpreadsheet },
+  { value: "manual", label: "Isi Manual", icon: UserPlus },
 ];
 
 interface AngkatanPldpFormProps {
@@ -333,6 +348,22 @@ export default function AngkatanPldpForm({
     [setValues],
   );
 
+  /** Peserta dari tab Isi Manual; no SAP-nya sudah dicek tidak ganda di sana. */
+  const addParticipant = useCallback(
+    (peserta: PesertaPldp) =>
+      setValues((prev) =>
+        prev.peserta.some((item) => item.nik === peserta.nik)
+          ? prev
+          : { ...prev, peserta: [...prev.peserta, peserta] },
+      ),
+    [setValues],
+  );
+
+  const nikTerpilih = useMemo(
+    () => new Set(values.peserta.map((item) => item.nik)),
+    [values.peserta],
+  );
+
   // --- Nilai turunan ------------------------------------------------------------
 
   const jumlahPeserta = values.peserta.length;
@@ -352,8 +383,9 @@ export default function AngkatanPldpForm({
         ),
     0,
   );
-  const alumni = values.peserta.filter(
-    (item) => item.pegawaiId === null,
+  const belumTerdaftar = values.peserta.filter((item) => item.pegawaiId === null);
+  const belumLengkap = belumTerdaftar.filter(
+    (item) => !item.belumTerdaftar || !dataLengkap(item.belumTerdaftar),
   ).length;
 
   const programOptions =
@@ -451,6 +483,25 @@ export default function AngkatanPldpForm({
               disabled={saving}
               placeholder="Cth. PT LPPAN Yogyakarta"
               onChange={(event) => setField("lokasi", event.target.value)}
+            />
+          </Field>
+
+          {/* boleh kosong untuk sementara, sama dengan backend */}
+          <Field
+            label="Penyelenggara"
+            error={errors.penyelenggaraId}
+            hint="Opsional. Kosongkan kalau penyelenggaranya belum diketahui."
+          >
+            <SearchableSelect
+              value={values.penyelenggaraId}
+              selectedLabel={detail.data?.penyelenggara}
+              invalid={Boolean(errors.penyelenggaraId)}
+              disabled={saving}
+              placeholder="Tanpa penyelenggara"
+              searchPlaceholder="Cari nama, kota, atau email penyelenggara..."
+              emptyMessage="Penyelenggara tidak ditemukan"
+              loadOptions={cariPenyelenggaraOpsional}
+              onChange={(value) => setField("penyelenggaraId", value)}
             />
           </Field>
         </div>
@@ -682,7 +733,7 @@ export default function AngkatanPldpForm({
               <Badge tone="emerald">{jumlahPeserta} Dipilih</Badge>
             </span>
           }
-          description="Centang karyawan dari tabel atau unggah daftar NIK dari Excel. Pilihan tetap tersimpan saat berpindah tab, halaman, atau pencarian."
+          description="Centang karyawan dari tabel, unggah dari Excel, atau isi manual peserta yang belum ada di data karyawan. Pilihan tetap tersimpan saat berpindah tab, halaman, atau pencarian."
           action={
             <TabBar
               tabs={PESERTA_TABS}
@@ -692,7 +743,7 @@ export default function AngkatanPldpForm({
           }
         />
 
-        {/* Kedua tab selalu terpasang; yang tidak aktif hanya disembunyikan
+        {/* Semua tab selalu terpasang; yang tidak aktif hanya disembunyikan
             supaya halaman & filter tabel karyawan tidak ter-reset. */}
         <div className="mt-5" hidden={pesertaTab !== "tabel"}>
           <PilihKaryawanTable
@@ -705,6 +756,14 @@ export default function AngkatanPldpForm({
 
         <div className="mt-5" hidden={pesertaTab !== "excel"}>
           <UnggahPesertaPldp onImport={applyImport} />
+        </div>
+
+        <div className="mt-5" hidden={pesertaTab !== "manual"}>
+          <TambahPesertaManual
+            nikTerpilih={nikTerpilih}
+            onAdd={addParticipant}
+            disabled={saving}
+          />
         </div>
       </Card>
 
@@ -725,10 +784,17 @@ export default function AngkatanPldpForm({
             {errors.peserta}
           </Alert>
         )}
-        {alumni > 0 && (
+        {belumTerdaftar.length > 0 && (
           <Alert tone="info" className="mt-4">
-            {formatNumber(alumni)} peserta lama tidak ada di data karyawan.
-            Mereka tetap tersimpan selama tidak dikeluarkan dari daftar.
+            {formatNumber(belumTerdaftar.length)} peserta belum ada di data karyawan dan
+            disimpan sebagai peserta belum terdaftar
+            {belumLengkap > 0 &&
+              ` (${formatNumber(belumLengkap)} di antaranya nama, level BOD, atau regionalnya belum lengkap)`}
+            . Datanya bisa dilengkapi di halaman{" "}
+            <Link href={PESERTA_BELUM_TERDAFTAR_HREF} className="font-medium underline">
+              Peserta Belum Terdaftar
+            </Link>
+            ; begitu No SAP-nya masuk data karyawan, peserta otomatis terhubung.
           </Alert>
         )}
 

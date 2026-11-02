@@ -70,13 +70,14 @@ export function createUnitTableConfig({
   return defineTableConfig<Unit>({
     getRowId: (row) => row.id,
     tableClassName: "min-w-200",
+    globalSearch: { placeholder: "Cari nama atau kode unit...", label: "Cari unit" },
     emptyMessage: "Tidak ada unit yang cocok dengan pencarian atau filter.",
     columns: col.columns([
       rowNumberColumn<Unit>(startIndex),
       col.accessor("nama", {
         id: "name",
         header: "Unit",
-        meta: { search: { placeholder: "Cari nama atau kode unit..." } },
+        meta: { sticky: true, search: { placeholder: "Cari nama atau kode unit..." } },
         cell: ({ row }) => {
           // Ikon unit mengikuti kategori operasional pertamanya
           const primary = getUnitTypeDisplay(row.original.jenis[0]);

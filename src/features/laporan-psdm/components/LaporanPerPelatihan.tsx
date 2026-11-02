@@ -46,7 +46,7 @@ function buildColumns(
     col.accessor((row) => row.tanggalMulai, {
       id: "periode",
       header: "Periode Pelatihan",
-      meta: { nowrap: true, cellClassName: "font-medium text-slate-800" },
+      meta: { sticky: true, nowrap: true, cellClassName: "font-medium text-slate-800" },
       cell: ({ row }) => (
         <div className="space-y-1">
           <p>{formatDateRange(row.original.tanggalMulai, row.original.tanggalAkhir)}</p>
@@ -62,11 +62,11 @@ function buildColumns(
         </div>
       ),
     }),
-    // kategori biaya (financing) tiap laporan; bisa berbeda dengan kategori
+    // financing tiap laporan; bisa berbeda dengan kategori
     // pembelajaran pelatihannya, mis. pelatihan IHT yang dibiayai Agro Wallet
-    col.accessor((row) => row.kategoriBiaya.replace(/^PSDMs*-s*/, ""), {
+    col.accessor((row) => row.kategoriBiaya.replace(/^PSDM\s*-\s*/, ""), {
       id: "kategori",
-      header: "Kategori Biaya",
+      header: "Financing",
       meta: { cellClassName: "text-slate-700", width: "min-w-44" },
     }),
     col.accessor((row) => methodLabel(row.metode), {
@@ -177,6 +177,9 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
   // Selama data pelatihan belum dimuat, anggap terkunci supaya tombol tidak
   // sempat terlihat aktif sesaat.
   const terkunci = pelatihan.data?.aktif !== true;
+  // laporan baru hanya dari halaman financing (financing diambil dari halaman);
+  // halaman Semua Financing hanya untuk melihat
+  const bisaTambah = !terkunci && Boolean(section.kategoriRkap);
 
   const config = useMemo(
     () =>
@@ -206,7 +209,7 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
         title={namaPelatihan}
         description={`${section.reportTitle} · Penyelenggara: ${orDash(pelatihan.data?.penyelenggara)}`}
         action={
-          !terkunci && (
+          bisaTambah && (
             <ButtonLink
               href={`${section.basePath}/pelatihan/${trainingId}/create`}
               size="lg"
@@ -239,8 +242,10 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
             title: "Belum ada laporan realisasi",
             description: terkunci
               ? "Program ini non-aktif, jadi laporan baru tidak bisa ditambahkan."
-              : "Tambahkan laporan setiap kali program ini dilaksanakan.",
-            action: !terkunci && (
+              : section.kategoriRkap
+                ? "Tambahkan laporan setiap kali program ini dilaksanakan."
+                : "Laporan baru ditambah dari halaman financing-nya.",
+            action: bisaTambah && (
               <ButtonLink href={`${section.basePath}/pelatihan/${trainingId}/create`} size="sm" icon={Plus}>
                 Tambah Laporan
               </ButtonLink>

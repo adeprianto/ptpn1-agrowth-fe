@@ -1,4 +1,5 @@
 import type { EntityType } from "./entity";
+import type { UnregisteredParticipantStatus } from "./unregistered-participant";
 
 /**
  * Kontrak kawat modul PLDP (program pengembangan berjenjang) — bentuknya
@@ -20,25 +21,54 @@ export interface DevelopmentProgramResource {
   total_cost: number;
 }
 
+/** Entity peserta beserta induknya (induk dipakai untuk menampilkan regional). */
+export interface ProgramBatchParticipantEntity {
+  id: number;
+  type: EntityType;
+  name: string;
+  parent: { id: number; type: EntityType; name: string } | null;
+}
+
 /** app/Http/Resources/ProgramBatchParticipantResource.php */
 export interface ProgramBatchParticipantResource {
   id: number;
   program_batch_id: number;
+  /** No SAP peserta */
   employee_nik: string;
   employee_id: number | null;
-  /** null kalau NIK peserta tidak ada di data karyawan (mis. alumni lama) */
+  unregistered_participant_id: number | null;
+  /** null kalau NIK peserta tidak ada di data karyawan; datanya di `unregistered_participant` */
   employee: {
     id: number;
     nik: string;
     name: string;
     jabatan: { id: number; name: string; level_bod: number | null } | null;
-    entity: {
-      id: number;
-      type: EntityType;
-      name: string;
-      parent: { id: number; type: EntityType; name: string } | null;
-    } | null;
+    entity: ProgramBatchParticipantEntity | null;
   } | null;
+  unregistered_participant: {
+    id: number;
+    sap: string | null;
+    name: string | null;
+    position: string | null;
+    /** BOD, BOD-1..BOD-6, BOC */
+    level_bod: string | null;
+    entity_id: number | null;
+    entity: ProgramBatchParticipantEntity | null;
+    status: UnregisteredParticipantStatus;
+  } | null;
+}
+
+/**
+ * Satu peserta di body simpan angkatan. Nama, jabatan, level, dan entity
+ * hanya dipakai kalau no SAP belum ada di data karyawan; nama wajib untuk
+ * no SAP yang belum pernah tercatat.
+ */
+export interface ProgramBatchParticipantPayload {
+  sap: string;
+  name?: string | null;
+  position?: string | null;
+  level_bod?: string | null;
+  entity_id?: number | null;
 }
 
 /** app/Http/Resources/ProgramBatchResource.php */
@@ -124,13 +154,15 @@ export const PROGRAM_BATCH_SECTOR_LABEL: Record<ProgramBatchSector, string> = {
 /**
  * app/Http/Requests/ProgramBatch/StoreProgramBatchRequest.php
  *
- * `participant_niks` dikirim utuh sebagai daftar akhir — backend menyamakan
+ * `participants` dikirim utuh sebagai daftar akhir — backend menyamakan
  * peserta angkatan dengan daftar ini, bukan menambahkannya.
  */
 export interface ProgramBatchPayload {
   development_program_id: number;
   batch_number: number;
   sector: ProgramBatchSector | null;
+  /** Penyelenggara; boleh kosong */
+  vendor_id: number | null;
   location: string | null;
   pre_learning_start: string | null;
   pre_learning_end: string | null;
@@ -149,7 +181,7 @@ export interface ProgramBatchPayload {
   /** Biaya per peserta */
   cost_amount: number | null;
   service_fee: number | null;
-  participant_niks: string[];
+  participants: ProgramBatchParticipantPayload[];
 }
 
 /** GET /program-batches/summary — angka kartu ringkasan */

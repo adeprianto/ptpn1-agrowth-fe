@@ -2,6 +2,7 @@
 
 import { ArrowDown, ArrowUp, ArrowUpDown, Filter } from "lucide-react";
 import { cn } from "cn";
+import type { StickyCellProps } from "./stickyColumns";
 
 export type SortDirection = "asc" | "desc";
 
@@ -33,6 +34,8 @@ interface ColumnHeaderProps<K extends string> {
   /** Padding sel header — diisi `DataTable` mengikuti kerapatan tabel */
   paddingClass?: string;
   className?: string;
+  /** Posisi menempel untuk kolom identitas (lihat `meta.sticky`) */
+  stickyProps?: StickyCellProps;
 }
 
 const justifyClass = {
@@ -57,6 +60,7 @@ export function ColumnHeader<K extends string>({
   align = "left",
   paddingClass = "px-4 py-3",
   className = "",
+  stickyProps,
 }: ColumnHeaderProps<K>) {
   const sortable = sortKey !== undefined && onSortChange !== undefined;
   const activeDirection = sortable && sort?.key === sortKey ? sort.direction : null;
@@ -81,7 +85,10 @@ export function ColumnHeader<K extends string>({
         : ArrowUpDown;
 
   return (
-    <th className={cn(paddingClass, "font-medium", className)}>
+    <th
+      {...stickyProps}
+      className={cn(paddingClass, "font-medium", className, stickyProps?.className)}
+    >
       <div className={cn("flex items-center gap-1", justifyClass[align])}>
         {sortable ? (
           <button

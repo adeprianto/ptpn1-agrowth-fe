@@ -80,7 +80,7 @@ export const DIMENSIONS: DimensionDef[] = [
   {
     key: "bidang",
     label: "Bidang Pelatihan",
-    // sama dengan pilihan "Bidang Pelatihan" di form program pelatihan
+    // sama dengan pilihan "Bidang Pelatihan" di form program pembelajaran
     values: Object.values(TRAINING_LEARNING_SECTOR_LABEL),
   },
   {

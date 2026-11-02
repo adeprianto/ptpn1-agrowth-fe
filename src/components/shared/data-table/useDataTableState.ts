@@ -22,9 +22,13 @@ export interface DataTableState {
   setColumnFilters: OnChangeFn<ColumnFiltersState>;
   pagination: PaginationState;
   setPagination: OnChangeFn<PaginationState>;
-  /** Kembalikan sort, filter, dan halaman ke nilai awal */
+  /** Isi kotak cari utama di atas tabel (sudah melewati jeda ketik) */
+  globalSearch: string;
+  /** Ganti pencarian utama; tabel ikut kembali ke halaman pertama */
+  setGlobalSearch: (keyword: string) => void;
+  /** Kembalikan sort, filter, pencarian, dan halaman ke nilai awal */
   reset: () => void;
-  /** true kalau sort/filter sudah berubah dari nilai awal */
+  /** true kalau sort/filter/pencarian sudah berubah dari nilai awal */
   isDirty: boolean;
 }
 
@@ -42,6 +46,7 @@ export function useDataTableState({
   const [initialSorting] = useState(defaultSorting);
   const [sorting, setSortingState] = useState<SortingState>(initialSorting);
   const [columnFilters, setColumnFiltersState] = useState<ColumnFiltersState>([]);
+  const [globalSearch, setGlobalSearchState] = useState("");
   const [pagination, setPaginationState] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: defaultPageSize,
@@ -69,6 +74,14 @@ export function useDataTableState({
     [toFirstPage],
   );
 
+  const setGlobalSearch = useCallback(
+    (keyword: string) => {
+      setGlobalSearchState(keyword.trim());
+      toFirstPage();
+    },
+    [toFirstPage],
+  );
+
   const setPagination = useCallback<OnChangeFn<PaginationState>>((updater) => {
     setPaginationState(updater);
   }, []);
@@ -76,11 +89,13 @@ export function useDataTableState({
   const reset = useCallback(() => {
     setSortingState(initialSorting);
     setColumnFiltersState([]);
+    setGlobalSearchState("");
     toFirstPage();
   }, [initialSorting, toFirstPage]);
 
   const isDirty =
     columnFilters.length > 0 ||
+    globalSearch !== "" ||
     JSON.stringify(sorting) !== JSON.stringify(initialSorting);
 
   return {
@@ -90,6 +105,8 @@ export function useDataTableState({
     setColumnFilters,
     pagination,
     setPagination,
+    globalSearch,
+    setGlobalSearch,
     reset,
     isDirty,
   };

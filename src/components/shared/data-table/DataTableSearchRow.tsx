@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { cn } from "cn";
 import { useDataTableContext } from "./DataTableContext";
+import { stickyCellProps } from "./stickyColumns";
 import type { ColumnSearchConfig } from "./dataTableFeatures";
 
 /** Jeda sebelum ketikan diterapkan, supaya tiap huruf tidak memanggil API. */
@@ -63,7 +64,7 @@ function DataTableSearchCell({ columnId, label, config }: SearchCellProps) {
  * Otomatis tidak dirender kalau tidak ada satu pun kolom yang punya kotak cari.
  */
 export function DataTableSearchRow() {
-  const { table, searchFields, cellPaddingXClass } = useDataTableContext();
+  const { table, searchFields, cellPaddingXClass, stickyColumnIds } = useDataTableContext();
 
   if (searchFields.length === 0) return null;
 
@@ -73,9 +74,14 @@ export function DataTableSearchRow() {
     <tr className="border-b border-slate-200 bg-white">
       {table.getAllLeafColumns().map((column) => {
         const field = searchById.get(column.id);
+        const sticky = stickyCellProps(stickyColumnIds, column.id, "bg-white");
 
         return (
-          <th key={column.id} className={cn(cellPaddingXClass, "py-3 font-normal")}>
+          <th
+            key={column.id}
+            {...sticky}
+            className={cn(cellPaddingXClass, "py-3 font-normal", sticky.className)}
+          >
             {field && (
               <DataTableSearchCell
                 columnId={field.id}

@@ -28,7 +28,6 @@ import {
 const FIELD_MAP = {
   entity_id: "entityId",
   documentation_url: "linkDokumentasi",
-  total_participants: "jumlahPeserta",
   learning_hours_per_day: "jamPerHari",
   formal_learning_hours: "jamFormal",
   learning_cost: "biayaPelatihan",
@@ -58,9 +57,9 @@ interface LaporanEntityModalProps {
 }
 
 /**
- * Form laporan satu entity untuk sebuah kegiatan budaya: jumlah peserta, jam
- * formal learning, dan biaya. Biaya selalu per kegiatan (bukan per peserta);
- * daftar karyawan pesertanya diisi terpisah lewat "Kelola Peserta".
+ * Form laporan satu entity untuk sebuah kegiatan budaya: jam formal learning
+ * dan biaya. Biaya selalu per kegiatan (bukan per peserta); daftar karyawan
+ * pesertanya diisi terpisah lewat "Kelola Peserta", tanpa batas jumlah.
  *
  * Komponen ini dipasang hanya saat dibuka, jadi isiannya selalu mulai segar.
  */
@@ -73,7 +72,6 @@ export function LaporanEntityModal({
   onSaved,
 }: LaporanEntityModalProps) {
   const isEdit = Boolean(laporan);
-  const terdaftar = laporan?.peserta.length ?? 0;
 
   const [values, setValues] = useState<LaporanEntityFormValues>(() =>
     laporan
@@ -97,11 +95,6 @@ export function LaporanEntityModal({
       linkDokumentasi:
         form.linkDokumentasi.trim() && !/^https?:\/\/\S+$/i.test(form.linkDokumentasi.trim())
           ? "Format Link Dokumentasi tidak valid"
-          : undefined,
-      // daftar peserta yang sudah ada tidak boleh melebihi jumlah peserta
-      jumlahPeserta:
-        form.jumlahPeserta.trim() !== "" && Number(form.jumlahPeserta) < terdaftar
-          ? `Jumlah Peserta tidak boleh kurang dari ${formatNumber(terdaftar)} peserta yang sudah terdaftar`
           : undefined,
       jamPerHari: numberBetween(form.jamPerHari, "Jam Belajar per Hari", 0, 24),
       jamFormal: numberBetween(form.jamFormal, "Jam Formal Learning", 0, 1000),
@@ -138,7 +131,7 @@ export function LaporanEntityModal({
       dismissable={!saving}
       size="lg"
       title={isEdit ? `Ubah Laporan ${namaEntity}` : "Tambah Laporan Entity"}
-      description="Jumlah peserta, jam formal learning, dan biaya kegiatan untuk satu entity"
+      description="Jam formal learning dan biaya kegiatan untuk satu entity. Peserta diisi lewat Kelola Peserta."
       footer={
         <ModalActions>
           <Button variant="secondary" disabled={saving} onClick={onClose}>
@@ -173,23 +166,7 @@ export function LaporanEntityModal({
           )}
         </Field>
 
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
-          <Field
-            label="Jumlah Peserta"
-            error={errors.jumlahPeserta}
-            hint="Batas jumlah karyawan di daftar peserta"
-          >
-            <Input
-              type="number"
-              min={0}
-              value={values.jumlahPeserta}
-              invalid={Boolean(errors.jumlahPeserta)}
-              disabled={saving}
-              placeholder="Cth. 120"
-              onChange={(event) => setField("jumlahPeserta", event.target.value)}
-            />
-          </Field>
-
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Field label="Jam Belajar per Hari" error={errors.jamPerHari}>
             <Input
               type="number"

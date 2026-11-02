@@ -71,6 +71,13 @@ export interface DataTableColumnMeta {
   width?: string;
   /** Jangan biarkan isi sel terpotong jadi dua baris */
   nowrap?: boolean;
+  /**
+   * Kolom identitas (mis. nama atau kode) tetap menempel di kiri saat tabel
+   * lebar digulir ke samping. Hanya kolom yang berurutan dari kiri yang
+   * ditempelkan; kolom "No" di sebelah kirinya otomatis ikut. Berlaku mulai
+   * layar tablet — di ponsel kolom selebar itu menutupi sebagian besar layar.
+   */
+  sticky?: boolean;
   headerClassName?: string;
   cellClassName?: string;
   /**

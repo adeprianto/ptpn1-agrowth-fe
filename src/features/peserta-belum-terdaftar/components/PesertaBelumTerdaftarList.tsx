@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertCircle, CheckCircle2, Link2, Pencil, UserCheck } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AlertCircle, CheckCircle2, History, Link2, Pencil, UserCheck } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
@@ -25,6 +27,7 @@ import { PesertaBelumTerdaftarModal } from "./PesertaBelumTerdaftarModal";
 import { getPesertaBelumTerdaftarList, getPesertaBelumTerdaftarSummary } from "../api/peserta";
 import {
   LEVEL_BOD_OPTIONS,
+  PESERTA_BELUM_TERDAFTAR_HREF,
   STATUS_OPTIONS,
   STATUS_PESERTA,
   type PesertaBelumTerdaftar,
@@ -34,21 +37,32 @@ import {
 const col = createDataTableColumnHelper<PesertaBelumTerdaftar>();
 
 /** Id kolom = nama parameter cari/filter/sort di backend. */
-function buildColumns(startIndex: number, entityOptions: FilterOption[], onEdit: (row: PesertaBelumTerdaftar) => void) {
+function buildColumns(
+  startIndex: number,
+  entityOptions: FilterOption[],
+  onEdit: (row: PesertaBelumTerdaftar) => void,
+  onView: (row: PesertaBelumTerdaftar) => void,
+) {
   return col.columns([
     rowNumberColumn<PesertaBelumTerdaftar>(startIndex),
     col.accessor((row) => row.sap ?? "", {
       id: "sap",
       header: "No SAP",
-      meta: { search: { placeholder: "Cari no SAP..." }, nowrap: true, cellClassName: "font-mono text-xs text-slate-700" },
+      meta: { sticky: true, search: { placeholder: "Cari no SAP..." }, nowrap: true, cellClassName: "font-mono text-xs text-slate-700" },
       cell: ({ getValue }) => orDash(getValue() as string),
     }),
     col.accessor((row) => row.nama ?? "", {
       id: "name",
       header: "Nama",
-      meta: { search: { placeholder: "Cari nama..." }, width: "min-w-56", cellClassName: "font-medium text-slate-800" },
-      cell: ({ row }) =>
-        row.original.nama ?? <span className="font-normal italic text-slate-500">belum diisi</span>,
+      meta: { sticky: true, search: { placeholder: "Cari nama..." }, width: "min-w-56", cellClassName: "font-medium text-slate-800" },
+      cell: ({ row }) => (
+        <Link
+          href={`${PESERTA_BELUM_TERDAFTAR_HREF}/${row.original.id}`}
+          className="hover:text-primary-700 hover:underline"
+        >
+          {row.original.nama ?? <span className="font-normal italic text-slate-500">belum diisi</span>}
+        </Link>
+      ),
     }),
     col.accessor((row) => row.levelBod ?? "", {
       id: "level_bod",
@@ -95,15 +109,29 @@ function buildColumns(startIndex: number, entityOptions: FilterOption[], onEdit:
     {
       ...numberColumn<PesertaBelumTerdaftar>({
         id: "reports_count",
-        header: "Laporan",
+        header: "Laporan PSDM",
         value: (row) => row.jumlahLaporan,
         suffix: "laporan",
+      }),
+      enableSorting: false,
+    },
+    {
+      ...numberColumn<PesertaBelumTerdaftar>({
+        id: "program_batches_count",
+        header: "PLDP",
+        value: (row) => row.jumlahAngkatanPldp,
+        suffix: "angkatan",
       }),
       enableSorting: false,
     },
     actionsColumn<PesertaBelumTerdaftar>({
       ariaLabel: (row) => `Aksi untuk ${row.nama ?? row.sap ?? "peserta"}`,
       actions: (row) => [
+        {
+          label: "Lihat Riwayat",
+          icon: History,
+          onClick: () => onView(row),
+        },
         {
           label: row.status === "resolved" ? "Lihat" : "Lengkapi Data",
           icon: row.status === "resolved" ? Link2 : Pencil,
@@ -115,19 +143,22 @@ function buildColumns(startIndex: number, entityOptions: FilterOption[], onEdit:
 }
 
 /**
- * Halaman "Peserta Belum Terdaftar": peserta hasil upload laporan PSDM yang
+ * Halaman "Peserta Belum Terdaftar": peserta laporan PSDM / angkatan PLDP yang
  * belum ada di data karyawan. Data karyawan diisi dari SAP, jadi peserta ini
  * tidak ditambahkan ke sana; cukup lengkapi no SAP-nya, dan begitu cocok
  * laporan-laporannya otomatis dipindahkan ke karyawan itu.
  */
 export function PesertaBelumTerdaftarList() {
   const [editing, setEditing] = useState<PesertaBelumTerdaftar | null>(null);
+  const router = useRouter();
 
   const { tableState, rows, total, loading, error, startIndex, refresh } =
     useServerDataTable<PesertaBelumTerdaftar>({
-      fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
+      fetcher: ({ filters, search, sort, direction, page, perPage }, signal) =>
         getPesertaBelumTerdaftarList(
           {
+            // kotak cari utama: nama, no SAP, atau jabatan
+            search,
             sap: filterText(filters.sap),
             nama: filterText(filters.name),
             levelBod: filterList(filters.level_bod),
@@ -152,12 +183,14 @@ export function PesertaBelumTerdaftarList() {
           startIndex,
           (entities ?? []).map((entity) => ({ value: entity.id, label: entity.label })),
           setEditing,
+          (row) => router.push(`${PESERTA_BELUM_TERDAFTAR_HREF}/${row.id}`),
         ),
         getRowId: (row) => row.id,
         tableClassName: "min-w-300",
+        globalSearch: { placeholder: "Cari nama, no SAP, atau jabatan...", label: "Cari peserta" },
         emptyMessage: "Tidak ada peserta yang cocok dengan pencarian atau filter.",
       }),
-    [startIndex, entities],
+    [startIndex, entities, router],
   );
 
   return (
@@ -166,7 +199,7 @@ export function PesertaBelumTerdaftarList() {
 
       <PageHeader
         title="Peserta Belum Terdaftar"
-        description="Peserta laporan PSDM hasil upload yang belum ada di data karyawan. Lengkapi datanya; begitu no SAP cocok dengan data karyawan, laporannya otomatis dipindahkan ke karyawan itu."
+        description="Peserta laporan PSDM dan angkatan PLDP yang belum ada di data karyawan. Lengkapi datanya; begitu no SAP cocok dengan data karyawan, laporan dan keikutsertaan PLDP-nya otomatis dipindahkan ke karyawan itu."
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

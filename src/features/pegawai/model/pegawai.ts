@@ -15,6 +15,7 @@ import {
   toMasterItem,
   type MasterItem,
 } from "@/features/organisasi/model/masterData";
+import { laporanPsdmHref } from "@/features/laporan-psdm/model/section";
 
 export type { EntityTipe };
 
@@ -53,14 +54,60 @@ export interface PegawaiSummary {
   totalUnit: number;
 }
 
+/** Satu pelatihan yang diikuti: laporan PSDM atau angkatan PLDP. */
 export interface RiwayatPelatihan {
   id: string;
+  sumber: "psdm" | "pldp";
+  kode: string | null;
   nama: string;
+  /** Kategori pembiayaan (PSDM) atau angkatan & bidang (PLDP) */
+  keterangan: string | null;
   penyelenggara: string | null;
   tanggalMulai: string | null;
   tanggalSelesai: string | null;
   jam: number;
-  status: "Berjalan" | "Selesai";
+  biaya: number;
+  status: EmployeeTrainingHistory["status"];
+  /** Detail laporan PSDM / angkatan PLDP */
+  href: string;
+}
+
+export const SUMBER_RIWAYAT: Record<RiwayatPelatihan["sumber"], { label: string; tone: BadgeTone }> = {
+  psdm: { label: "PSDM", tone: "blue" },
+  pldp: { label: "PLDP", tone: "violet" },
+};
+
+export function toTrainingHistory(row: EmployeeTrainingHistory): RiwayatPelatihan {
+  return {
+    id: row.id,
+    sumber: row.sumber,
+    kode: row.kode,
+    nama: row.nama ?? "-",
+    keterangan: row.keterangan,
+    penyelenggara: row.penyelenggara,
+    tanggalMulai: row.tanggal_mulai,
+    tanggalSelesai: row.tanggal_selesai,
+    jam: row.jam,
+    biaya: row.biaya,
+    status: row.status,
+    href:
+      row.sumber === "pldp"
+        ? `/dashboard/pldp/${row.sumber_id}`
+        : laporanPsdmHref(row.sumber_id, row.kategori_kode),
+  };
+}
+
+/**
+ * Halaman yang menampilkan riwayat seorang peserta: detail pegawai, atau
+ * detail peserta belum terdaftar. null kalau tidak ada keduanya.
+ */
+export function pesertaDetailHref(peserta: {
+  pegawaiId: string | null;
+  belumTerdaftarId?: string | null;
+}): string | null {
+  if (peserta.pegawaiId) return `/dashboard/pegawai/${peserta.pegawaiId}`;
+  if (peserta.belumTerdaftarId) return `/dashboard/peserta-belum-terdaftar/${peserta.belumTerdaftarId}`;
+  return null;
 }
 
 /** Pegawai lengkap dari GET /employees/{id}. */
@@ -143,17 +190,6 @@ export function toEmployee(resource: EmployeeResource): Pegawai {
   };
 }
 
-function toTrainingHistory(row: EmployeeTrainingHistory): RiwayatPelatihan {
-  return {
-    id: String(row.id),
-    nama: row.nama ?? "-",
-    penyelenggara: row.penyelenggara,
-    tanggalMulai: row.tanggal_mulai,
-    tanggalSelesai: row.tanggal_selesai,
-    jam: row.jam,
-    status: row.status,
-  };
-}
 
 export function toEmployeeDetail(resource: EmployeeResource): PegawaiDetail {
   return {

@@ -6,7 +6,6 @@ import type {
   TrainingRealizationCategorySummary,
   TrainingRealizationSummary,
 } from "@/types/api/training-realization";
-import type { RkapCategoryResource } from "@/types/api/rkap";
 import {
   toTrainingRealization,
   toTrainingRealizationFormValues,
@@ -125,8 +124,10 @@ export async function getTrainingRealizationDetail(
   trainingId: string;
   form: LaporanFormValues;
   alokasiBiayaNama: string | null;
-  /** Nama kategori biaya; form hanya menyimpan id kategorinya */
+  /** Nama financing laporan (tidak bisa diubah lewat form) */
   kategoriBiayaNama: string;
+  /** Snapshot kategori pembelajaran saat laporan dibuat, mis. "public_training" */
+  kategoriPembelajaran: string | null;
   /** Biaya pelatihan dari upload terisi sebagian -> "Biaya perlu dicek" */
   biayaPerluDicek: boolean;
 }> {
@@ -141,7 +142,8 @@ export async function getTrainingRealizationDetail(
     form: toTrainingRealizationFormValues(data, jenisBiaya),
     // form hanya menyimpan id entity; nama ini untuk halaman detail
     alokasiBiayaNama: data.cost_allocation?.name ?? null,
-    kategoriBiayaNama: data.financing_category,
+    kategoriBiayaNama: data.rkap_category?.name ?? data.financing_category,
+    kategoriPembelajaran: data.hr_development_type,
     biayaPerluDicek: data.cost_needs_review,
   };
 }
@@ -184,34 +186,19 @@ export async function getEntityKolom(signal?: AbortSignal): Promise<EntityKolom[
   }));
 }
 
-export interface KategoriBiayaOption extends SelectOption {
-  /** Kode kategori RKAP, mis. "PSDM-AGROWALLET" */
-  kode: string;
-}
-
 /**
- * GET /api/rkap/categories?input_mode=training_selected — pilihan Kategori
- * Pembiayaan di form Program Pembelajaran (laporan PSDM mewarisinya). Kursus
- * Jabatan (PLDP) dan Program Budaya tidak ada di sini karena dicatat di
- * halamannya sendiri.
+ * POST /api/training-realizations — laporan + seluruh peserta sekaligus.
+ * `kodeFinancing` = financing halaman tempat laporan dibuat, mis. "PSDM-BODBOC".
  */
-export async function getKategoriBiayaOptions(signal?: AbortSignal): Promise<KategoriBiayaOption[]> {
-  const { data } = await apiGet<RkapCategoryResource[]>(
-    "/api/rkap/categories",
-    { input_mode: "training_selected" },
-    signal,
-  );
-
-  return data.map((category) => ({
-    value: String(category.id),
-    label: category.name,
-    kode: category.code,
-  }));
-}
-
-/** POST /api/training-realizations — laporan + seluruh peserta sekaligus */
-export async function createTrainingRealization(trainingId: string, form: LaporanFormValues) {
-  await apiPost("/api/training-realizations", toTrainingRealizationPayload(trainingId, form));
+export async function createTrainingRealization(
+  trainingId: string,
+  form: LaporanFormValues,
+  kodeFinancing: string,
+) {
+  await apiPost("/api/training-realizations", {
+    ...toTrainingRealizationPayload(trainingId, form),
+    rkap_category: kodeFinancing,
+  });
 }
 
 /** PUT /api/training-realizations/{id} — peserta lama diganti daftar yang baru */

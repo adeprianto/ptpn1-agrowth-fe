@@ -17,20 +17,19 @@ export interface PelatihanQuery {
   /** Pencarian gabungan nama pelatihan + tag */
   search?: string;
   /** Kotak cari per kolom */
+  kode?: string;
   nama?: string;
   penyelenggara?: string;
   tag?: string;
   /** Daftar centang — boleh lebih dari satu nilai */
   tags?: string[];
   jenisPsdm?: TrainingHrDevelopmentType[];
-  /** Id kategori pembiayaan bawaan program */
-  kategoriPembiayaan?: string[];
   /** Buang jenis ini, mis. Laporan PSDM tanpa Program Budaya */
   kecualiJenisPsdm?: TrainingHrDevelopmentType[];
   jenisKompetensi?: TrainingCompetencyType[];
   bidang?: TrainingLearningSector[];
   status?: string[];
-  /** Jumlah laporan & peserta hanya dari laporan berkategori RKAP ini (kode) */
+  /** Halaman PSDM per financing: hanya program yang punya laporan ber-financing ini (kode), dan jumlah laporan & peserta hanya dari laporan itu */
   kategoriRealisasi?: string;
   /** Sertakan jumlah peserta laporan per HO / Regional */
   pesertaPerEntity?: boolean;
@@ -49,13 +48,13 @@ export async function getTrainingList(
     "/api/trainings",
     {
       search: query.search,
+      code: query.kode,
       name: query.nama,
       vendor: query.penyelenggara,
       tag: query.tag,
       tags: query.tags,
       hr_development_type: query.jenisPsdm,
       exclude_hr_development_type: query.kecualiJenisPsdm,
-      rkap_category_id: query.kategoriPembiayaan,
       competency_type: query.jenisKompetensi,
       learning_sector: query.bidang,
       status: query.status,
@@ -70,6 +69,31 @@ export async function getTrainingList(
   );
 
   return { rows: data.map(toTraining), meta };
+}
+
+/**
+ * Opsi dropdown program aktif untuk laporan PSDM, dicari lewat kode / nama /
+ * tag. Semua program bisa dipakai di halaman financing mana pun. Label memuat
+ * kode program.
+ */
+export async function searchProgramLaporanOptions(
+  query: string,
+  signal?: AbortSignal,
+): Promise<{ value: string; label: string }[]> {
+  const { rows } = await getTrainingList(
+    {
+      search: query || undefined,
+      status: ["1"],
+      sort: "name",
+      direction: "asc",
+      perPage: 50,
+    },
+    signal,
+  );
+  return rows.map((row) => ({
+    value: row.id,
+    label: row.kode ? `${row.kode} — ${row.nama}` : row.nama,
+  }));
 }
 
 /** GET /api/trainings/tags — isi checklist filter kolom Tag */
@@ -127,12 +151,12 @@ export async function updateTraining(id: string, input: PelatihanInput) {
     `/api/trainings/${id}`,
     toTrainingPayload(input),
   );
-  // hanya dikirim saat kategori pembiayaan diganti
+  // hanya dikirim saat kategori pembelajaran (jenis PSDM) diganti
   const meta = response.meta as { existing_reports?: number } | undefined;
 
   return {
     pelatihan: toTraining(response.data),
-    /** Laporan lama yang tetap di kategori sebelumnya; null = kategori tidak diganti */
+    /** Laporan lama yang tetap memakai kategori pembelajaran sebelumnya; null = tidak diganti */
     laporanLama: meta?.existing_reports ?? null,
   };
 }

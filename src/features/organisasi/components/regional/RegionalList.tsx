@@ -37,10 +37,11 @@ export function RegionalList() {
 
   const { tableState, rows, total, loading, error, refresh, startIndex } =
     useServerDataTable<Regional>({
-      fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
+      fetcher: ({ filters, search, sort, direction, page, perPage }, signal) =>
         // id kolom di tabel = nama parameter sort/filter di backend
         getRegionals(
-          { nama: filterText(filters.name), sort, direction, page, perPage },
+          // kotak cari utama: nama atau kode regional
+          { search, nama: filterText(filters.name), sort, direction, page, perPage },
           signal,
         ).then((res) => ({
           rows: res.rows,

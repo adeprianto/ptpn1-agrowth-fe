@@ -48,44 +48,38 @@ const JENIS_PSDM_TONE: Record<JenisPsdm, BadgeTone> = {
   public_training: "violet",
   kursus_jabatan: "violet",
   benchmarking: "amber",
-  program_budaya: "amber",
   sertifikasi: "emerald",
 };
-
-const STATUS_OPTIONS = [
-  { value: "1", label: "Aktif" },
-  { value: "0", label: "Non-aktif" },
-];
 
 interface PelatihanTableOptions {
   startIndex?: number;
   /** Isi checklist kolom Tag; diambil dari GET /api/trainings/tags */
   tagOptions?: string[];
-  /** Isi checklist kolom Kategori Pembiayaan (id kategori RKAP -> nama) */
-  kategoriOptions?: FilterOption[];
   onDelete?: (row: Pelatihan) => void;
 }
 
-/** Konfigurasi tabel program pelatihan. */
+/** Konfigurasi tabel program pembelajaran. */
 export function createTrainingTableConfig({
   startIndex = 1,
   tagOptions = [],
-  kategoriOptions = [],
   onDelete,
 }: PelatihanTableOptions = {}): TableConfig<Pelatihan> {
   return defineTableConfig<Pelatihan>({
     getRowId: (row) => row.id,
     tableClassName: "min-w-320",
+    globalSearch: { placeholder: "Cari kode, nama program, atau tag...", label: "Cari program pembelajaran" },
     emptyMessage:
-      "Belum ada program pelatihan yang cocok dengan pencarian atau filter.",
+      "Belum ada program pembelajaran yang cocok dengan pencarian atau filter.",
     columns: col.columns([
       rowNumberColumn<Pelatihan>(startIndex),
-      col.accessor((row) => row.penyelenggara ?? "", {
-        id: "vendor",
-        header: "Penyelenggara",
+      col.accessor((row) => row.kode ?? "", {
+        id: "code",
+        header: "Kode",
         meta: {
-          search: { placeholder: "Cari penyelenggara..." },
-          cellClassName: "text-slate-700",
+          sticky: true,
+          search: { placeholder: "Cari kode..." },
+          nowrap: true,
+          cellClassName: "font-medium tabular-nums text-slate-900",
         },
         cell: ({ getValue }) => orDash(getValue() as string),
       }),
@@ -95,7 +89,16 @@ export function createTrainingTableConfig({
         value: (row) => row.nama,
         subtitle: (row) => row.deskripsi,
         search: { placeholder: "Cari nama pelatihan..." },
-        meta: { width: "min-w-64" },
+        meta: { sticky: true, width: "min-w-64" },
+      }),
+      col.accessor((row) => row.penyelenggara ?? "", {
+        id: "vendor",
+        header: "Penyelenggara",
+        meta: {
+          search: { placeholder: "Cari penyelenggara..." },
+          cellClassName: "text-slate-700",
+        },
+        cell: ({ getValue }) => orDash(getValue() as string),
       }),
 
       col.accessor((row) => row.jenisPsdmLabel, {
@@ -114,19 +117,6 @@ export function createTrainingTableConfig({
           ) : (
             <span className="text-slate-300">-</span>
           ),
-      }),
-      col.accessor((row) => row.kategoriPembiayaan ?? "", {
-        id: "rkap_category_id",
-        header: "Kategori Pembiayaan",
-        // backend belum mengizinkan pengurutan berdasarkan kategori
-        enableSorting: false,
-        meta: {
-          label: "Kategori Pembiayaan",
-          filter: { options: kategoriOptions },
-          width: "min-w-44",
-          cellClassName: "text-slate-700",
-        },
-        cell: ({ getValue }) => orDash((getValue() as string).replace(/^PSDMs*-s*/, "")),
       }),
       col.accessor((row) => row.jenisKompetensiLabel, {
         id: "competency_type",
@@ -167,20 +157,6 @@ export function createTrainingTableConfig({
         suffix: "kali",
         // backend belum mengizinkan pengurutan berdasarkan jumlah realisasi
         meta: { headerClassName: "whitespace-nowrap" },
-      }),
-      col.accessor((row) => (row.aktif ? "1" : "0"), {
-        id: "status",
-        header: "Status",
-        meta: {
-          label: "Status",
-          filter: { options: STATUS_OPTIONS },
-          nowrap: true,
-        },
-        cell: ({ row }) => (
-          <Badge tone={row.original.aktif ? "emerald" : "rose"}>
-            {row.original.aktif ? "Aktif" : "Non-aktif"}
-          </Badge>
-        ),
       }),
       actionsColumn<Pelatihan>({
         ariaLabel: (row) => `Aksi untuk ${row.nama}`,
@@ -225,12 +201,11 @@ export function PelatihanTable({
   onRetry,
   startIndex,
   tagOptions,
-  kategoriOptions,
   onDelete,
 }: PelatihanTableProps) {
   const config = useMemo(
-    () => createTrainingTableConfig({ startIndex, tagOptions, kategoriOptions, onDelete }),
-    [startIndex, tagOptions, kategoriOptions, onDelete],
+    () => createTrainingTableConfig({ startIndex, tagOptions, onDelete }),
+    [startIndex, tagOptions, onDelete],
   );
 
   return (

@@ -236,7 +236,7 @@ export const targetJamPerLevel = Object.fromEntries(
 ) as Record<Level, number>;
 
 // ── Jam per bidang kompetensi ────────────────────────────────────────────
-// Bidang sama dengan pilihan "Bidang Pelatihan" di form program pelatihan.
+// Bidang sama dengan pilihan "Bidang Pelatihan" di form program pembelajaran.
 // GET /api/v1/dashboard/jam-per-bidang
 export const BIDANG = [
   "Tanaman",

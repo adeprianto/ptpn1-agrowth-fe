@@ -31,6 +31,7 @@ export {
 } from "./DataTableConnected";
 export {
   DataTableActiveFilters,
+  DataTableGlobalSearch,
   DataTableResetButton,
   DataTableToolbar,
 } from "./DataTableToolbar";
@@ -81,6 +82,7 @@ export {
   densityCellClass,
   densityPaddingXClass,
   TABLE_CONFIG_DEFAULTS,
+  type GlobalSearchConfig,
   type TableConfig,
   type TableDensity,
   type TableEmptyConfig,

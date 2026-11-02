@@ -30,6 +30,7 @@ import type {
   Pelatihan,
 } from "@/features/program-pelatihan/model/pelatihan";
 import { PelatihanLaporanTable } from "./PelatihanLaporanTable";
+import { TambahLaporanButton } from "./TambahLaporanButton";
 import { UploadLaporanPsdm } from "./UploadLaporanPsdm";
 import {
   getEntityKolom,
@@ -47,22 +48,25 @@ const EMPTY_ENTITIES: EntityKolom[] = [];
 
 /**
  * Daftar pelatihan Laporan Realisasi PSDM — halaman konsolidasi (semua
- * kategori) atau satu kategori RKAP, ditentukan `section` (lihat
- * model/section.ts). Di halaman kategori, angka ringkasan, jumlah laporan, dan
- * peserta per entity hanya dari laporan berkategori itu.
+ * financing, hanya lihat) atau satu financing, ditentukan `section` (lihat
+ * model/section.ts). Di halaman financing, tabel hanya memuat program yang
+ * punya laporan ber-financing itu, dan angka ringkasan, jumlah laporan, serta
+ * peserta per entity hanya dari laporan itu.
  *
- * Alurnya: pilih pelatihan di tabel -> menu aksi di kolom paling kanan ->
- * "Tambah Laporan" (form baru) atau "Lihat / Ubah Laporan" (daftar laporan
- * pelatihan itu, tempat edit & hapus).
+ * Alurnya: tombol "Tambah Laporan" (pilih program apa pun -> form baru), atau
+ * menu aksi di kolom paling kanan -> "Tambah Laporan" / "Lihat / Ubah Laporan"
+ * (daftar laporan pelatihan itu, tempat edit & hapus).
  */
 export default function LaporanPsdmList({ section }: { section: LaporanSection }) {
   const { tableState, rows, total, loading, error, startIndex, refresh } =
     useServerDataTable<Pelatihan>({
       deps: [section.basePath],
-      fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
+      fetcher: ({ filters, search, sort, direction, page, perPage }, signal) =>
         getTrainingList(
           {
             // id kolom di tabel = nama parameter cari/filter di backend
+            // kotak cari utama: kode, nama, atau tag
+            search,
             nama: filterText(filters.name),
             penyelenggara: filterText(filters.vendor),
             tag: filterText(filters.tags),
@@ -119,20 +123,23 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
         title={section.title}
         description={
           section.kategoriRkap
-            ? "Pilih pelatihan, lalu tambahkan atau ubah laporan realisasi kategori ini lewat menu aksi, atau upload banyak laporan sekaligus dari Excel"
-            : "Laporan realisasi PSDM seluruh kategori. Pilih pelatihan, lalu tambahkan atau ubah laporannya lewat menu aksi"
+            ? "Program yang sudah punya laporan dengan financing ini. Tambah laporan untuk program mana pun lewat tombol Tambah Laporan, atau upload banyak laporan sekaligus dari Excel"
+            : "Laporan realisasi PSDM seluruh financing (hanya lihat). Laporan baru ditambah dari halaman financing-nya di Laporan Realisasi PSDM"
         }
         action={
-          // upload per kategori pembiayaan: kategori diambil dari halaman, bukan dari file
+          // tambah & upload hanya di halaman financing: financing laporan diambil dari halaman
           section.kategoriRkap && (
-            <UploadLaporanPsdm
-              kodeKategori={section.kategoriRkap}
-              namaKategori={section.title}
-              onSaved={() => {
-                refresh();
-                refreshSummary();
-              }}
-            />
+            <div className="flex flex-wrap gap-2">
+              <UploadLaporanPsdm
+                kodeKategori={section.kategoriRkap}
+                namaKategori={section.title}
+                onSaved={() => {
+                  refresh();
+                  refreshSummary();
+                }}
+              />
+              <TambahLaporanButton section={section} />
+            </div>
           )
         }
       />
@@ -184,7 +191,7 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
   );
 }
 
-/** Tampilan saat belum ada satu pun program pelatihan yang bisa dilaporkan. */
+/** Tampilan saat belum ada satu pun program pembelajaran yang bisa dilaporkan. */
 function BelumAdaPelatihan({ section }: { section: LaporanSection }) {
   return (
     <div className="mx-auto w-full rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-12 sm:px-10">
@@ -201,26 +208,24 @@ function BelumAdaPelatihan({ section }: { section: LaporanSection }) {
         {section.kategoriRkap ? (
           <>
             <p className="mb-6 max-w-2xl text-sm leading-relaxed text-slate-600">
-              Belum ada program pelatihan berkategori pembiayaan ini. Program
-              tampil di sini setelah kategori pembiayaannya diatur ke kategori
-              ini di form Program Pelatihan; laporannya lalu bisa ditambah
-              lewat form atau upload Excel di atas.
+              Belum ada laporan dengan financing ini. Tambah laporan untuk
+              program pembelajaran mana pun lewat tombol Tambah Laporan, atau
+              upload banyak laporan sekaligus dari Excel di atas. Program
+              tampil di sini setelah punya laporan.
             </p>
 
             <div className="flex flex-wrap justify-center gap-3">
-              <ButtonLink href="/dashboard/program-pelatihan/create" size="lg" icon={FilePlus}>
-                Tambah Program Pelatihan
-              </ButtonLink>
+              <TambahLaporanButton section={section} />
               <ButtonLink href={LAPORAN_PSDM_SEMUA.basePath} size="lg" variant="outline">
-                Buka Semua Kategori
+                Buka Semua Financing
               </ButtonLink>
             </div>
           </>
         ) : (
           <>
             <p className="mb-6 max-w-2xl text-sm leading-relaxed text-slate-600">
-              Laporan realisasi dibuat dari program pelatihan. Belum ada program
-              pelatihan yang tersedia — tambahkan program pelatihan terlebih dahulu,
+              Laporan realisasi dibuat dari program pembelajaran. Belum ada program
+              pembelajaran yang tersedia — tambahkan program pembelajaran terlebih dahulu,
               lalu kembali ke halaman ini untuk melaporkan realisasinya.
             </p>
 
@@ -229,7 +234,7 @@ function BelumAdaPelatihan({ section }: { section: LaporanSection }) {
               size="lg"
               icon={FilePlus}
             >
-              Tambah Program Pelatihan
+              Tambah Program Pembelajaran
             </ButtonLink>
           </>
         )}

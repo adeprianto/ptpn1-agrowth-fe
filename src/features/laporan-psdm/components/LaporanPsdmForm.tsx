@@ -32,6 +32,7 @@ import { formatDateRange, formatNumber, formatRupiah } from "@/lib/format";
 import { pruneHolidays } from "@/lib/holiday-dates";
 import { notBefore, requireText, requireSelection } from "@/lib/validation";
 import { getTraining } from "@/features/program-pelatihan/api/pelatihan";
+import { labelJenisPsdm } from "@/features/program-pelatihan/model/pelatihan";
 import { AcakPesertaPerLevel } from "./AcakPesertaPerLevel";
 import { PesertaBiayaTable } from "./PesertaBiayaTable";
 import { PilihKaryawanTable } from "./PilihKaryawanTable";
@@ -52,7 +53,6 @@ import {
   JENIS_BIAYA_PELATIHAN_LABEL,
   PESAN_ADA_PESERTA_BELUM_TERDAFTAR,
   PESAN_PELATIHAN_NONAKTIF,
-  PESAN_PROGRAM_TANPA_KATEGORI,
   METODE_OPTIONS,
   toNumber,
   totalLearningCost,
@@ -115,7 +115,7 @@ interface LaporanPsdmFormProps {
  * Form tambah/ubah laporan realisasi pengembangan SDM.
  *
  * Urutan isinya mengikuti mockup:
- * 1. Rincian Pelatihan        — hanya tampil, dari program pelatihan
+ * 1. Rincian Pelatihan        — hanya tampil, dari program pembelajaran
  * 2. Waktu & Lokasi Pelatihan — termasuk tanggal libur di antara mulai & akhir
  * 3. Durasi Pelatihan         — jam/hari x hari efektif, sama untuk semua peserta
  * 4. Biaya Pelatihan          — per peserta, atau per kegiatan yang dibagi rata
@@ -211,11 +211,13 @@ export default function LaporanPsdmForm({
         if (!idPelatihan)
           throw new Error("Data pelatihan belum selesai dimuat. Coba lagi.");
 
-        // kategori pembiayaan tidak dikirim: backend menyalinnya dari program
+        // financing laporan baru = financing halaman ini; saat ubah, financing tetap
         if (laporanId) {
           await updateTrainingRealization(laporanId, idPelatihan, form);
         } else {
-          await createTrainingRealization(idPelatihan, form);
+          if (!section.kategoriRkap)
+            throw new Error("Laporan baru hanya bisa ditambah dari halaman financing.");
+          await createTrainingRealization(idPelatihan, form, section.kategoriRkap);
         }
 
         router.push(kembaliKe);
@@ -307,26 +309,29 @@ export default function LaporanPsdmForm({
     toNumber(values.jamSocial) +
     toNumber(values.jamFormal);
   const data = pelatihan.data;
-  // Kategori pembiayaan mengikuti program. Laporan lama menyimpan snapshot-nya
-  // sendiri, jadi bisa berbeda dari kategori program sekarang.
-  const kategoriLaporan = isEdit
-    ? (laporan.data?.kategoriBiayaNama ?? null)
-    : (data?.kategoriPembiayaan ?? null);
+  // Financing laporan baru = halaman ini; laporan yang diubah tetap memakai
+  // financing-nya sendiri (tidak bisa dipindah lewat form).
+  const financing = isEdit ? (laporan.data?.kategoriBiayaNama ?? null) : section.title;
+  // Kategori pembelajaran laporan lama = snapshot saat dibuat; bisa berbeda
+  // dari jenis program sekarang kalau programnya sudah diedit.
+  const kategoriPembelajaran =
+    isEdit && laporan.data?.kategoriPembelajaran
+      ? labelJenisPsdm(laporan.data.kategoriPembelajaran)
+      : (data?.jenisPsdmLabel ?? null);
   const kategoriProgramBerubah =
-    isEdit && Boolean(data?.kategoriPembiayaan) && data?.kategoriPembiayaan !== kategoriLaporan;
-  const programTanpaKategori = !isEdit && Boolean(data) && !data?.kategoriPembiayaanId;
+    isEdit &&
+    Boolean(laporan.data?.kategoriPembelajaran) &&
+    Boolean(data?.jenisPsdm) &&
+    laporan.data?.kategoriPembelajaran !== data?.jenisPsdm;
   // Tombol Simpan dimatikan dengan alasan berikut (yang pertama cocok dipakai):
   // 1. pelatihannya non-aktif -> laporan dikunci
-  // 2. program belum punya kategori pembiayaan (laporan baru)
-  // 3. ada peserta belum terdaftar (hasil upload): form hanya mengenal karyawan,
+  // 2. ada peserta belum terdaftar (hasil upload): form hanya mengenal karyawan,
   //    jadi menyimpan di sini akan membuang peserta itu
-  // 4. belum ada peserta yang dipilih
+  // 3. belum ada peserta yang dipilih
   const alasanTidakBisaSimpan =
     data && !data.aktif
       ? PESAN_PELATIHAN_NONAKTIF
-      : programTanpaKategori
-        ? PESAN_PROGRAM_TANPA_KATEGORI
-        : values.peserta.some((peserta) => peserta.belumTerdaftar)
+      : values.peserta.some((peserta) => peserta.belumTerdaftar)
         ? PESAN_ADA_PESERTA_BELUM_TERDAFTAR
         : values.peserta.length === 0
           ? "Pilih minimal satu karyawan peserta untuk menyimpan."
@@ -359,7 +364,7 @@ export default function LaporanPsdmForm({
       <Card padding="roomy">
         <CardHeader
           title="Rincian Pelatihan"
-          description="Terisi otomatis dari program pelatihan yang dilaporkan"
+          description="Terisi otomatis dari program pembelajaran yang dilaporkan"
         />
 
         <div className="mt-5 space-y-5">
@@ -367,26 +372,32 @@ export default function LaporanPsdmForm({
             <StaticValue>{data?.nama}</StaticValue>
           </Field>
 
-          <Field
-            label="Kategori Pembiayaan"
-            error={programTanpaKategori ? PESAN_PROGRAM_TANPA_KATEGORI : undefined}
-            hint={
-              kategoriProgramBerubah
-                ? `Kategori program sekarang: ${data?.kategoriPembiayaan}. Laporan ini tetap memakai kategori saat dibuat.`
-                : undefined
-            }
-          >
-            <StaticValue>
-              {kategoriLaporan ? `${kategoriLaporan} (mengikuti program)` : null}
-            </StaticValue>
-          </Field>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <Field
+              label="Financing"
+              hint={
+                isEdit
+                  ? "Tidak bisa diubah. Laporan yang salah halaman dihapus lalu dibuat ulang di halaman financing yang benar."
+                  : "Mengikuti halaman tempat laporan ini dibuat"
+              }
+            >
+              <StaticValue>{financing}</StaticValue>
+            </Field>
+            <Field
+              label="Kategori Pembelajaran"
+              hint={
+                kategoriProgramBerubah
+                  ? `Program sekarang: ${data?.jenisPsdmLabel}. Laporan ini tetap memakai kategori saat dibuat.`
+                  : "Mengikuti program pembelajaran"
+              }
+            >
+              <StaticValue>{kategoriPembelajaran}</StaticValue>
+            </Field>
+          </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field label="Penyelenggara Pelatihan">
               <StaticValue>{data?.penyelenggara}</StaticValue>
-            </Field>
-            <Field label="Jenis Pengembangan SDM">
-              <StaticValue>{data?.jenisPsdmLabel}</StaticValue>
             </Field>
             <Field label="Jenis Kompetensi">
               <StaticValue>{data?.jenisKompetensiLabel}</StaticValue>

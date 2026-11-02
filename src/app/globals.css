@@ -195,3 +195,17 @@ textarea {
   --scrollbar-thumb: rgb(167 243 208 / 0.25); /* primary-200 */
   --scrollbar-thumb-hover: rgb(167 243 208 / 0.45);
 }
+
+/*
+ * Tepi kolom tabel yang menempel di kiri (DataTable `meta.sticky`). Garis dan
+ * bayangan tipis hanya muncul saat tabel sudah digulir ke samping, sebagai
+ * tanda ada isi kolom lain yang lewat di bawahnya. Mulai lebar `sm`, sama
+ * dengan kapan kolomnya mulai menempel.
+ */
+@media (width >= 40rem) {
+  [data-scrolled="true"] .sticky-edge {
+    box-shadow:
+      inset -1px 0 0 rgb(226 232 240),
+      6px 0 8px -6px rgb(15 23 42 / 0.18);
+  }
+}

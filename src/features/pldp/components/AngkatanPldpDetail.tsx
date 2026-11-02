@@ -1,7 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { Pencil } from "lucide-react";
+import { PESERTA_BELUM_TERDAFTAR_HREF } from "@/features/peserta-belum-terdaftar/model/peserta";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Alert, Badge, ButtonLink, Card, CardHeader, Field, StaticValue } from "@/components/ui";
@@ -216,8 +218,12 @@ export function AngkatanPldpDetail({ angkatanId }: { angkatanId: string }) {
             />
             {tidakTerdaftar > 0 && (
               <Alert tone="info" className="mt-4">
-                {formatNumber(tidakTerdaftar)} peserta tidak ditemukan di data karyawan (mis. sudah
-                pensiun atau pindah), sehingga hanya NIK-nya yang ditampilkan.
+                {formatNumber(tidakTerdaftar)} peserta belum ada di data karyawan; data yang tampil
+                adalah isian peserta belum terdaftar. Lengkapi di halaman{" "}
+                <Link href={PESERTA_BELUM_TERDAFTAR_HREF} className="font-medium underline">
+                  Peserta Belum Terdaftar
+                </Link>
+                .
               </Alert>
             )}
             <div className="mt-5">

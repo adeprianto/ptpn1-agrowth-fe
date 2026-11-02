@@ -31,9 +31,21 @@ export const CULTURE_CATEGORY_LABEL: Record<CultureCategory, string> = {
 export interface CultureProgramResource {
   id: number;
   name: string;
+  /** Nama program berganti tiap tahun; kelompoknya tetap */
+  year: number;
   program_group: { value: CultureProgramGroup; label: string };
   /** Hanya ikut di GET /culture-programs; sudah dibatasi cakupan akun */
   activities_count?: number;
+}
+
+/**
+ * app/Http/Requests/Culture/CultureProgramRequest.php — hanya akun Head Office.
+ * Nama cukup unik di dalam tahun yang sama.
+ */
+export interface CultureProgramPayload {
+  name: string;
+  year: number;
+  program_group: CultureProgramGroup;
 }
 
 /** app/Http/Resources/Culture/CultureActivityParticipantResource.php */
@@ -57,8 +69,6 @@ export interface CultureActivityEntityResource {
   culture_activity_id: number;
   entity?: { id: number; code: string; name: string; type: EntityType } | null;
   documentation_url: string | null;
-  /** Jumlah peserta yang diinput; tidak dihitung ulang dari daftar peserta */
-  total_participants: number | null;
   learning_hours_per_day: number | null;
   /** Jam formal learning per peserta */
   formal_learning_hours: number | null;
@@ -97,6 +107,7 @@ export interface CultureActivityResource {
   /** Hari kalender dikurangi libur */
   effective_days: number | null;
   entities?: CultureActivityEntityResource[];
+  /** `participants` = karyawan di daftar peserta seluruh laporan */
   totals?: { entities: number; participants: number; total_cost: number };
 }
 
@@ -120,7 +131,6 @@ export interface CultureActivityPayload {
 export interface CultureActivityEntityPayload {
   entity_id?: number;
   documentation_url: string | null;
-  total_participants: number | null;
   learning_hours_per_day: number | null;
   formal_learning_hours: number | null;
   learning_cost: number;
@@ -133,6 +143,7 @@ export interface CultureActivityEntityPayload {
 export interface CultureActivitySummary {
   total_activities: number;
   total_cost: number;
+  /** Keikutsertaan: karyawan di daftar peserta seluruh laporan */
   total_participants: number;
   total_learning_hours: number;
   unique_employees: number;

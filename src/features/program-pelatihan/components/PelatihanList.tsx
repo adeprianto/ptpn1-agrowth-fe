@@ -18,9 +18,8 @@ import type {
   TrainingHrDevelopmentType,
   TrainingLearningSector,
 } from "@/types/api/training";
-import type { FilterOption } from "@/components/shared/data-table";
-import { getKategoriBiayaOptions } from "@/features/laporan-psdm/api/laporan";
 import { PelatihanTable } from "./PelatihanTable";
+import { UploadProgramPelatihan } from "./UploadProgramPelatihan";
 import {
   deleteTraining,
   getTrainingList,
@@ -28,16 +27,16 @@ import {
 } from "../api/pelatihan";
 import type { Pelatihan } from "../model/pelatihan";
 
-// identitas tetap selama pilihan kategori belum dimuat, supaya kolom tabel tidak dibangun ulang
-const NO_OPTIONS: FilterOption[] = [];
-
 export default function PelatihanList() {
   const { tableState, rows, total, loading, error, refresh, startIndex } =
     useServerDataTable<Pelatihan>({
-      fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
+      fetcher: ({ filters, search, sort, direction, page, perPage }, signal) =>
         getTrainingList(
           {
             // id kolom di tabel = nama parameter cari/filter/sort di backend
+            // kotak cari utama: kode, nama, atau tag
+            search,
+            kode: filterText(filters.code),
             nama: filterText(filters.name),
             penyelenggara: filterText(filters.vendor),
             tag: filterText(filters.tags),
@@ -51,8 +50,6 @@ export default function PelatihanList() {
             bidang: filterList(filters.learning_sector) as
               | TrainingLearningSector[]
               | undefined,
-            status: filterList(filters.status),
-            kategoriPembiayaan: filterList(filters.rkap_category_id),
             sort,
             direction,
             page,
@@ -68,8 +65,6 @@ export default function PelatihanList() {
   // Isi checklist kolom Tag. Cukup diambil sekali: tag baru dari form pasti
   // ikut terbawa karena halaman ini dimuat ulang sepulang dari form.
   const tags = useAsyncData(getTrainingTags);
-  // isi checklist kolom Kategori Pembiayaan
-  const kategori = useAsyncData(getKategoriBiayaOptions);
 
   // Gagal menghapus (mis. 409 karena pelatihan sudah punya data realisasi)
   // tidak menyegarkan tabel — alasannya muncul sebagai toast gagal.
@@ -80,8 +75,8 @@ export default function PelatihanList() {
       // tag milik pelatihan itu ikut terhapus, jadi pilihannya ikut disegarkan
       tags.refresh();
     },
-    successMessage: (row) => `Pelatihan "${row.nama}" berhasil dihapus`,
-    errorMessage: () => "Pelatihan gagal dihapus",
+    successMessage: (row) => `Program "${row.nama}" berhasil dihapus`,
+    errorMessage: () => "Program gagal dihapus",
   });
 
   return (
@@ -89,17 +84,26 @@ export default function PelatihanList() {
       <Breadcrumb
         items={[
           { label: "Dashboard", href: "/dashboard" },
-          { label: "Program Pelatihan" },
+          { label: "Program Pembelajaran" },
         ]}
       />
 
       <PageHeader
-        title="Program Pelatihan"
-        description="Seluruh data program pelatihan PTPN 1 di semua regional dan unit"
+        title="Program Pembelajaran"
+        description="Seluruh data program pembelajaran PTPN 1 di semua regional dan unit. Tambah satu program lewat form, atau tambah dan perbarui banyak program sekaligus dari Excel"
         action={
-          <ButtonLink href="/dashboard/program-pelatihan/create" size="lg" icon={Plus}>
-            Program Pelatihan
-          </ButtonLink>
+          <div className="flex flex-wrap gap-2">
+            {/* program baru & perubahan program dari Excel */}
+            <UploadProgramPelatihan
+              onSaved={() => {
+                refresh();
+                tags.refresh();
+              }}
+            />
+            <ButtonLink href="/dashboard/program-pelatihan/create" size="lg" icon={Plus}>
+              Program Pembelajaran
+            </ButtonLink>
+          </div>
         }
       />
 
@@ -112,7 +116,6 @@ export default function PelatihanList() {
         onRetry={refresh}
         startIndex={startIndex}
         tagOptions={tags.data ?? []}
-        kategoriOptions={kategori.data ?? NO_OPTIONS}
         onDelete={hapus.ask}
       />
 

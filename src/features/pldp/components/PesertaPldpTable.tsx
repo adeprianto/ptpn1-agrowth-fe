@@ -11,7 +11,8 @@ import {
 } from "@/components/shared/data-table";
 import { Badge } from "@/components/ui";
 import { orDash } from "@/lib/format";
-import type { PesertaPldp } from "../model/pldp";
+import { pesertaDetailHref } from "@/features/pegawai/model/pegawai";
+import { dataLengkap, type PesertaPldp } from "../model/pldp";
 
 const col = createDataTableColumnHelper<PesertaPldp>();
 
@@ -37,7 +38,7 @@ export function PesertaPldpTable({ peserta, onRemove, disabled = false }: Pesert
         tableClassName: "min-w-240",
         density: "compact",
         emptyMessage: onRemove
-          ? "Belum ada peserta. Pilih karyawan di tabel atau unggah dari Excel."
+          ? "Belum ada peserta. Pilih karyawan di tabel, unggah dari Excel, atau isi manual."
           : "Angkatan ini belum memiliki peserta.",
         columns: col.columns([
           rowNumberColumn<PesertaPldp>(1),
@@ -53,18 +54,8 @@ export function PesertaPldpTable({ peserta, onRemove, disabled = false }: Pesert
             id: "nama",
             header: "Nama Peserta",
             meta: { search: { placeholder: "Cari nama..." }, width: "min-w-56" },
-            cell: ({ row }) =>
-              row.original.pegawaiId ? (
-                <Link
-                  href={`/dashboard/pegawai/${row.original.pegawaiId}`}
-                  className="font-medium text-slate-800 hover:text-primary-700 hover:underline"
-                >
-                  {row.original.nama}
-                </Link>
-              ) : (
-                // alumni yang NIK-nya sudah tidak ada di data karyawan
-                <Badge tone="slate">Tidak ada di data karyawan</Badge>
-              ),
+            // di form, tautan dibuka di tab baru supaya isian form tidak hilang
+            cell: ({ row }) => <NamaPeserta peserta={row.original} tabBaru={Boolean(onRemove)} />,
           }),
           col.accessor((row) => row.jabatan ?? "", {
             id: "jabatan",
@@ -110,4 +101,46 @@ export function PesertaPldpTable({ peserta, onRemove, disabled = false }: Pesert
   );
 
   return <DataTable config={config} data={peserta} />;
+}
+
+/**
+ * Nama bertaut ke halaman riwayat pelatihannya: detail pegawai, atau detail
+ * peserta belum terdaftar (yang belum tersimpan belum punya halaman). Peserta
+ * belum terdaftar diberi penanda; "belum lengkap" kalau nama, level BOD, atau
+ * regionalnya masih kosong.
+ */
+function NamaPeserta({ peserta, tabBaru }: { peserta: PesertaPldp; tabBaru: boolean }) {
+  const href = pesertaDetailHref({
+    pegawaiId: peserta.pegawaiId,
+    belumTerdaftarId: peserta.belumTerdaftar?.id,
+  });
+  const label = peserta.nama ? (
+    <span className="font-medium text-slate-800">{peserta.nama}</span>
+  ) : (
+    <span className="italic text-slate-400">Nama belum diisi</span>
+  );
+  const nama = href ? (
+    <Link
+      href={href}
+      target={tabBaru ? "_blank" : undefined}
+      className="hover:text-primary-700 hover:underline [&>span]:hover:text-primary-700"
+    >
+      {label}
+    </Link>
+  ) : (
+    label
+  );
+
+  if (peserta.pegawaiId) return nama;
+
+  const lengkap = peserta.belumTerdaftar !== null && dataLengkap(peserta.belumTerdaftar);
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {nama}
+      <Badge tone={lengkap ? "blue" : "amber"}>
+        {lengkap ? "Belum terdaftar" : "Belum terdaftar · belum lengkap"}
+      </Badge>
+    </div>
+  );
 }

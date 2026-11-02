@@ -23,10 +23,12 @@ import type { Pegawai } from "../model/pegawai";
 
 export function PegawaiList() {
   const { tableState, rows, total, loading, error } = useServerDataTable<Pegawai>({
-    fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
+    fetcher: ({ filters, search, sort, direction, page, perPage }, signal) =>
       // id kolom di tabel = nama parameter sort/filter di backend
       getEmployeeList(
         {
+          // kotak cari utama: nama atau NIK
+          search,
           nik: filterText(filters.nik),
           name: filterText(filters.name),
           posisi: filterText(filters.posisi),

@@ -29,15 +29,38 @@ export interface EmployeeJabatan {
   job_function: MasterRef | null;
 }
 
-/** Satu baris riwayat pelatihan — hanya ada di GET /employees/{id}. */
+/**
+ * Satu baris riwayat pelatihan (app/Services/TrainingHistory.php): laporan
+ * PSDM atau angkatan PLDP. Ada di GET /employees/{id} dan
+ * GET /unregistered-participants/{id}.
+ */
 export interface EmployeeTrainingHistory {
-  id: number;
+  /** mis. "psdm-12", "pldp-40" */
+  id: string;
+  sumber: "psdm" | "pldp";
+  /** id laporan PSDM / id angkatan PLDP */
+  sumber_id: number;
+  kode: string | null;
+  /** Nama program pelatihan / program PLDP */
   nama: string | null;
+  /** Kategori pembiayaan (PSDM) atau "Angkatan 5 · Tanaman" (PLDP) */
+  keterangan: string | null;
+  /** Kode kategori RKAP laporan PSDM, untuk tautan ke halaman kategorinya */
+  kategori_kode: string | null;
   penyelenggara: string | null;
   tanggal_mulai: string | null;
   tanggal_selesai: string | null;
   jam: number;
-  status: "Berjalan" | "Selesai";
+  biaya: number;
+  status: "Akan Datang" | "Berjalan" | "Selesai";
+}
+
+/** Ringkasan + riwayat pelatihan satu orang. */
+export interface TrainingHistoryResource {
+  total_diikuti: number;
+  total_jam: number;
+  total_biaya: number;
+  riwayat: EmployeeTrainingHistory[];
 }
 
 /** app/Http/Resources/EmployeeResource.php */
@@ -71,11 +94,7 @@ export interface EmployeeResource {
   tanggal_acuan_masa_kerja: string | null;
   masa_kerja_tahun: number | null;
   /** Hanya ada di GET /employees/{id} */
-  pelatihan?: {
-    total_diikuti: number;
-    total_jam: number;
-    riwayat: EmployeeTrainingHistory[];
-  };
+  pelatihan?: TrainingHistoryResource;
 }
 
 /** EmployeeController@summary */

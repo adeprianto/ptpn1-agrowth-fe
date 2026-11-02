@@ -15,6 +15,7 @@ import {
 } from "@/components/shared/data-table";
 import { Alert, Badge, Button, ButtonLink, Card, CardHeader, Field, StaticValue } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
 import { formatDateLabel } from "@/lib/holiday-dates";
@@ -56,6 +57,8 @@ type Dialog =
  * cakupannya; laporan entity lain tetap terlihat, tetapi hanya-baca.
  */
 export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
+  // data kegiatan diubah Head Office; entity lain cukup mengisi laporannya
+  const isHo = useAuth().user.role === "HO";
   const { data: terbaru, error, refresh } = useAsyncData(
     (signal) => getKegiatan(kegiatanId, signal),
     { deps: [kegiatanId] },
@@ -109,20 +112,11 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
             </>
           ),
         }),
-        col.accessor((row) => row.jumlahPeserta ?? 0, {
+        col.accessor((row) => row.peserta.length, {
           id: "jumlahPeserta",
           header: "Peserta",
           meta: { align: "right", nowrap: true, cellClassName: NUMBER_CELL_CLASS },
-          cell: ({ row }) => {
-            const { jumlahPeserta, peserta } = row.original;
-
-            return (
-              <>
-                <p>{jumlahPeserta === null ? "-" : `${formatNumber(jumlahPeserta)} orang`}</p>
-                <p className="text-xs text-slate-500">{formatNumber(peserta.length)} terdaftar</p>
-              </>
-            );
-          },
+          cell: ({ getValue }) => (getValue() === 0 ? "-" : `${formatNumber(getValue())} orang`),
         }),
         col.accessor((row) => row.jamFormal ?? 0, {
           id: "jamFormal",
@@ -215,7 +209,7 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
     });
   }, [daftarPelapor, tanyaHapus]);
 
-  const totalPeserta = laporan?.reduce((jumlah, item) => jumlah + (item.jumlahPeserta ?? 0), 0) ?? 0;
+  const totalPeserta = laporan?.reduce((jumlah, item) => jumlah + item.peserta.length, 0) ?? 0;
   const totalBiaya = laporan?.reduce((jumlah, item) => jumlah + item.totalBiaya, 0) ?? 0;
   const hariKalender =
     data && data.hariEfektif !== null ? data.hariEfektif + data.tanggalLibur.length : null;
@@ -236,9 +230,13 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
 
       <PageHeader
         title={data?.nama ?? "Detail Kegiatan"}
-        description={data ? `${data.programNama} · ${data.kategoriLabel}` : undefined}
+        description={
+          data
+            ? [data.programNama, data.programTahun, data.kategoriLabel].filter(Boolean).join(" · ")
+            : undefined
+        }
         action={
-          data && (
+          data && isHo && (
             <ButtonLink href={`${HUB_PATH}/${kegiatanId}/edit`} size="lg" icon={Pencil}>
               Ubah Kegiatan
             </ButtonLink>
@@ -262,7 +260,7 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
               title={
                 <span className="flex flex-wrap items-center gap-2">
                   Informasi Kegiatan
-                  <Badge tone={tampilanProgram(data.programNama).tone}>{data.programNama}</Badge>
+                  <Badge tone={tampilanProgram(data.programNama, data.programKelompok).tone}>{data.programNama}</Badge>
                   {data.kategori && (
                     <Badge tone={kategoriTone(data.kategori)} variant="outline">
                       {data.kategoriLabel}

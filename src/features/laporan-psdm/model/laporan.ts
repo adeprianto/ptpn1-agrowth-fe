@@ -74,10 +74,6 @@ export function needsLocation(metode: string): boolean {
 export const PESAN_PELATIHAN_NONAKTIF =
   "Pelatihan ini non-aktif, sehingga laporannya hanya dapat dilihat — tidak dapat ditambah, diubah, maupun dihapus.";
 
-/** Laporan baru butuh kategori pembiayaan program; pesannya sama dengan backend. */
-export const PESAN_PROGRAM_TANPA_KATEGORI =
-  "Program ini belum punya kategori pembiayaan. Lengkapi di Program Pembelajaran dulu.";
-
 /** Laporan hasil upload yang memuat peserta belum terdaftar tidak bisa disimpan lewat form. */
 export const PESAN_ADA_PESERTA_BELUM_TERDAFTAR =
   "Laporan ini memuat peserta yang belum terdaftar di data karyawan, sehingga tidak bisa diubah lewat form. Ubah lewat upload ulang Excel, atau lengkapi no SAP pesertanya di halaman Peserta Belum Terdaftar.";
@@ -128,6 +124,8 @@ export interface Peserta {
    * ditampilkan; form laporan tidak bisa menyimpan peserta seperti ini.
    */
   belumTerdaftar?: boolean;
+  /** Id peserta belum terdaftar, untuk tautan ke halaman riwayatnya */
+  belumTerdaftarId?: string;
 }
 
 /** Kolom biaya per peserta yang bisa diubah di tabel. */
@@ -309,6 +307,7 @@ function toParticipant(detail: TrainingRealizationDetailResource): Peserta {
       biayaPerDiem: detail.perdiem_cost,
       biayaPenginapan: detail.accomodation_cost,
       belumTerdaftar: true,
+      belumTerdaftarId: String(unregistered.id),
     };
   }
 

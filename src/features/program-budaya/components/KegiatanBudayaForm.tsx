@@ -4,13 +4,25 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { FormPageLayout } from "@/components/shared/FormPageLayout";
 import { HolidayDatePicker } from "@/components/shared/HolidayDatePicker";
-import { Card, CardHeader, Field, Input, Select, Textarea } from "@/components/ui";
+import {
+  Alert,
+  ButtonLink,
+  Card,
+  CardHeader,
+  Field,
+  Input,
+  SearchableSelect,
+  Select,
+  Textarea,
+  type SelectOption,
+} from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { useFormValues } from "@/hooks/useFormValues";
 import { effectiveDays, pruneHolidays } from "@/lib/holiday-dates";
 import { notBefore, requireSelection, requireText } from "@/lib/validation";
-import { getVendorList } from "@/features/penyelenggara-pelatihan/api/vendor";
+import { searchVendorOptions } from "@/features/penyelenggara-pelatihan/api/vendor";
 import { createKegiatan, getKegiatan, getProgramBudayaList, updateKegiatan } from "../api/budaya";
 import {
   emptyKegiatanForm,
@@ -41,6 +53,12 @@ interface KegiatanBudayaFormProps {
   programId?: string;
 }
 
+/** Penyelenggara boleh kosong: "Tanpa penyelenggara" ditaruh paling atas daftar awal. */
+async function cariPenyelenggaraOpsional(query: string, signal: AbortSignal): Promise<SelectOption[]> {
+  const options = await searchVendorOptions(query, signal);
+  return query ? options : [{ value: "", label: "Tanpa penyelenggara" }, ...options];
+}
+
 /**
  * Form tambah/ubah kegiatan budaya: program, kategori, nama, penyelenggara,
  * dan jadwalnya. Jumlah peserta, jam, dan biaya tidak diisi di sini — itu
@@ -48,6 +66,7 @@ interface KegiatanBudayaFormProps {
  */
 export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBudayaFormProps) {
   const router = useRouter();
+  const isHo = useAuth().user.role === "HO";
   const isEdit = Boolean(kegiatanId);
 
   const detail = useAsyncData((signal) => getKegiatan(kegiatanId as string, signal), {
@@ -55,9 +74,6 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
     enabled: isEdit,
   });
   const programs = useAsyncData(getProgramBudayaList);
-  const vendors = useAsyncData((signal) =>
-    getVendorList({ perPage: 200, sort: "name", direction: "asc" }, signal),
-  );
 
   const [values, setValues, dirty] = useFormValues(detail.data, toKegiatanFormValues, {
     ...emptyKegiatanForm,
@@ -113,14 +129,28 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
       };
     });
 
+  // hanya program setahun dengan program terpilih, supaya nama program
+  // tahun-tahun lain tidak ikut menumpuk di dropdown
+  const programTerpilih = programs.data?.find((program) => program.id === values.programId);
   const programOptions =
-    programs.data?.map((program) => ({
-      value: program.id,
-      label: `${program.nama} — ${program.kelompokLabel}`,
-    })) ?? [];
-  const vendorOptions =
-    vendors.data?.rows.map((vendor) => ({ value: vendor.id, label: vendor.nama })) ?? [];
+    programs.data
+      ?.filter((program) => !programTerpilih || program.tahun === programTerpilih.tahun)
+      .map((program) => ({
+        value: program.id,
+        label: `${program.nama} (${program.tahun}) — ${program.kelompokLabel}`,
+      })) ?? [];
   const namaProgram = programs.data?.find((program) => program.id === idProgramAsal)?.nama;
+
+  if (!isHo) {
+    return (
+      <Alert tone="warning" title="Khusus Head Office">
+        Aktivitas program budaya hanya dapat ditambah atau diubah akun Head Office.{" "}
+        <ButtonLink href={kembaliKe} variant="ghost" size="sm">
+          Kembali
+        </ButtonLink>
+      </Alert>
+    );
+  }
 
   return (
     <FormPageLayout
@@ -139,7 +169,7 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
       backHref={kembaliKe}
       loading={detail.loading || programs.loading}
       loadingLabel="Memuat data kegiatan..."
-      error={formError ?? detail.error ?? programs.error ?? vendors.error}
+      error={formError ?? detail.error ?? programs.error}
       saving={saving}
       submitLabel={isEdit ? "Simpan Perubahan" : "Simpan Kegiatan"}
       onSubmit={() => submit(values)}
@@ -191,13 +221,16 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
             error={errors.penyelenggaraId}
             hint="Opsional. Kosongkan kalau diselenggarakan sendiri."
           >
-            <Select
+            <SearchableSelect
               value={values.penyelenggaraId}
+              selectedLabel={detail.data?.penyelenggara}
               invalid={Boolean(errors.penyelenggaraId)}
               disabled={saving}
               placeholder="Tanpa penyelenggara"
-              options={vendorOptions}
-              onChange={(event) => setField("penyelenggaraId", event.target.value)}
+              searchPlaceholder="Cari nama, kota, atau email penyelenggara..."
+              emptyMessage="Penyelenggara tidak ditemukan"
+              loadOptions={cariPenyelenggaraOpsional}
+              onChange={(value) => setField("penyelenggaraId", value)}
             />
           </Field>
 

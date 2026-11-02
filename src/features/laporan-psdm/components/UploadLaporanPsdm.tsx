@@ -37,7 +37,7 @@ interface UploadError {
 }
 
 interface UploadLaporanPsdmProps {
-  /** Kode kategori pembiayaan halaman ini, mis. "PSDM-BODBOC" */
+  /** Kode financing halaman ini, mis. "PSDM-BODBOC"; harus sama dengan kode_financing di file */
   kodeKategori: string;
   /** Nama kategori untuk judul, mis. "Pengembangan BOD & BOC" */
   namaKategori: string;
@@ -243,7 +243,7 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
         hideCloseButton={busy}
         size="xl"
         title={`Upload Laporan ${namaKategori}`}
-        description="1 baris = 1 peserta. Laporan dengan kode program, tanggal, dan alokasi biaya yang sama di sistem akan diganti isinya."
+        description={`1 baris = 1 peserta. kode_financing setiap baris wajib ${kodeKategori}. Laporan financing ini dengan kode program, tanggal, dan alokasi biaya yang sama di sistem akan diganti isinya.`}
         footer={
           <ModalActions>
             {stage === "done" ? (
@@ -305,7 +305,7 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
           ) : (
             <>
               <Alert tone="info">
-                Gunakan template kategori ini supaya kolom dan pilihan kode program sesuai. Data belum disimpan
+                Gunakan template halaman ini supaya kolom, kode financing, dan pilihan kode program sesuai. Data belum disimpan
                 sampai Anda menekan Simpan di langkah pratinjau.
               </Alert>
               {/* file tidak bisa diganti selama unggah / pemeriksaan berjalan */}

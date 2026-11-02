@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import { X } from "lucide-react";
+import { pesertaDetailHref } from "@/features/pegawai/model/pegawai";
 import {
   createDataTableColumnHelper,
   DataTable,
@@ -104,7 +106,7 @@ export function PesertaBiayaTable({
           meta: { cellClassName: "font-medium text-slate-800" },
           cell: ({ row }) => (
             <span className="flex flex-wrap items-center gap-2">
-              {row.original.nama}
+              <NamaPeserta peserta={row.original} tabBaru={!readOnly} />
               {/* peserta hasil upload yang belum ada di data karyawan */}
               {row.original.belumTerdaftar && (
                 <Badge tone="amber" className="px-2 py-0.5">
@@ -195,5 +197,25 @@ export function PesertaBiayaTable({
         <span className="text-base font-bold text-primary-800">{formatRupiah(totalSemua)}</span>
       </div>
     </div>
+  );
+}
+
+/**
+ * Nama bertaut ke halaman riwayat pelatihannya: detail pegawai, atau detail
+ * peserta belum terdaftar. Di form, dibuka di tab baru supaya isian laporan
+ * tidak hilang.
+ */
+function NamaPeserta({ peserta, tabBaru }: { peserta: Peserta; tabBaru: boolean }) {
+  // peserta belum terdaftar memakai pegawaiId buatan "belum-terdaftar-{id}"
+  const href = pesertaDetailHref({
+    pegawaiId: peserta.belumTerdaftar ? null : peserta.pegawaiId,
+    belumTerdaftarId: peserta.belumTerdaftarId,
+  });
+  if (!href) return <>{peserta.nama}</>;
+
+  return (
+    <Link href={href} target={tabBaru ? "_blank" : undefined} className="hover:text-primary-700 hover:underline">
+      {peserta.nama}
+    </Link>
   );
 }

@@ -63,20 +63,17 @@ function buildColumns(
 
   return col.columns([
     rowNumberColumn<Pelatihan>(startIndex),
+    titleColumn<Pelatihan>({
+      id: "name",
+      header: "Nama Pelatihan",
+      value: (row) => row.nama,
+      search: { placeholder: "Cari nama pelatihan..." },
+      meta: { sticky: true, width: "min-w-72" },
+    }),
     // peserta seluruh laporan pelatihan ini (di kategori halaman ini) per entity
     ...pesertaEntityColumns<Pelatihan>({
       entities,
       perEntity: (row) => row.pesertaPerEntity,
-    }),
-    col.accessor((row) => (row.aktif ? "Aktif" : "Non-aktif"), {
-      id: "status",
-      header: "Status",
-      meta: { nowrap: true },
-      cell: ({ row }) => (
-        <Badge tone={row.original.aktif ? "emerald" : "rose"}>
-          {row.original.aktif ? "Aktif" : "Non-aktif"}
-        </Badge>
-      ),
     }),
     col.accessor((row) => row.penyelenggara ?? "", {
       id: "vendor",
@@ -87,13 +84,7 @@ function buildColumns(
       },
       cell: ({ getValue }) => orDash(getValue() as string),
     }),
-    titleColumn<Pelatihan>({
-      id: "name",
-      header: "Nama Pelatihan",
-      value: (row) => row.nama,
-      search: { placeholder: "Cari nama pelatihan..." },
-      meta: { width: "min-w-72" },
-    }),
+
     ...(jenisOptions.length > 1
       ? [
           col.accessor((row) => row.jenisPsdmLabel, {
@@ -151,13 +142,18 @@ function buildColumns(
     actionsColumn<Pelatihan>({
       ariaLabel: (row) => `Aksi laporan untuk ${row.nama}`,
       actions: (row) => [
-        {
-          label: "Tambah Laporan",
-          icon: FilePlus,
-          href: `${section.basePath}/pelatihan/${row.id}/create`,
-          // pelatihan non-aktif tidak menerima laporan baru
-          disabled: !row.aktif,
-        },
+        // laporan baru hanya dari halaman financing (financing diambil dari halaman)
+        ...(section.kategoriRkap
+          ? [
+              {
+                label: "Tambah Laporan",
+                icon: FilePlus,
+                href: `${section.basePath}/pelatihan/${row.id}/create`,
+                // pelatihan non-aktif tidak menerima laporan baru
+                disabled: !row.aktif,
+              },
+            ]
+          : []),
         {
           label: row.aktif ? "Lihat / Ubah Laporan" : "Lihat Laporan",
           icon: FileText,
@@ -200,6 +196,7 @@ export function PelatihanLaporanTable({
         columns: buildColumns(startIndex, tagOptions, section, entities),
         getRowId: (row) => row.id,
         tableClassName: "min-w-360",
+        globalSearch: { placeholder: "Cari kode, nama program, atau tag...", label: "Cari program pembelajaran" },
         emptyMessage:
           "Tidak ada pelatihan yang cocok dengan pencarian atau filter.",
       }),

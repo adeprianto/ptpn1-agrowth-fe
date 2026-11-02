@@ -1,21 +1,33 @@
 "use client";
 
+import { useMemo, useState } from "react";
+import { Settings2 } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { HubCard } from "@/components/shared/HubCard";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Alert } from "@/components/ui";
+import { Alert, ButtonLink, Field, Select } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
 import { formatNumber } from "@/lib/format";
 import { getProgramBudayaList } from "../api/budaya";
-import { KELOMPOK_PROGRAM, tampilanProgram } from "../model/budaya";
+import { daftarTahunProgram, KELOMPOK_PROGRAM, tahunAwal, tampilanProgram } from "../model/budaya";
+
+const MASTER_PATH = "/dashboard/program-budaya/master";
 
 /**
- * Halaman awal Program Budaya: pilih programnya dulu, baru masuk ke daftar
- * kegiatan program itu. Pola yang sama dengan hub Organisasi, hanya saja
- * kartunya berasal dari master program di backend.
+ * Halaman awal Program Budaya: pilih tahun, lalu programnya, baru masuk ke
+ * daftar aktivitas program itu. Programnya dikelola Head Office di halaman
+ * master; nama berganti tiap tahun, kelompoknya tetap tiga.
  */
 export function ProgramBudayaHub() {
+  const { user } = useAuth();
+  const isHo = user.role === "HO";
   const { data, error } = useAsyncData(getProgramBudayaList);
+  const [tahunDipilih, setTahunDipilih] = useState<number | null>(null);
+
+  const tahunTersedia = useMemo(() => daftarTahunProgram(data ?? []), [data]);
+  const tahun = tahunDipilih ?? tahunAwal(tahunTersedia);
+  const programTahunIni = data?.filter((program) => program.tahun === tahun) ?? [];
 
   return (
     <div className="space-y-5">
@@ -25,8 +37,30 @@ export function ProgramBudayaHub() {
 
       <PageHeader
         title="Program Budaya"
-        description="Pilih program untuk melihat kegiatannya, menambah kegiatan baru, atau mengisi laporan entity."
+        description={
+          isHo
+            ? "Pilih program untuk melihat aktivitasnya, menambah aktivitas baru, atau melihat laporan regional."
+            : "Pilih program untuk melihat aktivitasnya dan mengisi laporan regional Anda."
+        }
+        action={
+          isHo && (
+            <ButtonLink href={MASTER_PATH} size="lg" variant="secondary" icon={Settings2}>
+              Master Program
+            </ButtonLink>
+          )
+        }
       />
+
+      {tahunTersedia.length > 1 && (
+        <Field label="Tahun" htmlFor="hub-tahun" className="max-w-40">
+          <Select
+            id="hub-tahun"
+            value={String(tahun)}
+            options={tahunTersedia.map((value) => ({ value: String(value), label: String(value) }))}
+            onChange={(event) => setTahunDipilih(Number(event.target.value))}
+          />
+        </Field>
+      )}
 
       {error && <Alert tone="error">Gagal memuat program budaya: {error}</Alert>}
 
@@ -36,12 +70,23 @@ export function ProgramBudayaHub() {
         </div>
       )}
 
-      {data?.length === 0 && (
-        <Alert tone="info">Belum ada program budaya yang terdaftar.</Alert>
+      {data && programTahunIni.length === 0 && (
+        <Alert tone="info" title={`Belum ada program budaya tahun ${tahun}`}>
+          {isHo ? (
+            <>
+              Daftarkan dulu program tahun ini di master program.{" "}
+              <ButtonLink href={MASTER_PATH} variant="ghost" size="sm">
+                Buka Master Program
+              </ButtonLink>
+            </>
+          ) : (
+            "Program tahun ini belum didaftarkan Head Office."
+          )}
+        </Alert>
       )}
 
       {KELOMPOK_PROGRAM.map((kelompok) => {
-        const programs = data?.filter((program) => program.kelompok === kelompok.value) ?? [];
+        const programs = programTahunIni.filter((program) => program.kelompok === kelompok.value);
         if (programs.length === 0) return null;
 
         return (
@@ -53,7 +98,7 @@ export function ProgramBudayaHub() {
 
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {programs.map((program) => {
-                const tampilan = tampilanProgram(program.nama);
+                const tampilan = tampilanProgram(program.nama, program.kelompok);
 
                 return (
                   <HubCard
@@ -62,7 +107,7 @@ export function ProgramBudayaHub() {
                     icon={tampilan.icon}
                     title={program.nama}
                     desc={tampilan.desc}
-                    stat={`${formatNumber(program.jumlahKegiatan)} Kegiatan`}
+                    stat={`${formatNumber(program.jumlahKegiatan)} Aktivitas`}
                     colorClass={tampilan.colorClass}
                   />
                 );
