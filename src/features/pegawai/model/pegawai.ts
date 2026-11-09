@@ -37,7 +37,7 @@ export interface Pegawai {
   jabatan: string | null;
   jobGroup: string | null;
   jobFunction: string | null;
-  /** 1–6, diformat "BOD-{n}" di layer tampilan */
+  /** 0 (BOD) – 7 (BOC), diformat lewat `levelBodLabel` */
   levelBod: number | null;
   /** Baris operasional unit tempat pegawai bekerja */
   operasionalJenis: MasterItem | null;
@@ -253,9 +253,15 @@ export function toEmployeeFilterOptions(
   };
 }
 
-/** "BOD-3", atau "-" kalau jabatannya tidak punya level. */
+/**
+ * Label level jabatan (enum BodLevel di backend): 0 = "BOD" (direksi),
+ * 1-6 = "BOD-n", 7 = "BOC" (komisaris), "-" kalau jabatannya tidak punya level.
+ */
 export function levelBodLabel(level: number | null): string {
-  return level ? `BOD-${level}` : "-";
+  if (level === null) return "-";
+  if (level === 0) return "BOD";
+  if (level === 7) return "BOC";
+  return `BOD-${level}`;
 }
 
 /**

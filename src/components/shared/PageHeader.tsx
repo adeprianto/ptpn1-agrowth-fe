@@ -14,7 +14,7 @@ export function PageHeader({ title, description, action }: PageHeaderProps) {
       <div className="min-w-0">
         <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{title}</h1>
         {description && (
-          <p className="mt-1 text-sm text-slate-500">{description}</p>
+          <p className="mt-1 text-pretty text-sm text-slate-500">{description}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}

@@ -1,26 +1,11 @@
-import { notFound } from "next/navigation";
-import {
-  MasterJabatanForm,
-  positionRowToFormValues,
-} from "@/features/organisasi/components/jabatan/MasterJabatanForm";
-import { jabatanMasterRows } from "@/features/organisasi/components/departemen/masterJabatanDummyData";
+import { MasterJabatanForm } from "@/features/organisasi/components/jabatan/MasterJabatanForm";
 
-export default async function EditJabatanPage({
-  params,
-}: {
+interface EditJabatanPageProps {
   params: Promise<{ id: string }>;
-}) {
+}
+
+export default async function EditJabatanPage({ params }: EditJabatanPageProps) {
   const { id } = await params;
-  const row = jabatanMasterRows.find((r) => r.id === id);
 
-  if (!row) {
-    notFound();
-  }
-
-  return (
-    <MasterJabatanForm
-      mode="edit"
-      initialValues={positionRowToFormValues(row)}
-    />
-  );
+  return <MasterJabatanForm mode="edit" jabatanId={id} />;
 }

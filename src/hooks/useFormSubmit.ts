@@ -19,7 +19,7 @@ function scrollToFirstError() {
 
   field.scrollIntoView({ behavior: "smooth", block: "center" });
   field
-    .querySelector<HTMLElement>("input, select, textarea")
+    .querySelector<HTMLElement>("input, select, textarea, [aria-haspopup=listbox]")
     ?.focus({ preventScroll: true });
 }
 

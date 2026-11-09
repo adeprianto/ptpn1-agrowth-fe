@@ -9,6 +9,11 @@ interface SummaryStatCardProps {
   hint?: string;
   /** Penanda kartu yang sedang dipilih, mis. metrik aktif */
   highlighted?: boolean;
+  /**
+   * Jadikan kartu tombol, mis. pintasan filter tabel di bawahnya.
+   * `highlighted` sekaligus jadi status tekannya (`aria-pressed`).
+   */
+  onClick?: () => void;
 }
 
 /**
@@ -21,18 +26,24 @@ export function SummaryStatCard({
   icon: Icon,
   hint,
   highlighted = false,
+  onClick,
 }: SummaryStatCardProps) {
-  return (
-    <div
-      className={cn(
-        // tampilan
-        "rounded-xl border p-4 transition-colors",
-        // keadaan
-        highlighted
-          ? "border-primary-300 bg-primary-50 text-primary-950"
-          : "border-slate-200 bg-white text-slate-900",
-      )}
-    >
+  const className = cn(
+    // tampilan
+    "rounded-xl border p-4 transition-colors",
+    // keadaan
+    highlighted
+      ? "border-primary-300 bg-primary-50 text-primary-950"
+      : "border-slate-200 bg-white text-slate-900",
+    onClick && [
+      "w-full cursor-pointer text-left",
+      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
+      !highlighted && "hover:border-primary-200 hover:bg-slate-50",
+    ],
+  );
+
+  const content = (
+    <>
       <p
         className={cn(
           // tata letak
@@ -60,6 +71,16 @@ export function SummaryStatCard({
           {hint}
         </p>
       )}
-    </div>
+    </>
   );
+
+  if (onClick) {
+    return (
+      <button type="button" aria-pressed={highlighted} className={className} onClick={onClick}>
+        {content}
+      </button>
+    );
+  }
+
+  return <div className={className}>{content}</div>;
 }

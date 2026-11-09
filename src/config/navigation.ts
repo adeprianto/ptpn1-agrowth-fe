@@ -128,7 +128,7 @@ export const navigationConfig: NavGroup[] = [
         icon: Award,
         roles: ["HO", "REGIONAL", "UNIT"],
       },
-      // Assessment, Rekrutmen, Onboarding, Inovasi & Riset, Konsultasi, dan
+      // Assessment, Rekrutmen, Inovasi & Riset, Konsultasi, dan
       // Program Pengembangan Lain halamannya masih "Segera hadir" — lihat
       // features/rkap/components/KategoriSegeraHadir
       {
@@ -147,7 +147,8 @@ export const navigationConfig: NavGroup[] = [
         label: "Onboarding",
         href: "/dashboard/onboarding",
         icon: UserCheck,
-        roles: ["HO", "REGIONAL", "UNIT"],
+        // modul onboarding (CKP) hanya untuk Head Office; nanti diganti permission
+        roles: ["HO"],
       },
       {
         label: "Program Budaya",

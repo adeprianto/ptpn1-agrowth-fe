@@ -6,11 +6,12 @@ import { Alert, Button, Field, Input } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatNumber } from "@/lib/format";
 import { getEmployeeFilterOptions, getRandomEmployees } from "@/features/pegawai/api/pegawai";
+import { BOD_LEVELS } from "@/features/organisasi/model/positionTitle";
 import { levelBodLabel, type Pegawai } from "@/features/pegawai/model/pegawai";
 import { toNumber } from "../model/laporan";
 
 /** Dipakai selama pilihan level dari backend belum dimuat. */
-const SEMUA_LEVEL = [1, 2, 3, 4, 5, 6];
+const SEMUA_LEVEL: number[] = [...BOD_LEVELS];
 
 interface HasilAcak {
   jumlah: number;

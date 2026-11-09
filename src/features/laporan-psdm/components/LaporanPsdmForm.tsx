@@ -18,6 +18,7 @@ import {
   CurrencyInput,
   Field,
   Input,
+  SearchableSelect,
   SegmentedControl,
   Select,
   StaticValue,
@@ -31,7 +32,10 @@ import { useFormValues } from "@/hooks/useFormValues";
 import { formatDateRange, formatNumber, formatRupiah } from "@/lib/format";
 import { pruneHolidays } from "@/lib/holiday-dates";
 import { notBefore, requireText, requireSelection } from "@/lib/validation";
-import { getTraining } from "@/features/program-pelatihan/api/pelatihan";
+import {
+  getTraining,
+  searchProgramLaporanOptions,
+} from "@/features/program-pelatihan/api/pelatihan";
 import { labelJenisPsdm } from "@/features/program-pelatihan/model/pelatihan";
 import { AcakPesertaPerLevel } from "./AcakPesertaPerLevel";
 import { PesertaBiayaTable } from "./PesertaBiayaTable";
@@ -88,6 +92,10 @@ const JENIS_BIAYA_OPTIONS = [
   },
 ];
 
+/** Sama dengan label opsi di searchProgramLaporanOptions: "KODE — Nama". */
+const labelProgram = (program: { kode: string | null; nama: string }) =>
+  program.kode ? `${program.kode} — ${program.nama}` : program.nama;
+
 /** Cara memilih peserta di bagian "Karyawan Peserta Pelatihan". */
 type CaraPilihPeserta = "acak" | "tabel" | "excel";
 
@@ -103,7 +111,10 @@ const PESERTA_TABS_DENGAN_ACAK: TabItem<CaraPilihPeserta>[] = [
 ];
 
 interface LaporanPsdmFormProps {
-  /** Mode tambah: laporan baru untuk pelatihan ini */
+  /**
+   * Mode tambah dari halaman program: program awal yang dilaporkan. Kosong =
+   * dibuka dari tombol Tambah Laporan, user memilih programnya di form.
+   */
   trainingId?: string;
   /** Mode ubah: id laporan yang diedit */
   laporanId?: string;
@@ -150,7 +161,11 @@ export default function LaporanPsdmForm({
     { deps: [laporanId, jenisBiayaTetap], enabled: isEdit },
   );
 
-  const idPelatihan = trainingId ?? laporan.data?.trainingId;
+  // Mode tambah: program dipilih di form (awalnya dari URL kalau ada)
+  const [programDipilih, setProgramDipilih] = useState(trainingId ?? "");
+  const idPelatihan = isEdit
+    ? laporan.data?.trainingId
+    : programDipilih || undefined;
 
   const pelatihan = useAsyncData(
     (signal) => getTraining(idPelatihan as string, signal),
@@ -171,8 +186,11 @@ export default function LaporanPsdmForm({
       : emptyLaporanForm,
   );
 
-  const kembaliKe = idPelatihan
-    ? `${section.basePath}/pelatihan/${idPelatihan}`
+  // Kembali ke halaman asal: halaman program (ubah / tambah dari halaman
+  // program), atau daftar financing (tombol Tambah Laporan).
+  const asalId = isEdit ? idPelatihan : trainingId;
+  const kembaliKe = asalId
+    ? `${section.basePath}/pelatihan/${asalId}`
     : section.basePath;
 
   const { submit, saving, errors, formError } =
@@ -209,7 +227,11 @@ export default function LaporanPsdmForm({
       onSubmit: async (form) => {
         // tanpa ini toast "berhasil" muncul padahal tidak ada yang dikirim
         if (!idPelatihan)
-          throw new Error("Data pelatihan belum selesai dimuat. Coba lagi.");
+          throw new Error(
+            isEdit
+              ? "Data pelatihan belum selesai dimuat. Coba lagi."
+              : "Pilih program pembelajaran yang dilaporkan.",
+          );
 
         // financing laporan baru = financing halaman ini; saat ubah, financing tetap
         if (laporanId) {
@@ -220,7 +242,8 @@ export default function LaporanPsdmForm({
           await createTrainingRealization(idPelatihan, form, section.kategoriRkap);
         }
 
-        router.push(kembaliKe);
+        // setelah simpan: daftar laporan program yang dilaporkan
+        router.push(`${section.basePath}/pelatihan/${idPelatihan}`);
       },
     });
 
@@ -328,8 +351,9 @@ export default function LaporanPsdmForm({
   // 2. ada peserta belum terdaftar (hasil upload): form hanya mengenal karyawan,
   //    jadi menyimpan di sini akan membuang peserta itu
   // 3. belum ada peserta yang dipilih
-  const alasanTidakBisaSimpan =
-    data && !data.aktif
+  const alasanTidakBisaSimpan = !idPelatihan
+    ? "Pilih program pembelajaran yang dilaporkan."
+    : data && !data.aktif
       ? PESAN_PELATIHAN_NONAKTIF
       : values.peserta.some((peserta) => peserta.belumTerdaftar)
         ? PESAN_ADA_PESERTA_BELUM_TERDAFTAR
@@ -346,13 +370,14 @@ export default function LaporanPsdmForm({
       variant="plain"
       breadcrumb={[
         ...sectionBreadcrumb(section),
-        { label: data?.nama ?? "Pelatihan", href: kembaliKe },
+        ...(asalId ? [{ label: data?.nama ?? "Pelatihan", href: kembaliKe }] : []),
         { label: isEdit ? "Ubah Laporan" : "Tambah Laporan" },
       ]}
       title={judul}
       description={`Lengkapi Data ${section.reportTitle}`}
       backHref={kembaliKe}
-      loading={laporan.loading || pelatihan.loading}
+      // Ganti program di form tidak menutup seluruh form: rinciannya saja yang menunggu
+      loading={laporan.loading || (Boolean(asalId) && pelatihan.loading && !data)}
       loadingLabel="Memuat data laporan..."
       error={formError ?? laporan.error ?? pelatihan.error}
       saving={saving}
@@ -364,13 +389,40 @@ export default function LaporanPsdmForm({
       <Card padding="roomy">
         <CardHeader
           title="Rincian Pelatihan"
-          description="Terisi otomatis dari program pembelajaran yang dilaporkan"
+          description={
+            isEdit
+              ? "Terisi otomatis dari program pembelajaran yang dilaporkan"
+              : "Pilih program pembelajaran yang dilaporkan; rinciannya terisi otomatis"
+          }
         />
 
         <div className="mt-5 space-y-5">
-          <Field label="Nama Pelatihan">
-            <StaticValue>{data?.nama}</StaticValue>
-          </Field>
+          {isEdit ? (
+            <Field label="Nama Pelatihan">
+              <StaticValue>{data?.nama}</StaticValue>
+            </Field>
+          ) : (
+            <Field
+              label="Program Pembelajaran"
+              required
+              hint={
+                pelatihan.loading
+                  ? "Memuat rincian program..."
+                  : "Program aktif. Program yang sama boleh dilaporkan di beberapa financing."
+              }
+            >
+              <SearchableSelect
+                value={programDipilih}
+                selectedLabel={data ? labelProgram(data) : null}
+                loadOptions={searchProgramLaporanOptions}
+                placeholder="Pilih program..."
+                searchPlaceholder="Cari kode atau nama program..."
+                emptyMessage="Program aktif tidak ditemukan"
+                disabled={saving}
+                onChange={(value) => setProgramDipilih(value)}
+              />
+            </Field>
+          )}
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field

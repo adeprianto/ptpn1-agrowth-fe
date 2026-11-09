@@ -1,86 +1,103 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { FormPageLayout } from "@/components/shared/FormPageLayout";
 import { Field, Input, Select } from "@/components/ui";
+import { useAsyncData } from "@/hooks/useAsyncData";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
-import { isEqualDeep } from "@/lib/is-equal-deep";
-import { requireText, requireSelection } from "@/lib/validation";
+import { useFormValues } from "@/hooks/useFormValues";
+import { requireText } from "@/lib/validation";
+import { getJobFunctions, getJobGroups } from "../../api/masterData";
 import {
-  jobFamilies,
-  strukturDepartemen,
-  getEntityLabel,
-  type JabatanMasterRow,
-} from "@/features/organisasi/components/departemen/masterJabatanDummyData";
+  createPositionTitle,
+  getPositionTitle,
+  updatePositionTitle,
+} from "../../api/positionTitle";
+import { toSelectOptions } from "../../model/masterData";
+import {
+  BOD_LEVELS,
+  bodLevelLabel,
+  toJabatanInput,
+  type Jabatan,
+  type JabatanInput,
+} from "../../model/positionTitle";
 
-const LEVEL_OPTIONS = ["BOD-1", "BOD-2", "BOD-3", "BOD-4"].map((level) => ({
-  value: level,
-  label: level,
+const LEVEL_OPTIONS = BOD_LEVELS.map((level) => ({
+  value: String(level),
+  label: bodLevelLabel(level),
 }));
 
-export interface JabatanFormValues {
-  code: string;
-  namaJabatanLengkap: string;
-  level: string;
-  jobFamilyCode: string;
-  organisasiCode: string;
-}
-
-const emptyValues: JabatanFormValues = {
-  code: "",
-  namaJabatanLengkap: "",
+const emptyValues: JabatanInput = {
+  kode: "",
+  nama: "",
+  namaSap: "",
   level: "",
-  jobFamilyCode: "",
-  organisasiCode: "",
+  jobGroupId: "",
+  jobFunctionId: "",
 };
+
+// Nama field di backend berbeda dengan key form, jadi error 422 perlu dipetakan.
+const FIELD_MAP = {
+  code: "kode",
+  name: "nama",
+  name_sap: "namaSap",
+  level_bod: "level",
+  job_group_id: "jobGroupId",
+  job_function_id: "jobFunctionId",
+} as const;
+
+const LIST_HREF = "/dashboard/organisasi/jabatan";
 
 interface MasterJabatanFormProps {
   mode: "create" | "edit";
-  initialValues?: JabatanFormValues;
+  /** Wajib untuk mode edit */
+  jabatanId?: string;
 }
 
-export function MasterJabatanForm({
-  mode,
-  initialValues,
-}: MasterJabatanFormProps) {
+export function MasterJabatanForm({ mode, jabatanId }: MasterJabatanFormProps) {
   const router = useRouter();
-  const [values, setValues] = useState<JabatanFormValues>(
-    initialValues ?? emptyValues,
-  );
-  // belum ada useFormValues di sini: bandingkan langsung dengan isian awal
-  const dirty = !isEqualDeep(values, initialValues ?? emptyValues);
+  const isEdit = mode === "edit";
 
-  const hoNodes = strukturDepartemen.filter((node) => node.entityCode === "HO");
-  const regionalEntityCodes = Array.from(
-    new Set(
-      strukturDepartemen
-        .filter((node) => node.entityCode !== "HO")
-        .map((node) => node.entityCode),
-    ),
+  const detail = useAsyncData(
+    (signal) => getPositionTitle(jabatanId as string, signal),
+    { deps: [jabatanId], enabled: isEdit && Boolean(jabatanId) },
+  );
+  const { data: jobGroups } = useAsyncData(getJobGroups);
+  const { data: jobFunctions } = useAsyncData(getJobFunctions);
+
+  const [values, setValues, dirty] = useFormValues<Jabatan, JabatanInput>(
+    detail.data,
+    toJabatanInput,
+    emptyValues,
   );
 
-  function handleChange<K extends keyof JabatanFormValues>(
-    key: K,
-    value: JabatanFormValues[K],
-  ) {
+  const { submit, saving, errors, formError } = useFormSubmit<JabatanInput>({
+    fieldMap: FIELD_MAP,
+    successMessage: (form) =>
+      isEdit
+        ? `Jabatan "${form.nama}" berhasil disimpan`
+        : `Jabatan "${form.nama}" berhasil ditambahkan`,
+    errorMessage: "Jabatan gagal disimpan",
+    validate: (form) => ({
+      kode: requireText(form.kode, "Code"),
+      nama: requireText(form.nama, "Nama Jabatan"),
+    }),
+    onSubmit: async (form) => {
+      if (isEdit && jabatanId) {
+        await updatePositionTitle(jabatanId, form);
+      } else {
+        await createPositionTitle(form);
+      }
+
+      router.push(LIST_HREF);
+    },
+  });
+
+  function setField<K extends keyof JabatanInput>(key: K, value: JabatanInput[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
   }
 
-  const { submit, saving, errors, formError } = useFormSubmit<JabatanFormValues>({
-    validate: (form) => ({
-      code: requireText(form.code, "Code"),
-      level: requireSelection(form.level, "Level"),
-      namaJabatanLengkap: requireText(form.namaJabatanLengkap, "Nama Jabatan Lengkap"),
-      jobFamilyCode: requireSelection(form.jobFamilyCode, "Job Family"),
-      organisasiCode: requireSelection(form.organisasiCode, "Organisasi"),
-    }),
-    onSubmit: async () => {
-      // DUMMY — master jabatan belum punya endpoint.
-      // TODO: POST/PUT /api/v1/master/jabatan
-      router.push("/dashboard/organisasi/jabatan");
-    },
-  });
+  const jumlahPegawai = detail.data?.jumlahPegawai ?? 0;
 
   return (
     <FormPageLayout
@@ -88,109 +105,93 @@ export function MasterJabatanForm({
       breadcrumb={[
         { label: "Dashboard", href: "/dashboard" },
         { label: "Organisasi", href: "/dashboard/organisasi" },
-        { label: "Master Jabatan", href: "/dashboard/organisasi/jabatan" },
-        { label: mode === "create" ? "Tambah Jabatan" : "Edit Jabatan" },
+        { label: "Master Jabatan", href: LIST_HREF },
+        { label: isEdit ? "Edit Jabatan" : "Tambah Jabatan" },
       ]}
-      title={mode === "create" ? "Tambah Jabatan Baru" : "Edit Jabatan"}
-      description="Lengkapi kode, level, Job Family, dan posisi di struktur organisasi"
-      backHref="/dashboard/organisasi/jabatan"
-      error={formError}
+      title={isEdit ? "Edit Jabatan" : "Tambah Jabatan Baru"}
+      description={
+        isEdit && jumlahPegawai > 0
+          ? `Jabatan ini dipegang ${jumlahPegawai} pegawai — perubahan langsung berlaku untuk mereka.`
+          : "Lengkapi kode, nama, level BOD, job group, dan job function jabatan"
+      }
+      backHref={LIST_HREF}
+      loading={detail.loading}
+      loadingLabel="Memuat data jabatan..."
+      error={formError ?? detail.error}
       saving={saving}
-      submitLabel={mode === "create" ? "Simpan Jabatan" : "Simpan Perubahan"}
+      submitLabel={isEdit ? "Simpan Perubahan" : "Simpan Jabatan"}
       onSubmit={() => submit(values)}
     >
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <Field label="Code" required error={errors.code}>
+        <Field label="Code" required error={errors.kode}>
           <Input
-            invalid={Boolean(errors.code)}
+            invalid={Boolean(errors.kode)}
             disabled={saving}
-            value={values.code}
-            placeholder="Cth. JAB-007"
-            onChange={(event) => handleChange("code", event.target.value)}
+            value={values.kode}
+            placeholder="Cth. ADM-ADM-PGD"
+            onChange={(event) => setField("kode", event.target.value)}
           />
         </Field>
 
-        <Field label="Level" required error={errors.level}>
+        <Field label="Level BOD" error={errors.level}>
           <Select
             invalid={Boolean(errors.level)}
             disabled={saving}
             value={values.level}
-            placeholder="Pilih..."
+            placeholder="Belum ditentukan"
             options={LEVEL_OPTIONS}
-            onChange={(event) => handleChange("level", event.target.value)}
+            onChange={(event) => setField("level", event.target.value)}
           />
         </Field>
       </div>
 
-      <Field label="Nama Jabatan Lengkap" required error={errors.namaJabatanLengkap}>
+      <Field label="Nama Jabatan" required error={errors.nama}>
         <Input
-          invalid={Boolean(errors.namaJabatanLengkap)}
+          invalid={Boolean(errors.nama)}
           disabled={saving}
-          value={values.namaJabatanLengkap}
-          placeholder="Cth. Kepala Divisi Pengembangan SDM"
-          onChange={(event) =>
-            handleChange("namaJabatanLengkap", event.target.value)
-          }
-        />
-      </Field>
-
-      <Field label="Job Family" required error={errors.jobFamilyCode}>
-        <Select
-          invalid={Boolean(errors.jobFamilyCode)}
-          disabled={saving}
-          value={values.jobFamilyCode}
-          placeholder="Pilih..."
-          options={jobFamilies.map((family) => ({
-            value: family.code,
-            label: family.name,
-          }))}
-          onChange={(event) => handleChange("jobFamilyCode", event.target.value)}
+          value={values.nama}
+          placeholder="Cth. Admin Administrasi Pengadaan"
+          onChange={(event) => setField("nama", event.target.value)}
         />
       </Field>
 
       <Field
-        label="Organisasi"
-        required
-        error={errors.organisasiCode}
-        hint="Job Function otomatis ikut dari sini — jabatan ditempatkan di salah satu departemen di struktur organisasi."
+        label="Nama SAP"
+        error={errors.namaSap}
+        hint="Nama jabatan seperti tercatat di SAP, kalau berbeda dari nama di atas."
       >
-        <Select
-          invalid={Boolean(errors.organisasiCode)}
+        <Input
+          invalid={Boolean(errors.namaSap)}
           disabled={saving}
-          value={values.organisasiCode}
-          placeholder="Pilih..."
-          onChange={(event) => handleChange("organisasiCode", event.target.value)}
-        >
-          <optgroup label="Head Office">
-            {hoNodes.map((node) => (
-              <option key={node.code} value={node.code}>
-                {node.name}
-              </option>
-            ))}
-          </optgroup>
-          {regionalEntityCodes.map((entityCode) => (
-            <optgroup key={entityCode} label={getEntityLabel(entityCode)}>
-              {strukturDepartemen
-                .filter((node) => node.entityCode === entityCode)
-                .map((node) => (
-                  <option key={node.code} value={node.code}>
-                    {node.name}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
-        </Select>
+          value={values.namaSap}
+          placeholder="Cth. Admin Adm Pengadaan"
+          onChange={(event) => setField("namaSap", event.target.value)}
+        />
       </Field>
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <Field label="Job Group" error={errors.jobGroupId}>
+          <Select
+            invalid={Boolean(errors.jobGroupId)}
+            disabled={saving}
+            value={values.jobGroupId}
+            placeholder="Belum ditentukan"
+            options={toSelectOptions(jobGroups ?? [])}
+            onChange={(event) => setField("jobGroupId", event.target.value)}
+          />
+        </Field>
+
+        <Field label="Job Function" error={errors.jobFunctionId}>
+          <Select
+            invalid={Boolean(errors.jobFunctionId)}
+            disabled={saving}
+            value={values.jobFunctionId}
+            placeholder="Belum ditentukan"
+            options={toSelectOptions(jobFunctions ?? [])}
+            onChange={(event) => setField("jobFunctionId", event.target.value)}
+          />
+        </Field>
+      </div>
     </FormPageLayout>
   );
-}
-
-export function positionRowToFormValues(row: JabatanMasterRow): JabatanFormValues {
-  return {
-    code: row.code,
-    namaJabatanLengkap: row.namaJabatanLengkap,
-    level: row.level,
-    jobFamilyCode: row.jobFamilyCode,
-    organisasiCode: row.organisasiCode,
-  };
 }

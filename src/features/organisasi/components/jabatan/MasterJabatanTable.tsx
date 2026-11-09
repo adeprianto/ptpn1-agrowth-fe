@@ -1,117 +1,125 @@
 "use client";
 
 import { useMemo } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import {
   actionsColumn,
   createDataTableColumnHelper,
   DataTable,
   defineTableConfig,
   rowNumberColumn,
-  toValueOptions,
-  type DataTableColumnMeta,
+  type DataTableState,
+  type FilterOption,
   type TableConfig,
 } from "@/components/shared/data-table";
-import { Badge } from "@/components/ui";
+import { Badge, ButtonLink } from "@/components/ui";
+import type { MasterItem } from "@/features/organisasi/model/masterData";
 import {
-  getEntityLabel,
-  getJobFamilyName,
-  getOrganizationNode,
-  type JabatanMasterRow,
-} from "@/features/organisasi/components/departemen/masterJabatanDummyData";
+  BOD_LEVELS,
+  bodLevelLabel,
+  FILTER_NONE,
+  type Jabatan,
+} from "@/features/organisasi/model/positionTitle";
 
-const col = createDataTableColumnHelper<JabatanMasterRow>();
+const col = createDataTableColumnHelper<Jabatan>();
 
-/** Kode entity tempat jabatan berada, lewat organisasi induknya. */
-export function positionEntityCode(row: JabatanMasterRow): string {
-  return getOrganizationNode(row.organisasiCode)?.entityCode ?? "";
-}
+/** Opsi "belum diisi" di tiap daftar centang, untuk merapikan data yang kosong. */
+const NONE_OPTION: FilterOption = { value: FILTER_NONE, label: "Belum diisi" };
+
+const LEVEL_OPTIONS: FilterOption[] = [
+  ...BOD_LEVELS.map((level) => ({ value: String(level), label: bodLevelLabel(level) })),
+  NONE_OPTION,
+];
+
+const toOptions = (items: MasterItem[]): FilterOption[] => [
+  ...items.map((item) => ({ value: item.id, label: item.nama })),
+  NONE_OPTION,
+];
+
+const Empty = () => <span className="text-slate-300">-</span>;
 
 interface MasterJabatanTableOptions {
-  /** Isi checklist filter Level & Entity, diturunkan dari data yang ada */
-  levelOptions: string[];
-  entityOptions: { code: string; label: string }[];
-  onDelete: (row: JabatanMasterRow) => void;
+  jobGroups: MasterItem[];
+  jobFunctions: MasterItem[];
+  startIndex?: number;
+  onDelete: (row: Jabatan) => void;
 }
 
 /**
- * Konfigurasi tabel master jabatan.
+ * Konfigurasi tabel master jabatan (mode server).
  *
- * Datanya masih dummy dan sudah lengkap di browser, jadi tabel ini dipakai
- * dalam mode client: sort, filter, dan pagination diproses TanStack Table.
+ * Id kolom sama dengan nama parameter sort/filter di backend
+ * (`code`, `name`, `name_sap`, `level_bod`, `job_group_id`, `job_function_id`).
  */
 export function createMasterPositionTableConfig({
-  levelOptions,
-  entityOptions,
+  jobGroups,
+  jobFunctions,
+  startIndex = 1,
   onDelete,
-}: MasterJabatanTableOptions): TableConfig<JabatanMasterRow> {
-  const codeMeta: DataTableColumnMeta = {
-    nowrap: true,
-    cellClassName: "font-mono text-xs text-slate-500",
-  };
-
-  return defineTableConfig<JabatanMasterRow>({
-    getRowId: (row) => String(row.id),
-    tableClassName: "min-w-190",
-    globalSearch: { placeholder: "Cari nama jabatan, job group, atau job function...", label: "Cari jabatan" },
+}: MasterJabatanTableOptions): TableConfig<Jabatan> {
+  return defineTableConfig<Jabatan>({
+    getRowId: (row) => row.id,
+    tableClassName: "min-w-240",
+    globalSearch: {
+      placeholder: "Cari kode, nama, atau nama SAP jabatan...",
+      label: "Cari jabatan",
+    },
     emptyMessage: "Tidak ada jabatan yang cocok dengan pencarian atau filter.",
     columns: col.columns([
-      rowNumberColumn<JabatanMasterRow>(),
-      col.accessor("code", {
+      rowNumberColumn<Jabatan>(startIndex),
+      col.accessor("kode", {
+        id: "code",
         header: "Code",
-        meta: { sticky: true, search: { placeholder: "Cari kode..." }, ...codeMeta },
+        meta: {
+          sticky: true,
+          nowrap: true,
+          search: { placeholder: "Cari kode..." },
+          cellClassName: "font-mono text-xs text-slate-500",
+        },
       }),
-      col.accessor("namaJabatanLengkap", {
-        header: "Nama Jabatan",
+      col.accessor("nama", {
+        id: "name",
+        header: "Nama",
         meta: {
           sticky: true,
           search: { placeholder: "Cari nama jabatan..." },
           cellClassName: "font-medium text-slate-800",
         },
       }),
-      col.accessor("level", {
-        header: "Level",
+      col.accessor((row) => row.namaSap ?? "", {
+        id: "name_sap",
+        header: "Nama SAP",
         meta: {
-          filter: { options: toValueOptions(levelOptions) },
-          nowrap: true,
-        },
-        cell: ({ getValue }) => <Badge tone="emerald">{getValue()}</Badge>,
-      }),
-      col.accessor((row) => getJobFamilyName(row.jobFamilyCode), {
-        id: "jobFamily",
-        header: "Job Family",
-        meta: {
-          search: { placeholder: "Cari job family..." },
+          search: { placeholder: "Cari nama SAP..." },
           cellClassName: "text-slate-600",
         },
+        cell: ({ row }) => row.original.namaSap ?? <Empty />,
       }),
-      col.accessor(positionEntityCode, {
-        id: "entity",
-        header: "Organisasi",
-        meta: {
-          label: "Organisasi",
-          filter: {
-            options: entityOptions.map((entity) => ({
-              value: entity.code,
-              label: entity.label,
-            })),
-          },
-        },
-        cell: ({ row }) => {
-          const organisasi = getOrganizationNode(row.original.organisasiCode);
-
-          return (
-            <>
-              <p className="text-slate-700">{organisasi?.name ?? "-" }</p>
-              <p className="text-xs text-slate-500">
-                {organisasi ? getEntityLabel(organisasi.entityCode) : "" }
-              </p>
-            </>
-          );
-        },
+      col.accessor((row) => (row.level === null ? "" : String(row.level)), {
+        id: "level_bod",
+        header: "Level",
+        meta: { filter: { options: LEVEL_OPTIONS }, nowrap: true },
+        cell: ({ row }) =>
+          row.original.levelLabel ? (
+            <Badge tone="emerald">{row.original.levelLabel}</Badge>
+          ) : (
+            <Empty />
+          ),
       }),
-      actionsColumn<JabatanMasterRow>({
-        ariaLabel: (row) => `Aksi untuk ${row.namaJabatanLengkap}`,
+      col.accessor((row) => row.jobGroup?.nama ?? "", {
+        id: "job_group_id",
+        header: "Job Group",
+        meta: { label: "Job Group", filter: { options: toOptions(jobGroups) } },
+        cell: ({ row }) => row.original.jobGroup?.nama ?? <Empty />,
+      }),
+      col.accessor((row) => row.jobFunction?.nama ?? "", {
+        id: "job_function_id",
+        header: "Job Function",
+        meta: { label: "Job Function", filter: { options: toOptions(jobFunctions) } },
+        cell: ({ row }) => row.original.jobFunction?.nama ?? <Empty />,
+      }),
+      actionsColumn<Jabatan>({
+        ariaLabel: (row) => `Aksi untuk ${row.nama}`,
         actions: (row) => [
           {
             label: "Edit",
@@ -131,20 +139,51 @@ export function createMasterPositionTableConfig({
 }
 
 interface MasterJabatanTableProps extends MasterJabatanTableOptions {
-  rows: JabatanMasterRow[];
+  rows: Jabatan[];
+  rowCount: number;
+  tableState: DataTableState;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export function MasterJabatanTable({
   rows,
-  levelOptions,
-  entityOptions,
+  rowCount,
+  tableState,
+  loading = false,
+  error,
+  onRetry,
+  jobGroups,
+  jobFunctions,
+  startIndex,
   onDelete,
 }: MasterJabatanTableProps) {
   const config = useMemo(
-    () => createMasterPositionTableConfig({ levelOptions, entityOptions, onDelete }),
-    [levelOptions, entityOptions, onDelete],
+    () => createMasterPositionTableConfig({ jobGroups, jobFunctions, startIndex, onDelete }),
+    [jobGroups, jobFunctions, startIndex, onDelete],
   );
 
-  // mode client: data jabatan sudah lengkap di browser
-  return <DataTable config={config} data={rows} />;
+  return (
+    <DataTable
+      config={config}
+      data={rows}
+      rowCount={rowCount}
+      tableState={tableState}
+      loading={loading}
+      error={error}
+      onRetry={onRetry}
+      empty={{
+        none: {
+          title: "Belum ada jabatan",
+          description: "Jabatan diimpor dari template master data atau ditambahkan manual.",
+          action: (
+            <ButtonLink href="/dashboard/organisasi/jabatan/create" size="sm" icon={Plus}>
+              Tambah Jabatan
+            </ButtonLink>
+          ),
+        },
+      }}
+    />
+  );
 }

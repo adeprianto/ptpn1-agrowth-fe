@@ -26,6 +26,10 @@ export const getOrganizationTypes = (signal?: AbortSignal) =>
 export const getJobFunctions = (signal?: AbortSignal) =>
   getMasterList("/api/job-functions", signal);
 
+/** GET /api/job-groups */
+export const getJobGroups = (signal?: AbortSignal) =>
+  getMasterList("/api/job-groups", signal);
+
 /** GET /api/position-titles — hanya butuh totalnya, jadi ambil 1 baris saja */
 export async function getPositionTitleCount(signal?: AbortSignal) {
   const { meta } = await apiGet<unknown[]>("/api/position-titles", { per_page: 1 }, signal);
