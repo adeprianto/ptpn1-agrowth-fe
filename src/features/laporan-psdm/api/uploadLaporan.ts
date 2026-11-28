@@ -2,6 +2,7 @@
  * Upload laporan PSDM dari Excel per kategori pembiayaan: unduh template ->
  * isi -> pratinjau (tidak menyimpan) -> simpan dengan token pratinjau.
  */
+import { todayIso } from "@/lib/format";
 import { downloadFile, saveBlob } from "@/lib/download-file";
 import { ApiError, apiPost, apiPostFormWithProgress, type UploadCallbacks } from "@/lib/http-client";
 import type {
@@ -12,7 +13,7 @@ import type {
 
 /** GET /api/training-realizations/upload/template — template Excel kategori `kodeKategori` */
 export function downloadTemplateUpload(kodeKategori: string): Promise<void> {
-  const tanggal = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  const tanggal = todayIso().replaceAll("-", "");
 
   return downloadFile(
     `/api/training-realizations/upload/template?rkap_category=${encodeURIComponent(kodeKategori)}`,
@@ -108,7 +109,7 @@ export async function downloadUploadIssues(
   sheet.views = [{ state: "frozen", ySplit: 1 }];
 
   const buffer = await workbook.xlsx.writeBuffer();
-  const tanggal = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  const tanggal = todayIso().replaceAll("-", "");
 
   saveBlob(
     new Blob([buffer], {

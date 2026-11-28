@@ -27,6 +27,11 @@ export async function exportAnalitikExcel({
   const metricLabel = METRICS.find((m) => m.key === metric)?.label ?? metric;
 
   sheet.addRow([`${metricLabel} per ${groupLabel}`]).font = { bold: true, size: 13 };
+  // DUMMY — hapus baris ini saat endpoint analitik sudah ada (lihat api/analitik.ts)
+  sheet.addRow(["DATA CONTOH — bukan data asli, belum tersambung ke sistem"]).font = {
+    bold: true,
+    color: { argb: "FFB91C1C" },
+  };
   sheet.addRow([keterangan]).font = { italic: true, color: { argb: "FF64748B" } };
   sheet.addRow([]);
 

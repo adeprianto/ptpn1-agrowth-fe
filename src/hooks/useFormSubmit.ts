@@ -13,7 +13,7 @@ const CHECK_FIELDS = "Periksa kembali isian yang ditandai merah.";
  * kursor di kontrolnya. Isian ditandai oleh komponen `Field` lewat atribut
  * `data-field-error`, jadi semua jenis kontrol ikut tercakup.
  */
-function scrollToFirstError() {
+export function scrollToFirstError() {
   const field = document.querySelector("[data-field-error]");
   if (!field) return;
 

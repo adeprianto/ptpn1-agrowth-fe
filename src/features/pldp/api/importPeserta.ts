@@ -9,15 +9,13 @@
  */
 import type { SelectOption } from "@/components/ui";
 import { saveBlob } from "@/lib/download-file";
-import { getEmployeeList } from "@/features/pegawai/api/pegawai";
-import type { Pegawai } from "@/features/pegawai/model/pegawai";
+import { kunciEntity, readExcelTable } from "@/lib/excel-import";
+import { getEmployeesByNik } from "@/features/pegawai/api/pegawai";
 import { getEntityOptions } from "@/features/peserta-belum-terdaftar/api/peserta";
 import { LEVEL_BOD_OPTIONS } from "@/features/peserta-belum-terdaftar/model/peserta";
 import { participantBelumTerdaftar, participantFromEmployee, type PesertaPldp } from "../model/pldp";
 
 const SHEET = "Peserta PLDP";
-/** Jumlah NIK per request ke API, supaya alamat request tidak terlalu panjang. */
-const NIK_PER_REQUEST = 100;
 /** Baris data yang diberi format & pilihan di template */
 const TEMPLATE_ROWS = 500;
 
@@ -54,15 +52,6 @@ export interface ImportPesertaResult {
   dilewati: string[];
   /** Baris yang tetap diambil tetapi ada isian yang dikosongkan */
   catatan: string[];
-}
-
-interface BarisPeserta {
-  baris: number;
-  sap: string;
-  nama: string | null;
-  regional: string | null;
-  jabatan: string | null;
-  level: string | null;
 }
 
 /** Buat dan unduh file template. */
@@ -128,22 +117,24 @@ export async function downloadParticipantTemplate(): Promise<void> {
 
 /** Baca peserta dari file lalu cocokkan no SAP-nya ke data karyawan. */
 export async function importParticipantsFromExcel(file: File): Promise<ImportPesertaResult> {
-  const rows = await readRows(file);
+  // baris tanpa No SAP dilewati
+  const rows = (
+    await readExcelTable(file, {
+      sheet: SHEET,
+      kolom: JUDUL_DIKENALI,
+      wajib: ["sap"],
+      pesanJudulHilang: 'Judul kolom "No SAP*" tidak ditemukan. Gunakan file dari tombol Unduh Template.',
+    })
+  ).flatMap((row) => (row.sap ? [{ ...row, sap: row.sap }] : []));
   if (rows.length === 0) {
     throw new Error("Tidak ada No SAP yang diisi di file. Isi kolom No SAP* di bawah judul kolomnya.");
   }
 
-  const semuaSap = [...new Set(rows.map((row) => row.sap))];
-  const karyawanPerSap = new Map<string, Pegawai>();
-  for (let i = 0; i < semuaSap.length; i += NIK_PER_REQUEST) {
-    const niks = semuaSap.slice(i, i + NIK_PER_REQUEST);
-    const { rows: karyawan } = await getEmployeeList({ niks, perPage: niks.length });
-    for (const pegawai of karyawan) karyawanPerSap.set(pegawai.nik, pegawai);
-  }
+  const karyawanPerSap = await getEmployeesByNik(rows.map((row) => row.sap));
 
   const butuhEntity = rows.some((row) => row.regional && !karyawanPerSap.has(row.sap));
   const entities = butuhEntity ? await getEntityOptions() : [];
-  const entityPerNama = new Map(entities.map((option) => [kunciRegional(option.label), option]));
+  const entityPerNama = new Map(entities.map((option) => [kunciEntity(option.label), option]));
 
   const result: ImportPesertaResult = { peserta: [], belumTerdaftar: 0, dilewati: [], catatan: [] };
   const sudahDipakai = new Set<string>();
@@ -173,7 +164,7 @@ export async function importParticipantsFromExcel(file: File): Promise<ImportPes
       result.catatan.push(`Baris ${row.baris}: Level BOD "${row.level}" tidak dikenal, dikosongkan.`);
     }
 
-    const entity = row.regional ? entityPerNama.get(kunciRegional(row.regional)) : undefined;
+    const entity = row.regional ? entityPerNama.get(kunciEntity(row.regional)) : undefined;
     if (row.regional && !entity) {
       result.catatan.push(`Baris ${row.baris}: Regional "${row.regional}" tidak ditemukan, dikosongkan.`);
     }
@@ -197,20 +188,6 @@ export async function importParticipantsFromExcel(file: File): Promise<ImportPes
   return result;
 }
 
-/** Huruf kecil tanpa spasi & tanda baca, untuk mencocokkan judul kolom. */
-function kunci(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-/** "Reg 01", "REGIONAL 1", "regional1" -> "regional1"; "HO" -> "headoffice". */
-function kunciRegional(text: string): string {
-  const key = kunci(text)
-    .replace(/^reg(?!ional)(?=\d)/, "regional")
-    .replace(/(\D)0+(\d)/g, "$1$2");
-
-  return key === "ho" || key === "kantorpusat" ? "headoffice" : key;
-}
-
 /** "bod 5", "BOD5", "Bod - 5" -> "BOD-5"; null kalau tidak dikenal. */
 function normalizeLevel(text: string): string | null {
   const compact = text.toUpperCase().replace(/[\s-]/g, "");
@@ -219,71 +196,3 @@ function normalizeLevel(text: string): string | null {
   return LEVELS.includes(level) ? level : null;
 }
 
-/**
- * Ambil baris peserta dari sheet "Peserta PLDP" (atau sheet pertama). Letak
- * tabel dicari lewat judul kolom No SAP, dan kolom lain dikenali dari
- * judulnya, jadi tetap terbaca walau urutan kolom atau baris keterangan
- * di atasnya berubah.
- */
-async function readRows(file: File): Promise<BarisPeserta[]> {
-  const { default: ExcelJS } = await import("exceljs");
-  const workbook = new ExcelJS.Workbook();
-
-  try {
-    await workbook.xlsx.load(await file.arrayBuffer());
-  } catch {
-    throw new Error("File tidak dapat dibaca. Pastikan file berformat .xlsx.");
-  }
-
-  const sheet = workbook.getWorksheet(SHEET) ?? workbook.worksheets[0];
-  if (!sheet) throw new Error("File tidak berisi sheet apa pun.");
-
-  let barisJudul: number | null = null;
-  const kolom: Partial<Record<Kolom, number>> = {};
-
-  for (let r = 1; r <= 30 && barisJudul === null; r++) {
-    const row = sheet.getRow(r);
-    const ditemukan: Partial<Record<Kolom, number>> = {};
-
-    row.eachCell((cell, colNumber) => {
-      const judul = kunci(cell.text);
-      for (const [nama, alias] of Object.entries(JUDUL_DIKENALI) as [Kolom, string[]][]) {
-        if (ditemukan[nama] === undefined && alias.includes(judul)) ditemukan[nama] = colNumber;
-      }
-    });
-
-    if (ditemukan.sap !== undefined) {
-      barisJudul = r;
-      Object.assign(kolom, ditemukan);
-    }
-  }
-
-  if (barisJudul === null || kolom.sap === undefined) {
-    throw new Error('Judul kolom "No SAP*" tidak ditemukan. Gunakan file dari tombol Unduh Template.');
-  }
-
-  const ambil = (row: ReturnType<typeof sheet.getRow>, nama: Kolom): string | null => {
-    const index = kolom[nama];
-    if (index === undefined) return null;
-    const value = row.getCell(index).text.replace(/\s+/g, " ").trim();
-    return value === "" || value === "-" ? null : value;
-  };
-
-  const rows: BarisPeserta[] = [];
-  for (let r = barisJudul + 1; r <= sheet.rowCount; r++) {
-    const row = sheet.getRow(r);
-    const sap = ambil(row, "sap");
-    if (!sap) continue;
-
-    rows.push({
-      baris: r,
-      sap,
-      nama: ambil(row, "nama"),
-      regional: ambil(row, "regional"),
-      jabatan: ambil(row, "jabatan"),
-      level: ambil(row, "level"),
-    });
-  }
-
-  return rows;
-}

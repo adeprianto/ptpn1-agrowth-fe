@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   ArrowUpRight,
   BookOpen,
@@ -15,15 +16,19 @@ import {
   type LucideIcon,
   MapPin,
   MapPinned,
+  Pencil,
   Phone,
   Sprout,
+  Trash2,
   User,
 } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailPageState } from "@/components/shared/DetailPageState";
-import { Badge, Button, Card, CardHeader } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card, CardHeader } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
-import { getParticipant } from "../../data/onboardingDummyApi";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
+import { deleteParticipant, getParticipant } from "../../api/onboardingApi";
 import { ONBOARDING_CRUMBS, onboardingRoutes } from "../../routes";
 import type { ParticipantDetail } from "../../types/onboarding";
 import { formatDate, TOTAL_PHASES } from "../../utils/phase";
@@ -138,11 +143,21 @@ interface CkpDetailProps {
 }
 
 export function CkpDetail({ id }: CkpDetailProps) {
+  const router = useRouter();
   const query = useAsyncData(async () => (await getParticipant(id)).data, { deps: [id] });
   const [editing, setEditing] = useState(false);
   // hasil simpan lokasi langsung dipakai, tanpa memuat ulang seluruh halaman
   const [saved, setSaved] = useState<ParticipantDetail | null>(null);
   const ckp = saved ?? query.data;
+
+  const hapus = useDeleteConfirm<ParticipantDetail>({
+    onDelete: async (row) => {
+      await deleteParticipant(row.id);
+    },
+    onSuccess: () => router.push(onboardingRoutes.pesertaList(ckp?.batch?.id)),
+    successMessage: (row) => `CKP "${row.nama_lengkap}" berhasil dihapus`,
+    errorMessage: () => "CKP gagal dihapus",
+  });
 
   if (!ckp) {
     return (
@@ -191,9 +206,19 @@ export function CkpDetail({ id }: CkpDetailProps) {
           </div>
         </div>
 
-        <div className="w-full sm:w-64">
-          <p className="mb-1.5 text-xs text-slate-500">Progress onboarding</p>
-          <PhaseStepBar step={step} />
+        <div className="flex w-full flex-wrap items-end gap-4 sm:w-auto">
+          <div className="w-full sm:w-64">
+            <p className="mb-1.5 text-xs text-slate-500">Progress onboarding</p>
+            <PhaseStepBar step={step} />
+          </div>
+          <div className="flex gap-2">
+            <ButtonLink href={onboardingRoutes.pesertaEdit(ckp.id)} variant="outline" icon={Pencil}>
+              Edit data
+            </ButtonLink>
+            <Button variant="outline" icon={Trash2} onClick={() => hapus.ask(ckp)}>
+              Hapus
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -219,15 +244,26 @@ export function CkpDetail({ id }: CkpDetailProps) {
           <InfoCard
             title="Data diri"
             items={[
-              { icon: User, label: "Jenis kelamin · Umur", value: `${ckp.jenis_kelamin === "L" ? "Laki-laki" : "Perempuan"} · ${ckp.umur} tahun` },
-              { icon: Cake, label: "Tempat, tanggal lahir", value: `${ckp.tempat_lahir}, ${formatDate(ckp.tanggal_lahir)}` },
-              { icon: BookOpen, label: "Agama", value: ckp.agama.label },
+              {
+                icon: User,
+                label: "Jenis kelamin · Umur",
+                value: [ckp.jenis_kelamin === "L" ? "Laki-laki" : "Perempuan", ckp.umur !== null ? `${ckp.umur} tahun` : null]
+                  .filter(Boolean)
+                  .join(" · "),
+              },
+              // data impor bisa belum punya kelahiran, agama, dan strata; kosong tampil "-"
+              {
+                icon: Cake,
+                label: "Tempat, tanggal lahir",
+                value: [ckp.tempat_lahir, ckp.tanggal_lahir ? formatDate(ckp.tanggal_lahir) : null].filter(Boolean).join(", ") || null,
+              },
+              { icon: BookOpen, label: "Agama", value: ckp.agama?.label ?? null },
             ]}
           />
           <InfoCard
             title="Pendidikan dan bidang"
             items={[
-              { icon: GraduationCap, label: "Strata · Jurusan", value: [ckp.strata.label, ckp.jurusan].filter(Boolean).join(" · ") },
+              { icon: GraduationCap, label: "Strata · Jurusan", value: [ckp.strata?.label, ckp.jurusan].filter(Boolean).join(" · ") || null },
               { icon: Building2, label: "Universitas", value: ckp.universitas },
               { icon: Layers, label: "Bidang sebelumnya", value: ckp.previous_field?.label ?? null },
               { icon: Sprout, label: "Bidang saat ini", value: ckp.current_field?.label ?? null },
@@ -249,6 +285,40 @@ export function CkpDetail({ id }: CkpDetailProps) {
       {editing && (
         <PlacementModal open onClose={() => setEditing(false)} detail={ckp} onSaved={setSaved} />
       )}
+
+      <ConfirmCkpDelete
+        target={hapus.target}
+        deleting={hapus.deleting}
+        onConfirm={hapus.confirm}
+        onCancel={hapus.cancel}
+      />
     </div>
+  );
+}
+
+/** Dialog hapus CKP; dipakai di halaman detail dan daftar CKP. */
+export function ConfirmCkpDelete({
+  target,
+  deleting,
+  onConfirm,
+  onCancel,
+}: {
+  target: { nama_lengkap: string; nik_sap: string } | null;
+  deleting: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <ConfirmDialog
+      open={target !== null}
+      title={`Hapus ${target?.nama_lengkap ?? "CKP"}?`}
+      description="CKP ini beserta lokasi semua tahapnya (Field Learning sampai pengangkatan) dihapus permanen."
+      impact={target ? [{ label: "NIK SAP", value: target.nik_sap }] : undefined}
+      confirmLabel="Hapus CKP"
+      variant="danger"
+      loading={deleting}
+      onConfirm={onConfirm}
+      onCancel={onCancel}
+    />
   );
 }

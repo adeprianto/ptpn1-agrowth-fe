@@ -6,12 +6,13 @@ import type {
   CklOtherCost,
 } from "../types/onboarding";
 
-/** Urutan kegiatan CKL: Bela Negara & CKL Holding dulu, lalu CKL Sub Holding. */
-export const CKL_ACTIVITIES: CklActivityKey[] = ["bela_negara_holding", "sub_holding"];
+/** Urutan kegiatan biaya onboarding: dua kegiatan CKL, lalu Field Learning. */
+export const CKL_ACTIVITIES: CklActivityKey[] = ["bela_negara_holding", "sub_holding", "field_learning"];
 
 export const CKL_ACTIVITY_LABELS: Record<CklActivityKey, string> = {
   bela_negara_holding: "Bela Negara & CKL Holding",
   sub_holding: "CKL Sub Holding",
+  field_learning: "Field Learning",
 };
 
 /** Tiga biaya tetap per kegiatan; biaya lain-lain diisi sebagai daftar terpisah. */

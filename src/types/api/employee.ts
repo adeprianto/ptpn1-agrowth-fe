@@ -10,6 +10,17 @@ export interface EmployeeEntity {
   parent: { id: number; type: EntityType; code: string; name: string } | null;
 }
 
+/** Satu baris GET /employees/reference: acuan ringkas untuk template peserta Excel. */
+export interface EmployeeReferenceRow {
+  nik: string;
+  nama: string;
+  entity_type: EntityType | null;
+  entity_name: string | null;
+  parent_name: string | null;
+  jabatan: string | null;
+  level_bod: number | null;
+}
+
 /** Baris operasional unit tempat pegawai bekerja (jenis + komoditas). */
 export interface EmployeeEntityOperational {
   id: number;
@@ -139,3 +150,57 @@ export type EmployeeSortKey =
   | "level"
   | "golongan_phdp"
   | "person_grade";
+
+/** EmployeeController@formOptions — isi form tambah pegawai (sudah di-scope akun). */
+export interface EmployeeFormOptions {
+  entities: Array<{
+    id: number;
+    type: EntityType;
+    code: string;
+    name: string;
+    parent: { id: number; code: string; name: string } | null;
+    /** Komoditas/fasilitas entity; dipilih kalau lebih dari satu */
+    operationals: Array<{ id: number; label: string }>;
+  }>;
+  /** Nilai yang sudah dipakai data SAP, per kolom */
+  choices: Record<
+    | "status"
+    | "kso_non_kso"
+    | "employee_group"
+    | "employee_subgroup"
+    | "person_grade"
+    | "golongan_phdp"
+    | "pendidikan",
+    string[]
+  >;
+}
+
+/** Body POST /employees; yang wajib hanya nik, name, entity_id, position_title_id */
+export interface EmployeePayload {
+  nik: string;
+  name: string;
+  jenis_kelamin: "L" | "P" | null;
+  tempat_lahir: string | null;
+  tanggal_lahir: string | null;
+  pendidikan: string | null;
+  jurusan: string | null;
+  entity_id: number;
+  entity_operational_id: number | null;
+  position_title_id: number;
+  status: string | null;
+  tanggal_acuan_masa_kerja: string | null;
+  kso_non_kso: string | null;
+  employee_group: string | null;
+  employee_subgroup: string | null;
+  person_grade: string | null;
+  golongan_phdp: string | null;
+  /** Peserta belum terdaftar yang didaftarkan; no SAP-nya diganti NIK ini */
+  unregistered_participant_id: number | null;
+}
+
+/** Respons POST /employees */
+export interface EmployeeStoreResult {
+  employee: EmployeeResource;
+  /** null = tidak ada peserta belum terdaftar dengan no SAP = NIK ini */
+  relink: { employee_id: number | null; moved: number; conflicts: number[] } | null;
+}

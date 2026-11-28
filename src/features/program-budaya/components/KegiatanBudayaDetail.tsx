@@ -137,18 +137,8 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
             );
           },
         }),
-        col.accessor("biayaPelatihan", {
-          header: "Biaya Pelatihan",
-          meta: { align: "right", nowrap: true, cellClassName: NUMBER_CELL_CLASS },
-          cell: ({ getValue }) => formatRupiah(getValue()),
-        }),
-        col.accessor("biayaPerjalanan", {
-          header: "Perjalanan Dinas",
-          meta: { align: "right", nowrap: true, cellClassName: NUMBER_CELL_CLASS },
-          cell: ({ getValue }) => formatRupiah(getValue()),
-        }),
         col.accessor("totalBiaya", {
-          header: "Total Biaya",
+          header: "Biaya Kegiatan",
           meta: {
             align: "right",
             nowrap: true,
@@ -272,7 +262,6 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               <Info label="Program">{data.programNama}</Info>
               <Info label="Kategori Kegiatan">{data.kategoriLabel}</Info>
-              <Info label="Penyelenggara">{data.penyelenggara ?? "-"}</Info>
               <Info label="Tanggal Kegiatan">
                 {data.mulai ? `${formatDate(data.mulai)} – ${formatDate(data.selesai)}` : "-"}
               </Info>

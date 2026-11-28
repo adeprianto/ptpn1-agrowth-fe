@@ -37,7 +37,9 @@ function ActivityPanel({ value, subtotal, errors, disabled, onChange }: Activity
   }
 
   return (
-    <fieldset className="space-y-4 rounded-xl bg-slate-50 p-4">
+    // `relative`: legend & label sr-only di dalamnya berposisi absolute; tanpa induk berposisi,
+    // letaknya dihitung terhadap halaman (bukan area scroll utama) dan memunculkan scrollbar kedua
+    <fieldset className="relative space-y-4 rounded-xl bg-slate-50 p-4">
       <legend className="sr-only">{CKL_ACTIVITY_LABELS[id]}</legend>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <p className="font-semibold text-slate-900">{CKL_ACTIVITY_LABELS[id]}</p>
@@ -150,9 +152,15 @@ interface CklCostEditorProps {
   disabled?: boolean;
 }
 
+const SECTIONS = [
+  { title: "Corporate Knowledge Learning (CKL)", fieldLearning: false },
+  { title: "Field Learning", fieldLearning: true },
+];
+
 /**
- * Isian lokasi dan biaya dua kegiatan CKL. Semua nominal adalah total untuk
- * seluruh peserta batch, bukan biaya per orang.
+ * Isian lokasi dan biaya kegiatan onboarding: dua kegiatan CKL lalu Field
+ * Learning. Semua nominal adalah total untuk seluruh peserta batch, bukan
+ * biaya per orang.
  */
 export function CklCostEditor({
   value,
@@ -163,23 +171,29 @@ export function CklCostEditor({
   const activities = cklFormToActivities(value);
 
   return (
-    <Card>
-      <CardHeader
-        title="Kegiatan CKL"
-        description="Isi total biaya untuk seluruh CKP di batch ini, bukan per orang. Kosongkan yang belum diketahui."
-      />
-      <div className="mt-4 space-y-4">
-        {value.map((activity, i) => (
-          <ActivityPanel
-            key={activity.activity}
-            value={activity}
-            subtotal={activities[i].total}
-            errors={errors}
-            disabled={disabled}
-            onChange={(next) => onChange(value.map((a, j) => (j === i ? next : a)))}
+    <>
+      {SECTIONS.map((section) => (
+        <Card key={section.title}>
+          <CardHeader
+            title={section.title}
+            description="Isi total biaya untuk seluruh CKP di batch ini, bukan per orang. Kosongkan yang belum diketahui."
           />
-        ))}
-      </div>
-    </Card>
+          <div className="mt-4 space-y-4">
+            {value.map((activity, i) =>
+              (activity.activity === "field_learning") === section.fieldLearning ? (
+                <ActivityPanel
+                  key={activity.activity}
+                  value={activity}
+                  subtotal={activities[i].total}
+                  errors={errors}
+                  disabled={disabled}
+                  onChange={(next) => onChange(value.map((a, j) => (j === i ? next : a)))}
+                />
+              ) : null,
+            )}
+          </div>
+        </Card>
+      ))}
+    </>
   );
 }

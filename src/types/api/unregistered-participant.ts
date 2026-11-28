@@ -12,14 +12,15 @@ export interface UnregisteredParticipantResource {
   id: number;
   sap: string | null;
   name: string | null;
+  jenis_kelamin: "L" | "P" | null;
   /** BOD, BOD-1..BOD-6, BOC */
   level_bod: string | null;
   position: string | null;
   entity_id: number | null;
   entity?: { id: number; type: EntityType; code: string; name: string } | null;
   status: UnregisteredParticipantStatus;
-  /** Isian wajib yang masih kosong: name, level_bod, entity_id */
-  missing_fields: Array<"name" | "level_bod" | "entity_id">;
+  /** Isian wajib yang masih kosong: name, jenis_kelamin, level_bod, entity_id */
+  missing_fields: Array<"name" | "jenis_kelamin" | "level_bod" | "entity_id">;
   resolved_employee?: { id: number; nik: string; name: string } | null;
   resolved_at: string | null;
   reports_count?: number;
@@ -59,6 +60,7 @@ export type UnregisteredParticipantSummary = Record<
 export interface UnregisteredParticipantPayload {
   sap: string | null;
   name: string | null;
+  jenis_kelamin: "L" | "P" | null;
   level_bod: string | null;
   position: string | null;
   entity_id: number | null;

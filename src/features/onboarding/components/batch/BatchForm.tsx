@@ -1,16 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { CalendarCheck2, CircleDashed, FileClock } from "lucide-react";
+import { CalendarCheck2, CircleDashed, FileClock, Trash2 } from "lucide-react";
 import { cn } from "cn";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { FormPageLayout } from "@/components/shared/FormPageLayout";
 import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
-import { Badge, Card, CardHeader, Field, Input, SegmentedControl } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Field, Input, SegmentedControl } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { useFormSubmit, type FieldErrors } from "@/hooks/useFormSubmit";
 import { useFormValues } from "@/hooks/useFormValues";
 import { requireText } from "@/lib/validation";
-import { createBatch, getBatch, updateBatch } from "../../data/onboardingDummyApi";
+import { createBatch, deleteBatch, getBatch, updateBatch } from "../../api/onboardingApi";
 import { ONBOARDING_CRUMBS, onboardingRoutes } from "../../routes";
 import type { BatchDetail, BatchPayload, BatchStatus, BatchPhase } from "../../types/onboarding";
 import { durationDays, formatDateRange, getBatchRange, getCalendarYear, PHASE_LABELS, BATCH_PHASES } from "../../utils/phase";
@@ -82,7 +84,7 @@ interface BatchFormProps {
   batchId: number | null;
 }
 
-/** Kelola batch: nama, status, dan jadwal tiap tahap (CKL + lima tahap CKP, berlaku untuk semua CKP di batch). */
+/** Kelola batch: nama, status, dan jadwal tiap tahap (CKL + empat tahap CKP, berlaku untuk semua CKP di batch). */
 export function BatchForm({ batchId }: BatchFormProps) {
   const router = useRouter();
   const isEdit = batchId !== null;
@@ -103,6 +105,17 @@ export function BatchForm({ batchId }: BatchFormProps) {
       router.push(onboardingRoutes.hub(res.data.id));
     },
   });
+
+  const hapus = useDeleteConfirm<BatchDetail>({
+    onDelete: async (batch) => {
+      await deleteBatch(batch.id);
+    },
+    // batch yang dipilih di hub sudah tidak ada; hub memilih batch berjalan/terbaru
+    onSuccess: () => router.push(onboardingRoutes.hub()),
+    successMessage: (batch) => `Batch "${batch.name}" berhasil dihapus`,
+    errorMessage: () => "Batch gagal dihapus",
+  });
+  const participantCount = detail.data?.participants_count ?? 0;
 
   function setField<K extends keyof BatchFormValues>(key: K, value: BatchFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -156,7 +169,9 @@ export function BatchForm({ batchId }: BatchFormProps) {
             action={calendarYear && <Badge tone="slate">Tahun kalender {calendarYear}</Badge>}
           />
         </div>
-        <div className="overflow-x-auto">
+        {/* relative: label sr-only (position absolute) di sel tanggal ikut terpotong area
+            gulir tabel; tanpa ini label lolos keluar dan memunculkan scrollbar kedua */}
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-170 text-sm">
             <thead className={TABLE_HEAD_CLASS}>
               <tr>
@@ -210,6 +225,41 @@ export function BatchForm({ batchId }: BatchFormProps) {
           </table>
         </div>
       </Card>
+
+      {isEdit && detail.data && (
+        <Card>
+          <CardHeader
+            title="Hapus batch"
+            description={
+              participantCount > 0
+                ? `Batch ini masih berisi ${participantCount} CKP. Pindahkan CKP ke batch lain atau hapus CKP-nya dulu.`
+                : "Batch ini belum punya CKP. Jadwal tahap dan biaya onboarding-nya ikut terhapus."
+            }
+            action={
+              <Button
+                variant="outline"
+                icon={Trash2}
+                disabled={participantCount > 0}
+                title={participantCount > 0 ? "Batch masih berisi CKP" : undefined}
+                onClick={() => detail.data && hapus.ask(detail.data)}
+              >
+                Hapus batch
+              </Button>
+            }
+          />
+        </Card>
+      )}
+
+      <ConfirmDialog
+        open={hapus.target !== null}
+        title={`Hapus ${hapus.target?.name ?? "batch"}?`}
+        description="Batch beserta jadwal tahap dan biaya onboarding-nya dihapus permanen."
+        confirmLabel="Hapus batch"
+        variant="danger"
+        loading={hapus.deleting}
+        onConfirm={hapus.confirm}
+        onCancel={hapus.cancel}
+      />
     </FormPageLayout>
   );
 }

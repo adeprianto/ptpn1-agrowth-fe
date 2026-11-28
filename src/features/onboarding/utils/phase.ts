@@ -1,4 +1,4 @@
-import { formatDate as formatDateId } from "@/lib/format";
+import { formatDate as formatDateId, todayIso } from "@/lib/format";
 import type {
   BatchPhase,
   OnboardingPhase,
@@ -11,12 +11,11 @@ export const SCHEDULED_PHASES: ScheduledPhase[] = [
   "project_assignment",
   "ojt",
   "appointment",
-  "realization",
 ];
 
 export const TOTAL_PHASES = SCHEDULED_PHASES.length;
 
-/** Urutan tahap di jadwal batch: CKL lalu lima tahap CKP. */
+/** Urutan tahap di jadwal batch: CKL lalu empat tahap CKP (berakhir di Pengangkatan). */
 export const BATCH_PHASES: BatchPhase[] = [
   "corporate_knowledge_learning",
   ...SCHEDULED_PHASES,
@@ -29,7 +28,6 @@ export const PHASE_LABELS: Record<OnboardingPhase | BatchPhase, string> = {
   project_assignment: "Project Assignment",
   ojt: "On the Job Training",
   appointment: "Pengangkatan",
-  realization: "Realisasi Penempatan",
 };
 
 export const PHASE_SHORT_LABELS: Record<ScheduledPhase, string> = {
@@ -37,7 +35,6 @@ export const PHASE_SHORT_LABELS: Record<ScheduledPhase, string> = {
   project_assignment: "PA",
   ojt: "OJT",
   appointment: "Pengangkatan",
-  realization: "Realisasi",
 };
 
 export const PHASE_STATUS_LABELS: Record<PhaseScheduleStatus, string> = {
@@ -59,14 +56,6 @@ export function allowsSecondLocation(phase: OnboardingPhase): boolean {
 
 export function phaseStep(phase: ScheduledPhase): number {
   return SCHEDULED_PHASES.indexOf(phase) + 1;
-}
-
-export function todayIso(now: Date = new Date()): string {
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-
-  return `${y}-${m}-${d}`;
 }
 
 function parseIso(iso: string): number {

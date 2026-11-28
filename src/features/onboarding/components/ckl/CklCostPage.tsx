@@ -6,10 +6,11 @@ import { BedDouble, Bus, CircleEllipsis, Presentation, Wallet, type LucideIcon }
 import { FormPageLayout } from "@/components/shared/FormPageLayout";
 import { Card, CardHeader, useToast } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { scrollToFirstError } from "@/hooks/useFormSubmit";
 import { useFormValues } from "@/hooks/useFormValues";
 import { formatRupiah } from "@/lib/format";
 import { ApiError } from "@/lib/http-client";
-import { getBatchCklCost, saveBatchCklCost } from "../../data/onboardingDummyApi";
+import { getBatchCklCost, saveBatchCklCost } from "../../api/onboardingApi";
 import { useBatchSelection } from "../../hooks/useBatchSelection";
 import { ONBOARDING_CRUMBS, onboardingRoutes } from "../../routes";
 import type { CklCostTotals } from "../../types/onboarding";
@@ -19,7 +20,6 @@ import {
   EMPTY_CKL_FORM,
   cklFormToActivities,
   mapCklApiErrors,
-  scrollToFirstFieldError,
   toCklForm,
   toCklPayload,
   validateCklForm,
@@ -46,7 +46,7 @@ function TotalsPanel({ totals, participants }: { totals: CklCostTotals; particip
           <div className="rounded-xl bg-primary-50 px-4 py-3">
             <p className="flex items-center gap-1.5 text-sm text-primary-800">
               <Wallet aria-hidden className="h-4 w-4" />
-              Total biaya CKL
+              Total biaya onboarding
             </p>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{formatRupiah(totals.grand_total)}</p>
             {participants > 0 && totals.grand_total > 0 && (
@@ -78,8 +78,8 @@ interface CklCostPageProps {
 }
 
 /**
- * Halaman biaya CKL satu batch: rekap di atas, isian lokasi & biaya dua
- * kegiatan di bawah. Satu-satunya tempat mengisi biaya CKL.
+ * Halaman biaya onboarding satu batch: rekap di atas, isian lokasi & biaya
+ * kegiatan CKL dan Field Learning di bawah. Satu-satunya tempat mengisinya.
  */
 export function CklCostPage({ initialBatchId }: CklCostPageProps) {
   const router = useRouter();
@@ -103,21 +103,22 @@ export function CklCostPage({ initialBatchId }: CklCostPageProps) {
     setErrors(local);
     setFormError(null);
     if (Object.keys(local).length > 0) {
-      scrollToFirstFieldError();
+      // tunggu React menggambar pesan error dulu
+      requestAnimationFrame(scrollToFirstError);
       return;
     }
 
     setSaving(true);
     try {
       await saveBatchCklCost(batchId as number, toCklPayload(values));
-      toast.success("Biaya CKL berhasil disimpan");
+      toast.success("Biaya onboarding berhasil disimpan");
       router.push(backHref);
     } catch (caught) {
       if (caught instanceof ApiError && caught.errors) {
         setErrors(mapCklApiErrors(caught.errors, values));
-        scrollToFirstFieldError();
+        requestAnimationFrame(scrollToFirstError);
       } else {
-        setFormError(caught instanceof Error ? caught.message : "Biaya CKL gagal disimpan");
+        setFormError(caught instanceof Error ? caught.message : "Biaya onboarding gagal disimpan");
       }
     } finally {
       setSaving(false);
@@ -128,19 +129,19 @@ export function CklCostPage({ initialBatchId }: CklCostPageProps) {
     <FormPageLayout
       dirty={dirty}
       variant="plain"
-      breadcrumb={[...ONBOARDING_CRUMBS, { label: "Biaya CKL" }]}
-      title="Biaya CKL"
+      breadcrumb={[...ONBOARDING_CRUMBS, { label: "Biaya Onboarding" }]}
+      title="Biaya Onboarding"
       description={
         batch
-          ? `${batch.name} · lokasi dan biaya Corporate Knowledge Learning untuk seluruh CKP di batch ini`
-          : "Lokasi dan biaya Corporate Knowledge Learning per batch"
+          ? `${batch.name} · lokasi dan biaya Corporate Knowledge Learning (CKL) serta Field Learning untuk seluruh CKP di batch ini`
+          : "Lokasi dan biaya CKL serta Field Learning per batch"
       }
       backHref={backHref}
       loading={!query.data && !query.error && !batchesError}
-      loadingLabel="Memuat biaya CKL..."
+      loadingLabel="Memuat biaya onboarding..."
       error={formError ?? batchesError ?? query.error}
       saving={saving}
-      submitLabel="Simpan biaya CKL"
+      submitLabel="Simpan biaya onboarding"
       onSubmit={save}
     >
       <TotalsPanel totals={totals} participants={batch?.participants_count ?? 0} />

@@ -57,7 +57,7 @@ function createBatchTableConfig(selectedId: number | null, onSelect: (id: number
       }),
       col.accessor((row) => row.ckl_cost_total ?? -1, {
         id: "ckl_cost_total",
-        header: "Total biaya CKL",
+        header: "Total biaya onboarding",
         meta: { align: "right", nowrap: true, cellClassName: "tabular-nums text-slate-800" },
         cell: ({ row }) =>
           row.original.ckl_cost_total === null ? (

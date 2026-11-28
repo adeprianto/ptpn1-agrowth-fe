@@ -1,4 +1,4 @@
-import { AlertTriangle, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { cn } from "cn";
 import type { ParticipantLocation, ParticipantProgressPhase } from "../../types/onboarding";
 import { allowsSecondLocation, formatDate, formatDateRange, getPhaseScheduleStatus } from "../../utils/phase";
@@ -32,7 +32,6 @@ interface ProgressStepperProps {
  * hijau; jadwal di tiap tahap adalah jadwal batch (sama untuk semua CKP).
  */
 export function ProgressStepper({ phases }: ProgressStepperProps) {
-  const appointment = phases.find((p) => p.phase === "appointment")?.locations[0];
 
   return (
     <ol>
@@ -97,13 +96,6 @@ export function ProgressStepper({ phases }: ProgressStepperProps) {
                 )}
               </div>
 
-              {phase.differs_from_appointment && (
-                <p className="mt-2 flex items-start gap-2 rounded-xl border border-secondary-200 bg-secondary-50 px-3 py-2 text-sm text-secondary-800">
-                  <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-                  Realisasi berbeda dari lokasi pengangkatan
-                  {appointment?.entity ? ` (${appointment.entity.name})` : ""}
-                </p>
-              )}
             </div>
           </li>
         );

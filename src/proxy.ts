@@ -1,7 +1,8 @@
 import {NextRequest, NextResponse} from "next/server";
+import {SESSION_COOKIE} from "@/lib/session-cookie";
 
 export function proxy(request: NextRequest) {
-    const token = request.cookies.get('session_token')?.value
+    const token = request.cookies.get(SESSION_COOKIE)?.value
 
     const {pathname} = request.nextUrl;
 

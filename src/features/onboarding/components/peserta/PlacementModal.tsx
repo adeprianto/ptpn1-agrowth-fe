@@ -6,12 +6,9 @@ import { Button, Field, Input, Modal, ModalActions, SearchableSelect, Select, us
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { ApiError } from "@/lib/http-client";
 import { isEqualDeep } from "@/lib/is-equal-deep";
-import {
-  getEntityOptions,
-  saveParticipantPlacements,
-  type EntityOptionItem,
-} from "../../data/onboardingDummyApi";
+import { getEntityOptions, saveParticipantPlacements } from "../../api/onboardingApi";
 import type {
+  EntityOptionItem,
   ParticipantDetail,
   ParticipantProgressPhase,
   PlacementInput,

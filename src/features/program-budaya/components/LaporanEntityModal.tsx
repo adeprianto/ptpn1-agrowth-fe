@@ -13,12 +13,12 @@ import {
   StaticValue,
 } from "@/components/ui";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
-import { formatNumber, formatRupiah } from "@/lib/format";
+import { formatNumber } from "@/lib/format";
 import { numberBetween, requireSelection } from "@/lib/validation";
 import { createLaporanEntity, updateLaporanEntity, type EntityPelapor } from "../api/budaya";
 import {
   emptyLaporanEntityForm,
-  hitungBiayaLaporan,
+  hitungJamFormal,
   toLaporanEntityFormValues,
   type LaporanEntity,
   type LaporanEntityFormValues,
@@ -29,23 +29,29 @@ const FIELD_MAP = {
   entity_id: "entityId",
   documentation_url: "linkDokumentasi",
   learning_hours_per_day: "jamPerHari",
-  formal_learning_hours: "jamFormal",
-  learning_cost: "biayaPelatihan",
-  transport_cost: "biayaTransport",
-  accomodation_cost: "biayaAkomodasi",
-  perdiem_cost: "biayaPerdiem",
+  // jam formal learning dihitung dari jam per hari, jadi errornya ditaruh di sana
+  formal_learning_hours: "jamPerHari",
+  learning_cost: "biayaKegiatan",
 } as const;
 
-const BIAYA_FIELDS = [
-  { key: "biayaPelatihan", label: "Biaya Pelatihan" },
-  { key: "biayaTransport", label: "Biaya Transport" },
-  { key: "biayaAkomodasi", label: "Biaya Akomodasi" },
-  { key: "biayaPerdiem", label: "Biaya Perdiem" },
-] as const;
+/** Batas jam formal learning per peserta di backend (CultureActivityEntityRequest). */
+const MAX_JAM_FORMAL = 1000;
+
+/** Jam per hari: bilangan bulat 0–24, dan hasil kali hari efektifnya tidak melebihi batas. */
+function validasiJamPerHari(jamPerHari: string, hariEfektif: number | null): string | undefined {
+  const rentang = numberBetween(jamPerHari, "Jam Belajar per Hari", 0, 24);
+  if (rentang || !jamPerHari.trim()) return rentang;
+  if (!Number.isInteger(Number(jamPerHari))) return "Jam Belajar per Hari harus bilangan bulat";
+
+  const jamFormal = hitungJamFormal(jamPerHari, hariEfektif);
+  return jamFormal !== null && jamFormal > MAX_JAM_FORMAL
+    ? `Jam formal learning (${formatNumber(jamFormal)} jam) melebihi batas ${formatNumber(MAX_JAM_FORMAL)} jam`
+    : undefined;
+}
 
 interface LaporanEntityModalProps {
   kegiatanId: string;
-  /** Hari efektif kegiatan, untuk mengisi otomatis jam formal learning */
+  /** Hari efektif kegiatan: jam formal learning = jam per hari x hari efektif */
   hariEfektif: number | null;
   /** Mode ubah: laporan yang diedit; kosong = laporan baru */
   laporan?: LaporanEntity | null;
@@ -57,8 +63,9 @@ interface LaporanEntityModalProps {
 }
 
 /**
- * Form laporan satu entity untuk sebuah kegiatan budaya: jam formal learning
- * dan biaya. Biaya selalu per kegiatan (bukan per peserta); daftar karyawan
+ * Form laporan satu entity untuk sebuah kegiatan budaya: jam belajar per hari
+ * (jam formal learning dihitung otomatis darinya) dan satu angka biaya
+ * kegiatan, selalu per kegiatan (bukan per peserta). Daftar karyawan
  * pesertanya diisi terpisah lewat "Kelola Peserta", tanpa batas jumlah.
  *
  * Komponen ini dipasang hanya saat dibuka, jadi isiannya selalu mulai segar.
@@ -96,12 +103,11 @@ export function LaporanEntityModal({
         form.linkDokumentasi.trim() && !/^https?:\/\/\S+$/i.test(form.linkDokumentasi.trim())
           ? "Format Link Dokumentasi tidak valid"
           : undefined,
-      jamPerHari: numberBetween(form.jamPerHari, "Jam Belajar per Hari", 0, 24),
-      jamFormal: numberBetween(form.jamFormal, "Jam Formal Learning", 0, 1000),
+      jamPerHari: validasiJamPerHari(form.jamPerHari, hariEfektif),
     }),
     onSubmit: async (form) => {
-      if (laporan) await updateLaporanEntity(kegiatanId, laporan.id, form);
-      else await createLaporanEntity(kegiatanId, form);
+      if (laporan) await updateLaporanEntity(kegiatanId, laporan.id, form, hariEfektif);
+      else await createLaporanEntity(kegiatanId, form, hariEfektif);
       onSaved();
       onClose();
     },
@@ -112,16 +118,15 @@ export function LaporanEntityModal({
     value: LaporanEntityFormValues[K],
   ) => setValues((prev) => ({ ...prev, [key]: value }));
 
-  /** Jam formal learning ikut terisi: jam per hari x hari efektif kegiatan. */
-  const changeJamPerHari = (jam: string) =>
-    setValues((prev) => ({
-      ...prev,
-      jamPerHari: jam,
-      jamFormal:
-        hariEfektif && jam.trim() !== "" ? String(Number(jam) * hariEfektif) : prev.jamFormal,
-    }));
+  // jam formal learning tidak diinput: ditampilkan sebagai keterangan saja
+  const jamFormal = hitungJamFormal(values.jamPerHari, hariEfektif);
+  const hintJamFormal =
+    jamFormal !== null && hariEfektif !== null
+      ? `Jam formal learning: ${formatNumber(jamFormal)} jam/peserta (${formatNumber(Number(values.jamPerHari))} jam × ${formatNumber(hariEfektif)} hari efektif)`
+      : hariEfektif !== null
+        ? `Jam formal learning dihitung otomatis: jam/hari × ${formatNumber(hariEfektif)} hari efektif`
+        : undefined;
 
-  const biaya = hitungBiayaLaporan(values);
   const namaEntity = laporan?.entityNama;
 
   return (
@@ -131,7 +136,7 @@ export function LaporanEntityModal({
       dismissable={!saving}
       size="lg"
       title={isEdit ? `Ubah Laporan ${namaEntity}` : "Tambah Laporan Entity"}
-      description="Jam formal learning dan biaya kegiatan untuk satu entity. Peserta diisi lewat Kelola Peserta."
+      description="Jam belajar dan biaya kegiatan untuk satu entity. Peserta diisi lewat Kelola Peserta."
       footer={
         <ModalActions>
           <Button variant="secondary" disabled={saving} onClick={onClose}>
@@ -167,69 +172,33 @@ export function LaporanEntityModal({
         </Field>
 
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <Field label="Jam Belajar per Hari" error={errors.jamPerHari}>
+          <Field label="Jam Belajar per Hari" error={errors.jamPerHari} hint={hintJamFormal}>
             <Input
               type="number"
               min={0}
               max={24}
+              step={1}
               value={values.jamPerHari}
               invalid={Boolean(errors.jamPerHari)}
               disabled={saving}
               placeholder="Jam/Hari"
-              onChange={(event) => changeJamPerHari(event.target.value)}
+              onChange={(event) => setField("jamPerHari", event.target.value)}
             />
           </Field>
 
           <Field
-            label="Jam Formal Learning"
-            error={errors.jamFormal}
-            hint={
-              hariEfektif
-                ? `Per peserta. Terisi dari jam/hari × ${formatNumber(hariEfektif)} hari efektif, tetap bisa diubah.`
-                : "Per peserta"
-            }
+            label="Biaya Kegiatan"
+            error={errors.biayaKegiatan}
+            hint="Untuk seluruh kegiatan di entity ini, bukan per peserta. Kosongkan bila tidak ada."
           >
-            <Input
-              type="number"
-              min={0}
-              value={values.jamFormal}
-              invalid={Boolean(errors.jamFormal)}
+            <CurrencyInput
+              value={values.biayaKegiatan}
+              invalid={Boolean(errors.biayaKegiatan)}
               disabled={saving}
-              placeholder="Jam"
-              onChange={(event) => setField("jamFormal", event.target.value)}
+              placeholder="0"
+              onValueChange={(digits) => setField("biayaKegiatan", digits)}
             />
           </Field>
-        </div>
-
-        <div>
-          <p className="text-sm font-medium text-slate-700">Biaya Kegiatan</p>
-          <p className="mb-3 mt-0.5 text-xs text-slate-500">
-            Biaya untuk seluruh kegiatan di entity ini, bukan per peserta. Kosongkan yang tidak ada.
-          </p>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            {BIAYA_FIELDS.map((item) => (
-              <Field key={item.key} label={item.label} error={errors[item.key]}>
-                <CurrencyInput
-                  value={values[item.key]}
-                  invalid={Boolean(errors[item.key])}
-                  disabled={saving}
-                  placeholder="0"
-                  onValueChange={(digits) => setField(item.key, digits)}
-                />
-              </Field>
-            ))}
-          </div>
-
-          <div className="mt-4 space-y-1 rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">
-            <p>
-              Biaya perjalanan dinas (transport + akomodasi + perdiem):{" "}
-              <span className="text-slate-800">{formatRupiah(biaya.perjalanan)}</span>
-            </p>
-            <p className="pt-1 text-base">
-              Total biaya:{" "}
-              <span className="font-bold text-primary-800">{formatRupiah(biaya.total)}</span>
-            </p>
-          </div>
         </div>
 
         <Field label="Link Dokumentasi" error={errors.linkDokumentasi} hint="Opsional">

@@ -2,18 +2,23 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Award, BookOpenCheck, Briefcase, Building2, Hash, Layers, Link2, Pencil, User } from "lucide-react";
+import { Award, BookOpenCheck, Briefcase, Building2, Hash, Layers, Link2, Pencil, User, UserPlus } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { DetailPageState } from "@/components/shared/DetailPageState";
 import { MetricCard } from "@/components/shared/MetricCard";
-import { Alert, Badge, Button } from "@/components/ui";
+import { Alert, Badge, Button, ButtonLink } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatNumber } from "@/lib/format";
 import { InfoListCard, type InfoItem } from "@/features/pegawai/components/InfoListCard";
 import { PegawaiProfileHeader } from "@/features/pegawai/components/PegawaiProfileHeader";
 import { RiwayatPelatihanTable } from "@/features/pegawai/components/RiwayatPelatihanTable";
 import { getPesertaBelumTerdaftar } from "../api/peserta";
-import { PESERTA_BELUM_TERDAFTAR_HREF, STATUS_PESERTA, type PesertaBelumTerdaftar } from "../model/peserta";
+import {
+  daftarkanPegawaiHref,
+  PESERTA_BELUM_TERDAFTAR_HREF,
+  STATUS_PESERTA,
+  type PesertaBelumTerdaftar,
+} from "../model/peserta";
 import { PesertaBelumTerdaftarModal } from "./PesertaBelumTerdaftarModal";
 
 interface DetailPesertaBelumTerdaftarProps {
@@ -24,6 +29,11 @@ function buildInfoItems(peserta: PesertaBelumTerdaftar): InfoItem[] {
   return [
     { icon: Hash, label: "No SAP", value: peserta.sap ?? "-" },
     { icon: User, label: "Nama", value: peserta.nama ?? "-" },
+    {
+      icon: User,
+      label: "Jenis Kelamin",
+      value: peserta.jenisKelamin === "L" ? "Laki-laki" : peserta.jenisKelamin === "P" ? "Perempuan" : "-",
+    },
     { icon: Briefcase, label: "Jabatan", value: peserta.jabatan ?? "-" },
     { icon: Layers, label: "Level BOD", value: peserta.levelBod ?? "-" },
     { icon: Building2, label: "Entity", value: peserta.entityNama ?? "-" },
@@ -78,9 +88,14 @@ export function DetailPesertaBelumTerdaftar({ id }: DetailPesertaBelumTerdaftarP
           {peserta.status === "incomplete" && <span>Belum diisi: {peserta.belumDiisi.join(", ")}</span>}
         </div>
         {peserta.status !== "resolved" && (
-          <Button variant="outline" icon={Pencil} onClick={() => setEditing(true)}>
-            Lengkapi Data
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" icon={Pencil} onClick={() => setEditing(true)}>
+              Lengkapi Data
+            </Button>
+            <ButtonLink href={daftarkanPegawaiHref(peserta.id)} icon={UserPlus}>
+              Daftarkan sebagai Pegawai
+            </ButtonLink>
+          </div>
         )}
       </div>
 

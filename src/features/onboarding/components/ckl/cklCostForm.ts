@@ -111,12 +111,3 @@ export function mapCklApiErrors(apiErrors: ValidationErrors, form: CklCostForm):
   }
   return errors;
 }
-
-/** Gulir ke isian pertama yang bertanda error (ditandai `Field` lewat `data-field-error`). */
-export function scrollToFirstFieldError() {
-  requestAnimationFrame(() => {
-    const field = document.querySelector("[data-field-error]");
-    field?.scrollIntoView({ behavior: "smooth", block: "center" });
-    field?.querySelector<HTMLElement>("input, select, textarea")?.focus({ preventScroll: true });
-  });
-}

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2, History, Link2, Pencil, UserCheck } from "lucide-react";
+import { AlertCircle, CheckCircle2, History, Link2, Pencil, UserCheck, UserPlus } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
@@ -26,6 +26,7 @@ import { getEntityKolom } from "@/features/laporan-psdm/api/laporan";
 import { PesertaBelumTerdaftarModal } from "./PesertaBelumTerdaftarModal";
 import { getPesertaBelumTerdaftarList, getPesertaBelumTerdaftarSummary } from "../api/peserta";
 import {
+  daftarkanPegawaiHref,
   LEVEL_BOD_OPTIONS,
   PESERTA_BELUM_TERDAFTAR_HREF,
   STATUS_OPTIONS,
@@ -42,6 +43,7 @@ function buildColumns(
   entityOptions: FilterOption[],
   onEdit: (row: PesertaBelumTerdaftar) => void,
   onView: (row: PesertaBelumTerdaftar) => void,
+  onRegister: (row: PesertaBelumTerdaftar) => void,
 ) {
   return col.columns([
     rowNumberColumn<PesertaBelumTerdaftar>(startIndex),
@@ -137,6 +139,10 @@ function buildColumns(
           icon: row.status === "resolved" ? Link2 : Pencil,
           onClick: () => onEdit(row),
         },
+        // peserta yang belum ada di data karyawan bisa langsung didaftarkan
+        ...(row.status === "resolved"
+          ? []
+          : [{ label: "Daftarkan sebagai Pegawai", icon: UserPlus, onClick: () => onRegister(row) }]),
       ],
     }),
   ]);
@@ -144,9 +150,9 @@ function buildColumns(
 
 /**
  * Halaman "Peserta Belum Terdaftar": peserta laporan PSDM / angkatan PLDP yang
- * belum ada di data karyawan. Data karyawan diisi dari SAP, jadi peserta ini
- * tidak ditambahkan ke sana; cukup lengkapi no SAP-nya, dan begitu cocok
- * laporan-laporannya otomatis dipindahkan ke karyawan itu.
+ * belum ada di data karyawan. Lengkapi no SAP-nya (kalau pegawainya sudah ada
+ * di data SAP), atau daftarkan lewat form Tambah Pegawai (kalau belum ada);
+ * begitu cocok, laporan-laporannya otomatis dipindahkan ke karyawan itu.
  */
 export function PesertaBelumTerdaftarList() {
   const [editing, setEditing] = useState<PesertaBelumTerdaftar | null>(null);
@@ -184,6 +190,7 @@ export function PesertaBelumTerdaftarList() {
           (entities ?? []).map((entity) => ({ value: entity.id, label: entity.label })),
           setEditing,
           (row) => router.push(`${PESERTA_BELUM_TERDAFTAR_HREF}/${row.id}`),
+          (row) => router.push(daftarkanPegawaiHref(row.id)),
         ),
         getRowId: (row) => row.id,
         tableClassName: "min-w-300",
@@ -199,7 +206,7 @@ export function PesertaBelumTerdaftarList() {
 
       <PageHeader
         title="Peserta Belum Terdaftar"
-        description="Peserta laporan PSDM dan angkatan PLDP yang belum ada di data karyawan. Lengkapi datanya; begitu no SAP cocok dengan data karyawan, laporan dan keikutsertaan PLDP-nya otomatis dipindahkan ke karyawan itu."
+        description="Peserta laporan PSDM dan angkatan PLDP yang belum ada di data karyawan. Lengkapi no SAP-nya, atau daftarkan sebagai pegawai baru; begitu terhubung ke data karyawan, laporan dan keikutsertaan PLDP-nya otomatis dipindahkan ke karyawan itu."
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

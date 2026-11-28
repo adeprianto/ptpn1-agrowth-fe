@@ -1,5 +1,4 @@
 import {
-  ClipboardCheck,
   Lightbulb,
   MessagesSquare,
   Shapes,
@@ -23,11 +22,6 @@ interface KategoriInfo {
  * dihapus dan tiap kategori kini punya menu sendiri di sidebar.
  */
 export const KATEGORI_SEGERA_HADIR = {
-  assessment: {
-    title: "Assessment",
-    desc: "Pengukuran kompetensi dan potensi karyawan untuk pemetaan talenta.",
-    icon: ClipboardCheck,
-  },
   rekrutmen: {
     title: "Rekrutmen",
     desc: "Biaya dan kegiatan pengadaan karyawan baru.",

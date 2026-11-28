@@ -471,15 +471,6 @@ export function toAngkatanPayload(form: AngkatanFormValues, punyaBidang: boolean
 /* Jadwal                                                                      */
 /* -------------------------------------------------------------------------- */
 
-/** Jumlah hari sebuah tahap, tanggal mulai & akhir ikut dihitung. */
-export function countDays(mulai: string | null, selesai: string | null): number | null {
-  if (!mulai || !selesai) return null;
-
-  const satuHari = 24 * 60 * 60 * 1000;
-  const selisih = Date.parse(selesai) - Date.parse(mulai);
-  return selisih >= 0 ? Math.round(selisih / satuHari) + 1 : null;
-}
-
 export type StatusTahap = "selesai" | "berjalan" | "akan-datang" | "belum-dijadwalkan";
 
 export const STATUS_TAHAP: Record<StatusTahap, { label: string; tone: BadgeTone }> = {
@@ -495,11 +486,4 @@ export function statusOf(mulai: string | null, selesai: string | null, today: st
   if (today < mulai) return "akan-datang";
   if (selesai && today > selesai) return "selesai";
   return "berjalan";
-}
-
-/** Hari ini dalam format ISO lokal, mis. "2026-10-05". */
-export function todayIso(): string {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }

@@ -3,12 +3,12 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { cn } from "cn";
 import { Badge, Card, CardHeader } from "@/components/ui";
+import { todayIso } from "@/lib/format";
 import type { CalendarItem, PhaseScheduleStatus } from "../../types/onboarding";
 import {
   formatDate,
   formatDateRange,
   getBatchRange,
-  todayIso,
 } from "../../utils/phase";
 import { PhaseStatusBadge } from "../shared/PhaseStatusBadge";
 import { ScheduleRange } from "../shared/ScheduleRange";

@@ -15,6 +15,7 @@ import {
   StaticValue,
   useToast,
 } from "@/components/ui";
+import { JENIS_KELAMIN_OPTIONS } from "@/features/pegawai/model/pegawaiForm";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { ApiError } from "@/lib/http-client";
 import { formatDateRange, formatNumber, formatRupiah } from "@/lib/format";
@@ -121,6 +122,7 @@ export function PesertaBelumTerdaftarModal({
         const map: Record<string, keyof PesertaFormValues> = {
           sap: "sap",
           name: "nama",
+          jenis_kelamin: "jenisKelamin",
           level_bod: "levelBod",
           position: "jabatan",
           entity_id: "entityId",
@@ -215,6 +217,21 @@ export function PesertaBelumTerdaftarModal({
                 />
               </Field>
               <Field
+                label="Jenis Kelamin"
+                htmlFor="peserta-jenis-kelamin"
+                error={errors.jenisKelamin}
+              >
+                <Select
+                  id="peserta-jenis-kelamin"
+                  value={values.jenisKelamin}
+                  onChange={(event) => set("jenisKelamin", event.target.value)}
+                  placeholder="Pilih jenis kelamin"
+                  options={JENIS_KELAMIN_OPTIONS}
+                  invalid={Boolean(errors.jenisKelamin)}
+                  disabled={saving}
+                />
+              </Field>
+              <Field
                 label="Level BOD"
                 htmlFor="peserta-level"
                 error={errors.levelBod}
@@ -248,7 +265,6 @@ export function PesertaBelumTerdaftarModal({
                 label="Jabatan"
                 htmlFor="peserta-jabatan"
                 error={errors.jabatan}
-                className="sm:col-span-2"
               >
                 <Input
                   id="peserta-jabatan"

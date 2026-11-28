@@ -17,7 +17,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
  * Membagikan user yang sedang login ke komponen client di area dashboard.
  *
  * User-nya sudah diambil di server oleh layout dashboard (lib/session.ts),
- * jadi provider ini tidak perlu memanggil /api/auth/me dan tidak punya
+ * jadi provider ini tidak perlu mengambil user sendiri dan tidak punya
  * keadaan "memuat".
  */
 export function AuthProvider({ user, children }: { user: AuthUser; children: ReactNode }) {

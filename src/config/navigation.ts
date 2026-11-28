@@ -18,6 +18,7 @@ import {
   type LucideIcon,
   Handshake,
   PieChart,
+  Activity,
 } from "lucide-react";
 import type { Role } from "@/types/auth";
 
@@ -128,20 +129,22 @@ export const navigationConfig: NavGroup[] = [
         icon: Award,
         roles: ["HO", "REGIONAL", "UNIT"],
       },
-      // Assessment, Rekrutmen, Inovasi & Riset, Konsultasi, dan
-      // Program Pengembangan Lain halamannya masih "Segera hadir" — lihat
+      // Inovasi & Riset, Konsultasi, dan Program Pengembangan Lain
+      // halamannya masih "Segera hadir" — lihat
       // features/rkap/components/KategoriSegeraHadir
       {
         label: "Assessment",
         href: "/dashboard/assessment",
         icon: ClipboardCheck,
-        roles: ["HO", "REGIONAL", "UNIT"],
+        // biaya assessment dicatat Head Office saja; nanti ditambah akun full access
+        roles: ["HO"],
       },
       {
         label: "Rekrutmen",
         href: "/dashboard/rekrutmen",
         icon: UserPlus,
-        roles: ["HO", "REGIONAL", "UNIT"],
+        // rekrutmen dicatat Head Office saja; nanti ditambah akun full access
+        roles: ["HO"],
       },
       {
         label: "Onboarding",
@@ -181,6 +184,19 @@ export const navigationConfig: NavGroup[] = [
         // gabungan PSDM, PLDP, dan Program Budaya; akun Regional / Unit
         // otomatis hanya melihat regionalnya sendiri (dibatasi backend)
         roles: ["HO", "REGIONAL", "UNIT"],
+      },
+    ],
+  },
+  {
+    label: "Pengaturan",
+    items: [
+      // "Log Keamanan" disembunyikan: login/logout pindah ke Log Aktivitas, dan
+      // halamannya nanti dijadikan System Log (docs/PLAN-LOG-ACTIVITY.md)
+      {
+        label: "Log Aktivitas",
+        href: "/dashboard/log-aktivitas",
+        icon: Activity,
+        roles: ["HO"],
       },
     ],
   },

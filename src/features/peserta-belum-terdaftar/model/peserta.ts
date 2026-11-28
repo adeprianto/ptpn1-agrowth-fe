@@ -18,6 +18,10 @@ import type {
 export const PESERTA_BELUM_TERDAFTAR_HREF =
   "/dashboard/peserta-belum-terdaftar";
 
+/** Form Tambah Pegawai yang diisi dari data peserta ini. */
+export const daftarkanPegawaiHref = (pesertaId: string) =>
+  `/dashboard/pegawai/create?peserta=${pesertaId}`;
+
 export type StatusPeserta = UnregisteredParticipantStatus;
 
 export const STATUS_PESERTA: Record<
@@ -50,6 +54,7 @@ const FIELD_LABEL: Record<
   string
 > = {
   name: "nama",
+  jenis_kelamin: "jenis kelamin",
   level_bod: "level BOD",
   entity_id: "entity",
 };
@@ -82,6 +87,7 @@ export interface PesertaBelumTerdaftar {
   id: string;
   sap: string | null;
   nama: string | null;
+  jenisKelamin: "L" | "P" | null;
   levelBod: string | null;
   jabatan: string | null;
   entityId: string | null;
@@ -104,6 +110,8 @@ export interface PesertaBelumTerdaftar {
 export interface PesertaFormValues {
   sap: string;
   nama: string;
+  /** "L" / "P" / "" */
+  jenisKelamin: string;
   levelBod: string;
   jabatan: string;
   entityId: string;
@@ -116,6 +124,7 @@ export function toPesertaBelumTerdaftar(
     id: String(resource.id),
     sap: resource.sap,
     nama: resource.name,
+    jenisKelamin: resource.jenis_kelamin,
     levelBod: resource.level_bod,
     jabatan: resource.position,
     entityId: resource.entity_id === null ? null : String(resource.entity_id),
@@ -170,6 +179,7 @@ export function toPesertaFormValues(
   return {
     sap: peserta.sap ?? "",
     nama: peserta.nama ?? "",
+    jenisKelamin: peserta.jenisKelamin ?? "",
     levelBod: peserta.levelBod ?? "",
     jabatan: peserta.jabatan ?? "",
     entityId: peserta.entityId ?? "",
@@ -184,6 +194,7 @@ export function toPesertaPayload(
   return {
     sap: orNull(values.sap),
     name: orNull(values.nama),
+    jenis_kelamin: values.jenisKelamin === "L" || values.jenisKelamin === "P" ? values.jenisKelamin : null,
     level_bod: orNull(values.levelBod),
     position: orNull(values.jabatan),
     entity_id: values.entityId ? Number(values.entityId) : null,

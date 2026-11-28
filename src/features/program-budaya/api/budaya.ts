@@ -157,10 +157,11 @@ export async function deleteKegiatan(id: string) {
 export async function createLaporanEntity(
   kegiatanId: string,
   form: LaporanEntityFormValues,
+  hariEfektif: number | null,
 ): Promise<LaporanEntity> {
   const { data } = await apiPost<CultureActivityEntityResource>(
     `/api/culture-activities/${kegiatanId}/entity-reports`,
-    toLaporanEntityPayload(form, true),
+    toLaporanEntityPayload(form, true, hariEfektif),
   );
 
   return toLaporanEntity(data);
@@ -171,10 +172,11 @@ export async function updateLaporanEntity(
   kegiatanId: string,
   laporanId: string,
   form: LaporanEntityFormValues,
+  hariEfektif: number | null,
 ): Promise<LaporanEntity> {
   const { data } = await apiPut<CultureActivityEntityResource>(
     `/api/culture-activities/${kegiatanId}/entity-reports/${laporanId}`,
-    toLaporanEntityPayload(form, false),
+    toLaporanEntityPayload(form, false, hariEfektif),
   );
 
   return toLaporanEntity(data);

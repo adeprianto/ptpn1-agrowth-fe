@@ -28,6 +28,11 @@ export function eachDateInRange(start: string, end: string): string[] {
   return dates;
 }
 
+/** Jumlah hari kalender, kedua ujung ikut: 16 s/d 18 Maret -> 3. Belum lengkap / terbalik -> 0. */
+export function countDays(start: string | null, end: string | null): number {
+  return start && end ? eachDateInRange(start, end).length : 0;
+}
+
 /** Jumlah libur yang jatuh di rentang start-end. */
 export function countHolidaysWithin(holidays: string[], start: string, end: string): number {
   if (!start || !end) return 0;

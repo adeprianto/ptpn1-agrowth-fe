@@ -1,12 +1,12 @@
 "use client";
 
-import { AlertTriangle, CalendarRange, GraduationCap, ListChecks, Plus, Settings2, UserCheck, UserPlus, Users } from "lucide-react";
+import { CalendarRange, GraduationCap, ListChecks, Plus, Settings2, UserCheck, UserPlus, Users } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
 import { Alert, Button, ButtonLink, EmptyState, Skeleton } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
-import { getOnboardingSummary } from "../../data/onboardingDummyApi";
+import { getOnboardingSummary } from "../../api/onboardingApi";
 import { useBatchSelection } from "../../hooks/useBatchSelection";
 import { onboardingRoutes } from "../../routes";
 import type { OnboardingSummary } from "../../types/onboarding";
@@ -15,7 +15,7 @@ import { BatchSelect } from "../shared/BatchSelect";
 import { RECRUITMENT_COLORS } from "../shared/RecruitmentBadge";
 import { BatchCalendarPanel } from "./BatchCalendarPanel";
 import { BatchTable } from "./BatchTable";
-import { FieldChart, RealizationByRegionalChart } from "./HubCharts";
+import { AppointmentByRegionalChart, FieldChart } from "./HubCharts";
 import { HubEntryCard } from "./HubEntryCard";
 import { PhaseProgressBars } from "./PhaseProgressBars";
 
@@ -199,24 +199,18 @@ export function OnboardingHub({ initialBatchId }: OnboardingHubProps) {
               icon={ListChecks}
               colorClass="bg-tertiary-100 text-tertiary-700"
               title="Progress Onboarding"
-              desc="Lokasi tiap tahap dari Field Learning sampai realisasi penempatan."
+              desc="Lokasi tiap tahap dari Field Learning sampai pengangkatan."
               linkLabel="Lihat progress"
             >
               <PhaseProgressBars items={summary.phase_progress} total={summary.totals.participants} />
-              {summary.realization_differs_count > 0 && (
-                <p className="mt-4 flex items-start gap-2 rounded-xl border border-secondary-200 bg-secondary-50 px-3 py-2 text-sm text-secondary-800">
-                  <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
-                  {summary.realization_differs_count} CKP realisasi penempatannya berbeda dari lokasi pengangkatan
-                </p>
-              )}
             </HubEntryCard>
           </div>
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             <FieldChart data={summary.by_field} />
-            <RealizationByRegionalChart
-              data={summary.realization_by_regional}
-              filled={summary.phase_progress.find((p) => p.phase === "realization")?.filled ?? 0}
+            <AppointmentByRegionalChart
+              data={summary.appointment_by_regional}
+              filled={summary.phase_progress.find((p) => p.phase === "appointment")?.filled ?? 0}
               total={summary.totals.participants}
             />
           </div>

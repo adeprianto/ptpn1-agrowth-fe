@@ -3,30 +3,23 @@
 import { Building2, Landmark, Network } from "lucide-react";
 import {
   Field,
+  SearchableSelect,
   SegmentedControl,
   Select,
   StaticValue,
   type SegmentedOption,
 } from "@/components/ui";
-import { regionalRows } from "@/features/organisasi/components/regional/regionalDummyData";
+import { useAsyncData } from "@/hooks/useAsyncData";
+import { getPositionTitle } from "@/features/organisasi/api/positionTitle";
+import { searchJabatan } from "../api/pegawai";
 import {
-  jabatanMasterRows,
-  strukturDepartemen,
-  getJobFamilyName,
-  getOrganizationNode,
-  getFunctionName,
-  type JabatanMasterRow,
-} from "@/features/organisasi/components/departemen/masterJabatanDummyData";
-import { unitOptions } from "./pegawaiFormDummyData";
-
-export type LevelPenempatan = "HO" | "Regional" | "Unit";
-
-export interface PenempatanJabatanValue {
-  levelPenempatan: LevelPenempatan;
-  regionalId: string;
-  unitId: string;
-  jabatanId: string;
-}
+  headOfficeOf,
+  levelTersedia,
+  resolveEntityId,
+  type LevelPenempatan,
+  type PegawaiFormPilihan,
+  type PenempatanJabatanValue,
+} from "../model/pegawaiForm";
 
 const LEVEL_OPTIONS: SegmentedOption<LevelPenempatan>[] = [
   { value: "HO", label: "Head Office", icon: Landmark },
@@ -34,183 +27,174 @@ const LEVEL_OPTIONS: SegmentedOption<LevelPenempatan>[] = [
   { value: "Unit", label: "Unit", icon: Building2 },
 ];
 
-/** Kode entity yang sedang dipilih, dipakai untuk menyaring master jabatan. */
-function resolveEntityCode(value: PenempatanJabatanValue): string | null {
-  if (value.levelPenempatan === "HO") return "HO";
-
-  if (value.levelPenempatan === "Regional") {
-    if (!value.regionalId) return null;
-    return regionalRows.find((row) => row.id === value.regionalId)?.kode ?? null;
-  }
-
-  if (!value.unitId) return null;
-  const unit = unitOptions.find((option) => option.id === value.unitId);
-  return unit ? `UNIT-${unit.jenis.toUpperCase()}` : null;
-}
-
-function resolvePositionOptions(value: PenempatanJabatanValue): JabatanMasterRow[] {
-  const entityCode = resolveEntityCode(value);
-  if (!entityCode) return [];
-
-  const organisasiCodes = new Set(
-    strukturDepartemen
-      .filter((node) => node.entityCode === entityCode)
-      .map((node) => node.code),
-  );
-
-  return jabatanMasterRows.filter((jabatan) =>
-    organisasiCodes.has(jabatan.organisasiCode),
-  );
-}
-
-/** Pesan error per isian, dari `validate` milik form induknya. */
+/** Pesan error per isian, dari form induknya (validasi lokal maupun 422). */
 export type PenempatanJabatanErrors = Partial<
-  Record<"regionalId" | "unitId" | "jabatanId", string>
+  Record<"levelPenempatan" | "regionalId" | "unitId" | "entityOperationalId" | "jabatanId", string>
 >;
 
 interface PenempatanJabatanSectionProps {
   value: PenempatanJabatanValue;
   onChange: (value: PenempatanJabatanValue) => void;
+  pilihan: PegawaiFormPilihan;
   errors?: PenempatanJabatanErrors;
+  /** Teks di bawah isian jabatan, mis. jabatan asli dari laporan */
+  jabatanHint?: string;
+  disabled?: boolean;
 }
 
 /**
- * Pemilihan penempatan pegawai (HO / Regional / Unit) beserta posisi
- * jabatannya. Job Group, Job Function, dan Level ikut otomatis dari posisi
- * yang dipilih, jadi ketiganya hanya ditampilkan.
+ * Penempatan pegawai (HO / Regional / Unit, beserta komoditasnya) dan
+ * jabatannya dari master jabatan. Level BOD, Job Group, dan Job Function
+ * mengikuti jabatan yang dipilih, jadi hanya ditampilkan.
  */
 export function PenempatanJabatanSection({
   value,
   onChange,
+  pilihan,
   errors = {},
+  jabatanHint,
+  disabled,
 }: PenempatanJabatanSectionProps) {
-  const { levelPenempatan, regionalId, unitId, jabatanId } = value;
+  const { levelPenempatan, regionalId, unitId, entityOperationalId, jabatanId } = value;
 
-  const unitsInRegional = unitOptions.filter(
-    (option) => option.regionalId === regionalId,
+  const levels = levelTersedia(pilihan);
+  const regionals = pilihan.entities.filter((entity) => entity.type === "REGIONAL");
+  const units = pilihan.entities.filter((entity) => entity.type === "UNIT" && entity.indukId === regionalId);
+  // akun unit tidak melihat regionalnya, jadi unit dipilih tanpa menyaring regional
+  const unitTanpaRegional = levelPenempatan === "Unit" && regionals.length === 0;
+  const unitOptions = (unitTanpaRegional ? pilihan.entities.filter((e) => e.type === "UNIT") : units).map(
+    (unit) => ({ value: unit.id, label: unit.nama }),
   );
-  const jabatanOptions = resolvePositionOptions(value);
-  const selectedJabatan = jabatanOptions.find((jabatan) => jabatan.id === jabatanId);
 
-  const selectedOrganisasi = selectedJabatan
-    ? getOrganizationNode(selectedJabatan.organisasiCode)
-    : undefined;
-  const jobFunctionName = selectedOrganisasi
-    ? getFunctionName(selectedOrganisasi.functionCode ?? "")
-    : undefined;
+  const entityId = resolveEntityId(value, pilihan);
+  const entity = pilihan.entities.find((row) => row.id === entityId);
+  const operasional = entity?.operasional ?? [];
 
-  // Pilihan di bawahnya selalu direset supaya tidak menyimpan kombinasi mustahil
-  const handleLevelChange = (level: LevelPenempatan) =>
-    onChange({ levelPenempatan: level, regionalId: "", unitId: "", jabatanId: "" });
+  const jabatan = useAsyncData((signal) => getPositionTitle(jabatanId, signal), {
+    deps: [jabatanId],
+    enabled: Boolean(jabatanId),
+  });
+  const detailJabatan = jabatanId && jabatan.data?.id === jabatanId ? jabatan.data : null;
 
-  const handleRegionalChange = (nextRegionalId: string) =>
-    onChange({ ...value, regionalId: nextRegionalId, unitId: "", jabatanId: "" });
+  /** Ganti entity; komoditas dipilihkan otomatis kalau entity-nya hanya punya satu. */
+  function pilihEntity(next: Partial<PenempatanJabatanValue>) {
+    const merged = { ...value, ...next };
+    const target = pilihan.entities.find((row) => row.id === resolveEntityId(merged, pilihan));
+    onChange({
+      ...merged,
+      entityOperationalId: target?.operasional.length === 1 ? target.operasional[0].value : "",
+    });
+  }
 
-  const handleUnitChange = (nextUnitId: string) =>
-    onChange({ ...value, unitId: nextUnitId, jabatanId: "" });
-
-  const jabatanDisabled =
-    (levelPenempatan === "Regional" && !regionalId) ||
-    (levelPenempatan === "Unit" && !unitId);
-
-  const jabatanPlaceholder =
-    levelPenempatan === "Regional" && !regionalId
-      ? "Pilih Regional dahulu"
-      : levelPenempatan === "Unit" && !unitId
-        ? "Pilih Unit dahulu"
-        : "Pilih posisi jabatan...";
-
-  const PLACEHOLDER_TURUNAN = "Pilih posisi terlebih dahulu.";
+  const PLACEHOLDER_TURUNAN = "Pilih jabatan terlebih dahulu.";
 
   return (
     <div className="space-y-5">
-      <Field label="Level Penempatan" required>
-        <SegmentedControl
-          options={LEVEL_OPTIONS}
-          value={levelPenempatan}
-          onChange={handleLevelChange}
-        />
-      </Field>
-
-      {(levelPenempatan === "Regional" || levelPenempatan === "Unit") && (
-        <Field label="Pilih Regional" required error={errors.regionalId}>
-          <Select
-            value={regionalId}
-            invalid={Boolean(errors.regionalId)}
-            placeholder="Pilih Regional..."
-            options={regionalRows.map((row) => ({
-              value: row.id,
-              label: row.nama,
-            }))}
-            onChange={(event) => handleRegionalChange(event.target.value)}
-          />
-        </Field>
-      )}
-
-      {levelPenempatan === "Unit" && (
-        <Field
-          label="Pilih Unit"
-          required
-          error={errors.unitId}
-          hint={!regionalId ? "Pilih Regional dahulu" : undefined}
-        >
-          <Select
-            value={unitId}
-            invalid={Boolean(errors.unitId)}
-            disabled={!regionalId}
-            placeholder="Pilih Unit..."
-            options={unitsInRegional.map((unit) => ({
-              value: unit.id,
-              label: `${unit.name} (${unit.jenis})`,
-            }))}
-            onChange={(event) => handleUnitChange(event.target.value)}
+      {levels.length > 1 && (
+        <Field label="Level Penempatan" required error={errors.levelPenempatan}>
+          <SegmentedControl
+            options={LEVEL_OPTIONS.filter((option) => levels.includes(option.value))}
+            columns={levels.length === 2 ? 2 : 3}
+            value={levelPenempatan}
+            onChange={(level) => pilihEntity({ levelPenempatan: level, regionalId: "", unitId: "" })}
           />
         </Field>
       )}
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        {levelPenempatan === "HO" && (
+          <Field label="Penempatan" error={levels.length > 1 ? undefined : errors.levelPenempatan}>
+            <StaticValue>{headOfficeOf(pilihan)?.nama ?? "-"}</StaticValue>
+          </Field>
+        )}
+
+        {(levelPenempatan === "Regional" || levelPenempatan === "Unit") && !unitTanpaRegional && (
+          <Field label="Regional" required htmlFor="pegawai-regional" error={errors.regionalId}>
+            <Select
+              id="pegawai-regional"
+              value={regionalId}
+              invalid={Boolean(errors.regionalId)}
+              disabled={disabled}
+              placeholder="Pilih regional..."
+              options={regionals.map((row) => ({ value: row.id, label: row.nama }))}
+              onChange={(event) => pilihEntity({ regionalId: event.target.value, unitId: "" })}
+            />
+          </Field>
+        )}
+
+        {levelPenempatan === "Unit" && (
+          <Field
+            label="Unit"
+            required
+            htmlFor="pegawai-unit"
+            error={errors.unitId}
+            hint={!regionalId && !unitTanpaRegional ? "Pilih regional dahulu" : undefined}
+          >
+            <SearchableSelect
+              id="pegawai-unit"
+              value={unitId}
+              invalid={Boolean(errors.unitId)}
+              disabled={disabled || (!regionalId && !unitTanpaRegional)}
+              placeholder="Pilih unit..."
+              searchPlaceholder="Cari nama unit..."
+              options={unitOptions}
+              onChange={(next) => pilihEntity({ unitId: next })}
+            />
+          </Field>
+        )}
+
+        {operasional.length > 1 && (
+          <Field
+            label="Komoditas"
+            htmlFor="pegawai-operasional"
+            error={errors.entityOperationalId}
+            hint="Entity ini punya lebih dari satu komoditas"
+          >
+            <Select
+              id="pegawai-operasional"
+              value={entityOperationalId}
+              disabled={disabled}
+              placeholder="Pilih komoditas..."
+              options={operasional}
+              onChange={(event) => onChange({ ...value, entityOperationalId: event.target.value })}
+            />
+          </Field>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
         <Field
-          className="sm:col-span-2"
-          label="Posisi Jabatan"
+          className="sm:col-span-3"
+          label="Jabatan"
           required
+          htmlFor="pegawai-jabatan"
           error={errors.jabatanId}
-          hint={
-            !jabatanDisabled && jabatanOptions.length === 0
-              ? "Belum ada master jabatan untuk office ini"
-              : undefined
-          }
+          hint={jabatanHint ?? "Ketik nama atau kode jabatan dari master jabatan."}
         >
-          <Select
+          <SearchableSelect
+            id="pegawai-jabatan"
             value={jabatanId}
+            selectedLabel={value.jabatanLabel || null}
             invalid={Boolean(errors.jabatanId)}
-            disabled={jabatanDisabled || jabatanOptions.length === 0}
-            placeholder={jabatanPlaceholder}
-            options={jabatanOptions.map((jabatan) => ({
-              value: jabatan.id,
-              label: jabatan.namaJabatanLengkap,
-            }))}
-            onChange={(event) =>
-              onChange({ ...value, jabatanId: event.target.value })
+            disabled={disabled}
+            placeholder="Pilih jabatan..."
+            searchPlaceholder="Mis. Manajer, Asisten Tanaman..."
+            emptyMessage="Jabatan tidak ditemukan di master jabatan"
+            loadOptions={searchJabatan}
+            onChange={(next, option) =>
+              onChange({ ...value, jabatanId: next, jabatanLabel: option?.label ?? "" })
             }
           />
         </Field>
 
-        <Field label="Job Group (Job Family)" required>
-          <StaticValue placeholder={PLACEHOLDER_TURUNAN}>
-            {selectedJabatan && getJobFamilyName(selectedJabatan.jobFamilyCode)}
-          </StaticValue>
+        <Field label="Level BOD">
+          <StaticValue placeholder={PLACEHOLDER_TURUNAN}>{detailJabatan && (detailJabatan.levelLabel ?? "-")}</StaticValue>
         </Field>
-
-        <Field label="Job Function" required>
-          <StaticValue placeholder={PLACEHOLDER_TURUNAN}>
-            {jobFunctionName}
-          </StaticValue>
+        <Field label="Job Group">
+          <StaticValue placeholder={PLACEHOLDER_TURUNAN}>{detailJabatan && (detailJabatan.jobGroup?.nama ?? "-")}</StaticValue>
         </Field>
-
-        <Field label="Level">
-          <StaticValue placeholder={PLACEHOLDER_TURUNAN}>
-            {selectedJabatan?.level}
-          </StaticValue>
+        <Field label="Job Function">
+          <StaticValue placeholder={PLACEHOLDER_TURUNAN}>{detailJabatan && (detailJabatan.jobFunction?.nama ?? "-")}</StaticValue>
         </Field>
       </div>
     </div>

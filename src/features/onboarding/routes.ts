@@ -12,6 +12,7 @@ export const onboardingRoutes = {
   pesertaList: (batchId?: number | null) => withBatch(`${BASE}/peserta`, batchId),
   pesertaCreate: (batchId?: number | null) => withBatch(`${BASE}/peserta/create`, batchId),
   pesertaDetail: (id: number) => `${BASE}/peserta/${id}`,
+  pesertaEdit: (id: number) => `${BASE}/peserta/${id}/edit`,
   progress: (batchId?: number | null) => withBatch(`${BASE}/progress`, batchId),
   batchForm: (id: number | "baru") => `${BASE}/batch/${id}`,
   biayaCkl: (batchId?: number | null) => withBatch(`${BASE}/biaya-ckl`, batchId),

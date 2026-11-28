@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react";
 import { Button, SearchableSelect, Select, type SelectOption } from "@/components/ui";
-import type { EntityOptionItem } from "../../data/onboardingDummyApi";
+import type { EntityOptionItem } from "../../types/onboarding";
 
 interface LocationPickerProps {
   id: string;

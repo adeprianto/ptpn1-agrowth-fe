@@ -2,6 +2,7 @@
 
 import { ListChecks, User, Users, Wallet } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { DataContohNotice } from "@/components/shared/DataContohNotice";
 import { DetailPageState } from "@/components/shared/DetailPageState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { MetricCard } from "@/components/shared/MetricCard";
@@ -66,6 +67,8 @@ export function DetailUnit({ id }: DetailUnitProps) {
       />
 
       <PageHeader title={unit.nama} description={description} />
+
+      <DataContohNotice bagian="Posisi terisi, realisasi anggaran, struktur posisi, distribusi karyawan, dan riwayat pengajuan" />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard

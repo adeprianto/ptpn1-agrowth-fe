@@ -8,14 +8,13 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Alert, Badge, ButtonLink, Card, CardHeader, Field, StaticValue } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
-import { formatDateLabel } from "@/lib/holiday-dates";
+import { countDays, formatDateLabel } from "@/lib/holiday-dates";
 import { getTraining } from "@/features/program-pelatihan/api/pelatihan";
 import { labelJenisPsdm } from "@/features/program-pelatihan/model/pelatihan";
 import { PESERTA_BELUM_TERDAFTAR_HREF } from "@/features/peserta-belum-terdaftar/model/peserta";
 import { PesertaBiayaTable } from "./PesertaBiayaTable";
 import { getTrainingRealizationDetail } from "../api/laporan";
 import {
-  countDays,
   countEffectiveDays,
   JENIS_BIAYA_PELATIHAN_LABEL,
   methodLabel,

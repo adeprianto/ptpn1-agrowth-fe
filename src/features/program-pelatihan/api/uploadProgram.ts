@@ -3,6 +3,7 @@
  * (tidak menyimpan) -> simpan dengan token pratinjau. Alurnya sama dengan
  * upload laporan PSDM dan angkatan PLDP.
  */
+import { todayIso } from "@/lib/format";
 import { downloadFile } from "@/lib/download-file";
 import { ApiError, apiPost, apiPostFormWithProgress, type UploadCallbacks } from "@/lib/http-client";
 import type {
@@ -13,7 +14,7 @@ import type {
 
 /** GET /api/trainings/upload/template */
 export function downloadTemplateProgram(): Promise<void> {
-  const tanggal = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+  const tanggal = todayIso().replaceAll("-", "");
 
   // nama cadangan; nama dari backend tidak terbaca lewat link unduh sementara
   return downloadFile("/api/trainings/upload/template", `template-upload-program-pembelajaran-${tanggal}.xlsx`);

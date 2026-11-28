@@ -14,16 +14,6 @@ export type RkapGroup = "PSDM" | "NON_PSDM";
  */
 export type RkapInputMode = "training_selected" | "training_derived" | "manual";
 
-/** GET /rkap/categories */
-export interface RkapCategoryResource {
-  id: number;
-  code: string;
-  name: string;
-  group: RkapGroup;
-  input_mode: RkapInputMode;
-  counts_toward_target: boolean;
-}
-
 /** Angka peserta & jam yang dipakai di beberapa bagian laporan. */
 export interface RkapParticipantStats {
   /** Keikutsertaan: karyawan yang ikut beberapa kali terhitung berkali-kali */
@@ -49,7 +39,7 @@ export interface RkapCategoryRealization extends RkapParticipantStats {
   activities: number;
 }
 
-export type RkapSourceKey = "psdm" | "pldp" | "program_budaya";
+export type RkapSourceKey = "psdm" | "pldp" | "program_budaya" | "assessment" | "onboarding" | "rekrutmen";
 
 export interface RkapSourceRealization extends RkapParticipantStats {
   key: RkapSourceKey;

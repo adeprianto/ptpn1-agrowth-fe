@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Plus, UserCheck, UserPlus, Users } from "lucide-react";
+import { Pencil, Plus, Trash2, UserCheck, UserPlus, Users } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
+import { RowActionMenu } from "@/components/shared/RowActionMenu";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
 import {
   createDataTableColumnHelper,
@@ -13,12 +14,14 @@ import {
 } from "@/components/shared/data-table";
 import { Alert, ButtonLink, Select } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import {
+  deleteParticipant,
   getOnboardingOptions,
   getOnboardingSummary,
   getParticipants,
   getRegionalOptions,
-} from "../../data/onboardingDummyApi";
+} from "../../api/onboardingApi";
 import { useBatchSelection } from "../../hooks/useBatchSelection";
 import { ONBOARDING_CRUMBS, onboardingRoutes } from "../../routes";
 import type {
@@ -29,10 +32,11 @@ import type {
 import { BatchSelect } from "../shared/BatchSelect";
 import { PhaseStepBar } from "../shared/PhaseStepBar";
 import { RecruitmentBadge } from "../shared/RecruitmentBadge";
+import { ConfirmCkpDelete } from "./CkpDetail";
 
 const col = createDataTableColumnHelper<ParticipantListItem>();
 
-function createCkpTableConfig() {
+function createCkpTableConfig(onDelete: (row: ParticipantListItem) => void) {
   return defineTableConfig<ParticipantListItem>({
     getRowId: (row) => String(row.id),
     density: "compact",
@@ -55,7 +59,7 @@ function createCkpTableConfig() {
         header: "JK / Umur",
         enableSorting: false,
         meta: { nowrap: true, cellClassName: "tabular-nums text-slate-700" },
-        cell: ({ row }) => `${row.original.jenis_kelamin} · ${row.original.umur} th`,
+        cell: ({ row }) => `${row.original.jenis_kelamin} · ${row.original.umur ?? "-"} th`,
       }),
       col.accessor((row) => row.current_field?.label ?? "", {
         id: "current_field",
@@ -110,9 +114,18 @@ function createCkpTableConfig() {
         header: "Aksi",
         meta: { align: "right", nowrap: true },
         cell: ({ row }) => (
-          <ButtonLink href={onboardingRoutes.pesertaDetail(row.original.id)} variant="outline" size="sm">
-            Detail
-          </ButtonLink>
+          <div className="flex items-center justify-end gap-1">
+            <ButtonLink href={onboardingRoutes.pesertaDetail(row.original.id)} variant="outline" size="sm">
+              Detail
+            </ButtonLink>
+            <RowActionMenu
+              label={`Aksi untuk ${row.original.nama_lengkap}`}
+              actions={[
+                { label: "Edit data", icon: Pencil, href: onboardingRoutes.pesertaEdit(row.original.id) },
+                { label: "Hapus", icon: Trash2, variant: "danger", onClick: () => onDelete(row.original) },
+              ]}
+            />
+          </div>
         ),
       }),
     ]),
@@ -138,7 +151,7 @@ export function CkpList({ initialBatchId }: CkpListProps) {
     enabled: batchId !== null,
   });
 
-  const { tableState, rows, total, loading, error } = useServerDataTable<ParticipantListItem>({
+  const { tableState, rows, total, loading, error, refresh } = useServerDataTable<ParticipantListItem>({
     deps: [batchId, source, field, regionalId],
     fetcher: async ({ search, page, perPage }) => {
       if (batchId === null) return { rows: [], total: 0 };
@@ -151,11 +164,24 @@ export function CkpList({ initialBatchId }: CkpListProps) {
         page,
         per_page: perPage,
       });
-      return { rows: res.data.data, total: res.data.meta.total };
+      return { rows: res.data, total: res.meta?.total ?? res.data.length };
     },
   });
 
-  const config = useMemo(() => createCkpTableConfig(), []);
+  const hapus = useDeleteConfirm<ParticipantListItem>({
+    onDelete: async (row) => {
+      await deleteParticipant(row.id);
+    },
+    // jumlah di kartu ringkasan ikut berubah
+    onSuccess: () => {
+      refresh();
+      summary.refresh();
+    },
+    successMessage: (row) => `CKP "${row.nama_lengkap}" berhasil dihapus`,
+    errorMessage: () => "CKP gagal dihapus",
+  });
+
+  const config = useMemo(() => createCkpTableConfig(hapus.ask), [hapus.ask]);
 
   const totals = summary.data?.totals;
   /** Ganti sumber; regional asal hanya berlaku untuk internal, jadi dikosongkan saat memilih eksternal. */
@@ -255,6 +281,8 @@ export function CkpList({ initialBatchId }: CkpListProps) {
           </div>
         }
       />
+
+      <ConfirmCkpDelete target={hapus.target} deleting={hapus.deleting} onConfirm={hapus.confirm} onCancel={hapus.cancel} />
     </div>
   );
 }

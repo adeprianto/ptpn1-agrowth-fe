@@ -30,7 +30,7 @@ import { useAsyncData } from "@/hooks/useAsyncData";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { useFormValues } from "@/hooks/useFormValues";
 import { formatDateRange, formatNumber, formatRupiah } from "@/lib/format";
-import { pruneHolidays } from "@/lib/holiday-dates";
+import { countDays, pruneHolidays } from "@/lib/holiday-dates";
 import { notBefore, requireText, requireSelection } from "@/lib/validation";
 import {
   getTraining,
@@ -52,7 +52,6 @@ import {
   needsLocation,
   emptyLaporanForm,
   participantFromEmployee,
-  countDays,
   countEffectiveDays,
   JENIS_BIAYA_PELATIHAN_LABEL,
   PESAN_ADA_PESERTA_BELUM_TERDAFTAR,

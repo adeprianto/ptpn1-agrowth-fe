@@ -6,7 +6,7 @@ import { cn } from "cn";
 import { Button, ButtonLink, Card, CardHeader, Skeleton } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatRupiah } from "@/lib/format";
-import { getBatchCklCost } from "../../data/onboardingDummyApi";
+import { getBatchCklCost } from "../../api/onboardingApi";
 import { onboardingRoutes } from "../../routes";
 import { hasAnyCklCost } from "../../utils/cklCost";
 import { CklCostBreakdown } from "./CklCostBreakdown";
@@ -18,7 +18,7 @@ interface CklCostCardProps {
 }
 
 /**
- * Ringkasan biaya CKL satu batch di halaman Onboarding: total dulu, rincian
+ * Ringkasan biaya onboarding (CKL + Field Learning) satu batch di halaman Onboarding: total dulu, rincian
  * per kegiatan dan jenis biaya bisa dibuka.
  */
 export function CklCostCard({ batchId, participants }: CklCostCardProps) {
@@ -29,11 +29,11 @@ export function CklCostCard({ batchId, participants }: CklCostCardProps) {
   return (
     <Card>
       <CardHeader
-        title="Biaya CKL"
-        description="Bela Negara & CKL Holding dan CKL Sub Holding · total untuk seluruh CKP di batch ini"
+        title="Biaya Onboarding"
+        description="CKL (Bela Negara & Holding, Sub Holding) dan Field Learning · total untuk seluruh CKP di batch ini"
         action={
           <ButtonLink href={onboardingRoutes.biayaCkl(batchId)} variant="outline" size="sm" icon={Wallet}>
-            Kelola biaya CKL
+            Kelola biaya onboarding
           </ButtonLink>
         }
       />
@@ -46,11 +46,11 @@ export function CklCostCard({ batchId, participants }: CklCostCardProps) {
         )
       ) : (
         <>
-          {/* susunan sama dengan rekap di halaman Biaya CKL: total menonjol, kegiatan sebagai daftar tanpa bingkai */}
+          {/* susunan sama dengan rekap di halaman Biaya Onboarding: total menonjol, kegiatan sebagai daftar tanpa bingkai */}
           <div className="@container mt-4">
             <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] @2xl:items-center">
               <div className="rounded-xl bg-primary-50 px-4 py-3">
-                <p className="text-sm text-primary-800">Total biaya CKL</p>
+                <p className="text-sm text-primary-800">Total biaya onboarding</p>
                 <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">
                   {hasAnyCklCost(cost.activities) ? formatRupiah(cost.totals.grand_total) : "Belum diisi"}
                 </p>

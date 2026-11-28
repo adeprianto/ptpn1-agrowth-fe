@@ -34,17 +34,18 @@ const KELOMPOK_LABEL: Record<RkapGroup, string> = {
 function sumberKategori(kategori: RkapCategoryRealization): string {
   if (kategori.code === "PSDM-PLDP") return "Dari halaman PLDP";
   if (kategori.code === "BUDAYA") return "Dari laporan Program Budaya";
+  if (kategori.code === "ASSESSMENT") return "Dari halaman Assessment";
+  if (kategori.code === "ONBOARDING") return "Dari biaya CKL & Field Learning di halaman Onboarding";
+  if (kategori.code === "REKRUTMEN") return "Dari halaman Rekrutmen";
   if (kategori.input_mode === "training_selected") return "Dari laporan PSDM";
   if (kategori.input_mode === "training_derived") return "Otomatis dari biaya perjalanan dinas laporan";
   return "Belum ada form pencatatan";
 }
 
-/** Angka mata uang yang bisa kosong (anggaran belum diisi). */
-const rupiahOrDash = (value: number | null) => (value === null ? "-" : formatRupiah(value));
-
 /**
  * Halaman Realisasi RKAP: biaya per kategori RKAP beserta peserta dan jam
- * pembelajarannya, gabungan laporan PSDM, angkatan PLDP, dan Program Budaya.
+ * pembelajarannya, gabungan laporan PSDM, angkatan PLDP, Program Budaya,
+ * Assessment, biaya Onboarding (CKL & Field Learning), dan Rekrutmen.
  *
  * Anggaran & target tahun ini sengaja belum diisi, jadi kolom Anggaran / Sisa
  * tampil "-" sampai data rkap_budgets tersedia.
@@ -87,7 +88,7 @@ export default function RealisasiRkap() {
 
       <PageHeader
         title="Realisasi RKAP"
-        description="Biaya per kategori RKAP beserta peserta dan jam pembelajarannya, gabungan laporan PSDM, PLDP, dan Program Budaya"
+        description="Biaya per kategori RKAP beserta peserta dan jam pembelajarannya, gabungan laporan PSDM, PLDP, Program Budaya, Assessment, Onboarding, dan Rekrutmen"
       />
 
       {/* Filter ------------------------------------------------------------- */}
@@ -198,9 +199,9 @@ export default function RealisasiRkap() {
               <td className="px-4 py-3" colSpan={2}>
                 Total {namaPenanggung}
               </td>
-              <td className="px-4 py-3 text-right tabular-nums">{rupiahOrDash(totals.budget)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(totals.budget)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(totals.realized)}</td>
-              <td className="px-4 py-3 text-right tabular-nums">{rupiahOrDash(totals.remaining)}</td>
+              <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(totals.remaining)}</td>
               <td className="px-4 py-3 text-right tabular-nums">{formatNumber(totals.activities)}</td>
               <StatCells stats={totals} />
             </tr>
@@ -217,7 +218,7 @@ export default function RealisasiRkap() {
         <Card padding="roomy">
           <CardHeader
             title="Realisasi per Sumber Pencatatan"
-            description="Asal data: laporan PSDM, angkatan PLDP, dan laporan Program Budaya"
+            description="Asal data tiap halaman pencatatan"
           />
           <ReportTable
             className="mt-5"
@@ -322,9 +323,9 @@ function KelompokRows({
                 )}
               </p>
             </td>
-            <td className="px-4 py-3 text-right tabular-nums">{rupiahOrDash(row.budget)}</td>
+            <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(row.budget)}</td>
             <td className="px-4 py-3 text-right font-medium tabular-nums">{formatRupiah(row.realized)}</td>
-            <td className="px-4 py-3 text-right tabular-nums">{rupiahOrDash(row.remaining)}</td>
+            <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(row.remaining)}</td>
             <td className="px-4 py-3 text-right tabular-nums">{formatNumber(row.activities)}</td>
             <StatCells stats={row} />
           </tr>

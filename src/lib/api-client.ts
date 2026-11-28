@@ -4,26 +4,92 @@
  *
  * Komponen client tidak boleh mengimpor file ini — pakai @/lib/http-client.
  */
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 
 const BACKEND_URL = process.env.BACKEND_URL ?? "http://127.0.0.1:8000/api/v1";
 
-export const SESSION_COOKIE = "session_token";
+import { SESSION_COOKIE } from "@/lib/session-cookie";
 
-/** Accept JSON + token dari cookie kalau user sudah login. */
+export { SESSION_COOKIE };
+
+/**
+ * Pengganti CSRF token: request yang mengubah data hanya diterima dari
+ * halaman aplikasi ini sendiri. Browser selalu mengirim `Origin` pada
+ * POST/PUT/DELETE lintas situs, dan halaman lain tidak bisa memalsukannya.
+ * `SameSite=Lax` saja tidak menutup serangan dari subdomain lain.
+ *
+ * Tanpa `Origin` (mis. curl, request dari server) dibiarkan lewat; yang
+ * berbahaya hanya request yang dibawa browser korban, dan browser selalu
+ * mengirimnya. Host dibaca dari `x-forwarded-host` bila ada (di belakang
+ * reverse proxy); halaman lain tidak bisa mengisi header itu.
+ *
+ * @returns respons 403 bila ditolak, null bila boleh lanjut
+ */
+export function rejectCrossOrigin(request: NextRequest): NextResponse | null {
+    if (request.method === "GET" || request.method === "HEAD") return null;
+
+    const origin = request.headers.get("origin");
+    if (origin === null) return null;
+
+    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+    let originHost: string | null = null;
+    try {
+        originHost = new URL(origin).host;
+    } catch {
+        // "null" (mis. dari iframe sandbox) atau nilai rusak: ditolak
+    }
+
+    if (originHost !== null && originHost === host) return null;
+
+    return NextResponse.json(
+        { success: false, message: "Permintaan ditolak: asal halaman tidak dikenal.", data: null },
+        { status: 403 },
+    );
+}
+
+/**
+ * Accept JSON + token dari cookie kalau user sudah login.
+ *
+ * Alamat pengunjung ikut diteruskan lewat X-Forwarded-For. Tanpa itu backend
+ * hanya melihat alamat server ini, sehingga pembatas percobaan login tidak
+ * bisa membedakan satu pengunjung dari yang lain. Backend hanya mempercayai
+ * header ini dari alamat di TRUSTED_PROXIES-nya; nilainya sendiri diisi oleh
+ * reverse proxy di depan aplikasi (atau oleh Next.js bila tidak ada).
+ */
 async function authHeaders(): Promise<Record<string, string>> {
     const token = (await cookies()).get(SESSION_COOKIE)?.value;
+    const incoming = await headers();
+    const forwardedFor = incoming.get("x-forwarded-for");
+    // browser pengunjung, supaya log keamanan backend tidak hanya mencatat "node"
+    const userAgent = incoming.get("user-agent");
 
     return {
         Accept: "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(forwardedFor ? { "X-Forwarded-For": forwardedFor } : {}),
+        ...(userAgent ? { "User-Agent": userAgent } : {}),
     };
 }
 
 /** Header standar untuk body JSON. */
 async function backendHeaders(): Promise<HeadersInit> {
     return { ...(await authHeaders()), "Content-Type": "application/json" };
+}
+
+/**
+ * Endpoint hanya boleh berupa segmen huruf/angka/`-`/`_`, mis. "/onboarding/batches/5".
+ * `[id]` dari URL sudah di-decode Next, jadi "..%2Fauth-logs" tiba sebagai
+ * "../auth-logs" dan fetch akan pindah ke endpoint backend lain. `..`, `%`, `\`,
+ * `?` dan `#` tertolak di sini.
+ */
+export function rejectUnsafeEndpoint(endpoint: string): NextResponse | null {
+    if (/^(\/[\w-]+)+$/.test(endpoint)) return null;
+
+    return NextResponse.json(
+        { success: false, message: "Alamat tidak valid.", data: null },
+        { status: 400 },
+    );
 }
 
 /** Respons 502 seragam saat backend tidak bisa dihubungi. */
@@ -65,6 +131,9 @@ export async function callBackend<T>(
  *   }
  */
 export async function forward(request: NextRequest, endpoint: string) {
+    const rejected = rejectCrossOrigin(request) ?? rejectUnsafeEndpoint(endpoint);
+    if (rejected) return rejected;
+
     const hasBody = request.method !== "GET" && request.method !== "DELETE";
 
     try {
@@ -93,6 +162,9 @@ export async function forward(request: NextRequest, endpoint: string) {
  * boundary multipart-nya sendiri.
  */
 export async function forwardFormData(request: NextRequest, endpoint: string) {
+    const rejected = rejectCrossOrigin(request) ?? rejectUnsafeEndpoint(endpoint);
+    if (rejected) return rejected;
+
     try {
         const response = await fetch(`${BACKEND_URL}${endpoint}${request.nextUrl.search}`, {
             method: request.method,
@@ -114,6 +186,9 @@ export async function forwardFormData(request: NextRequest, endpoint: string) {
  * nama filenya. Kalau backend menolak, balasannya tetap JSON `{ success, message }`.
  */
 export async function forwardFile(request: NextRequest, endpoint: string) {
+    const rejected = rejectCrossOrigin(request) ?? rejectUnsafeEndpoint(endpoint);
+    if (rejected) return rejected;
+
     try {
         const response = await fetch(`${BACKEND_URL}${endpoint}${request.nextUrl.search}`, {
             method: request.method,

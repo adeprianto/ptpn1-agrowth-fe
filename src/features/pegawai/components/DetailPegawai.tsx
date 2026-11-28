@@ -16,6 +16,7 @@ import {
   User,
 } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { DataContohNotice } from "@/components/shared/DataContohNotice";
 import { DetailPageState } from "@/components/shared/DetailPageState";
 import { MetricCard } from "@/components/shared/MetricCard";
 import { useAsyncData } from "@/hooks/useAsyncData";
@@ -185,6 +186,7 @@ export function DetailPegawai({ id }: DetailPegawaiProps) {
 
         <div className="space-y-5">
           {/* DUMMY — master kompetensi & penilaian belum ada di backend */}
+          <DataContohNotice bagian="Profil kompetensi" />
           <ProfilKompetensiCard
             standarJabatan={pegawai.jabatan ?? "-"}
             rows={kompetensiDummy}

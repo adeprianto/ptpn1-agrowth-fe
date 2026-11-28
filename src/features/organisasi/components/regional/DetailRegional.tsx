@@ -2,6 +2,7 @@
 
 import { ListChecks, Network, User, Wallet } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { DataContohNotice } from "@/components/shared/DataContohNotice";
 import { DetailPageState } from "@/components/shared/DetailPageState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { MetricCard } from "@/components/shared/MetricCard";
@@ -57,6 +58,8 @@ export function DetailRegional({ id }: DetailRegionalProps) {
         title={regional.nama}
         description={`${regional.kode} · Ringkasan organisasi, SDM, dan pengembangan di wilayah kerja ini.`}
       />
+
+      <DataContohNotice bagian="Realisasi anggaran dan daftar pengajuan menunggu validasi" />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard label="Jumlah Unit" value={regional.jumlahUnit} icon={Network} />

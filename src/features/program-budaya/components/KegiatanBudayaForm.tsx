@@ -11,10 +11,8 @@ import {
   CardHeader,
   Field,
   Input,
-  SearchableSelect,
   Select,
   Textarea,
-  type SelectOption,
 } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useAuth } from "@/hooks/useAuth";
@@ -22,7 +20,6 @@ import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { useFormValues } from "@/hooks/useFormValues";
 import { effectiveDays, pruneHolidays } from "@/lib/holiday-dates";
 import { notBefore, requireSelection, requireText } from "@/lib/validation";
-import { searchVendorOptions } from "@/features/penyelenggara-pelatihan/api/vendor";
 import { createKegiatan, getKegiatan, getProgramBudayaList, updateKegiatan } from "../api/budaya";
 import {
   emptyKegiatanForm,
@@ -39,7 +36,6 @@ const FIELD_MAP = {
   culture_program_id: "programId",
   category: "kategori",
   name: "nama",
-  vendor_id: "penyelenggaraId",
   description: "deskripsi",
   start_date: "mulai",
   end_date: "selesai",
@@ -53,15 +49,9 @@ interface KegiatanBudayaFormProps {
   programId?: string;
 }
 
-/** Penyelenggara boleh kosong: "Tanpa penyelenggara" ditaruh paling atas daftar awal. */
-async function cariPenyelenggaraOpsional(query: string, signal: AbortSignal): Promise<SelectOption[]> {
-  const options = await searchVendorOptions(query, signal);
-  return query ? options : [{ value: "", label: "Tanpa penyelenggara" }, ...options];
-}
-
 /**
- * Form tambah/ubah kegiatan budaya: program, kategori, nama, penyelenggara,
- * dan jadwalnya. Jumlah peserta, jam, dan biaya tidak diisi di sini — itu
+ * Form tambah/ubah kegiatan budaya: program, kategori, nama, dan jadwalnya.
+ * Penyelenggara tidak ditanyakan karena data sumbernya tidak mencatat vendor. Jumlah peserta, jam, dan biaya tidak diisi di sini — itu
  * dilaporkan per entity di halaman detail kegiatan.
  */
 export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBudayaFormProps) {
@@ -213,24 +203,6 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
               disabled={saving}
               placeholder="Cth. Culture Booster Batch 3"
               onChange={(event) => setField("nama", event.target.value)}
-            />
-          </Field>
-
-          <Field
-            label="Penyelenggara"
-            error={errors.penyelenggaraId}
-            hint="Opsional. Kosongkan kalau diselenggarakan sendiri."
-          >
-            <SearchableSelect
-              value={values.penyelenggaraId}
-              selectedLabel={detail.data?.penyelenggara}
-              invalid={Boolean(errors.penyelenggaraId)}
-              disabled={saving}
-              placeholder="Tanpa penyelenggara"
-              searchPlaceholder="Cari nama, kota, atau email penyelenggara..."
-              emptyMessage="Penyelenggara tidak ditemukan"
-              loadOptions={cariPenyelenggaraOpsional}
-              onChange={(value) => setField("penyelenggaraId", value)}
             />
           </Field>
 

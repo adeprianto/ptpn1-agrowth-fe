@@ -1,3 +1,4 @@
+import { DataContohNotice } from "@/components/shared/DataContohNotice";
 import { DashboardHeading } from "./DashboardHeading";
 import { DashboardSection } from "./DashboardSection";
 import { DashboardCard } from "./DashboardCard";
@@ -38,6 +39,8 @@ export function DashboardOverview() {
           "Biaya · Peserta · Jam Pembelajaran",
         ]}
       />
+
+      <DataContohNotice bagian="Seluruh angka dan grafik di dashboard ini" />
 
       {/* 1. Ringkasan eksekutif */}
       <DashboardSection

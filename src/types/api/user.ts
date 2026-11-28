@@ -14,5 +14,7 @@ export interface UserResource {
 /** AuthController@login */
 export interface LoginResponse {
   token: string;
+  /** Saat token berhenti berlaku (ISO 8601). */
+  expires_at?: string;
   user: UserResource;
 }

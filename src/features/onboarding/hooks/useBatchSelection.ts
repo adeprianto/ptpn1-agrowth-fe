@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAsyncData } from "@/hooks/useAsyncData";
-import { getBatches } from "../data/onboardingDummyApi";
+import { getBatches } from "../api/onboardingApi";
 import type { BatchListItem } from "../types/onboarding";
 
 /** Batch bawaan: yang sedang berjalan, kalau tidak ada yang terbaru. */

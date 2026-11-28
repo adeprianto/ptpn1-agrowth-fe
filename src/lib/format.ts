@@ -30,6 +30,19 @@ export function formatRupiah(value: number | null | undefined): string {
 }
 
 /**
+ * Teks nominal Rupiah -> angka rupiah utuh sebagai digit, tanpa sen.
+ * "1.500.000,00" / "1,500,000" / "1,500,000.00" / "Rp 1.500.000,-" -> "1500000".
+ * Titik dianggap desimal hanya setelah kelompok ",000" (format Inggris): titik
+ * lain adalah pemisah ribuan, mis. "1.50" saat menghapus angka di "1.500" -> "150".
+ */
+export function amountDigits(text: string): string {
+  return text
+    .replace(/,\d{1,2}\s*$/, "")
+    .replace(/(,\d{3})\.\d{1,2}\s*$/, "$1")
+    .replace(/\D/g, "");
+}
+
+/**
  * "2026-07-18" -> "18 Juli 2026" (long) / "18 Jul 2026" (short).
  * Diparse manual supaya tanggalnya tidak bergeser karena timezone.
  */
@@ -53,6 +66,12 @@ export function formatDateRange(
 ): string {
   if (!mulai && !selesai) return "-";
   return `${formatDate(mulai, "short")} - ${formatDate(selesai, "short")}`;
+}
+
+/** Tanggal lokal (WIB di browser) sebagai "YYYY-MM-DD"; toISOString() memakai UTC dan bisa mundur sehari. */
+export function todayIso(now: Date = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
 /** Selisih dari tanggal ISO sampai hari ini, mis. "29 Thn 8 Bln" */

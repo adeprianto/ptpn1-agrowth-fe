@@ -2,6 +2,7 @@
 
 import { useRef, type ChangeEvent } from "react";
 import { cn } from "cn";
+import { amountDigits } from "@/lib/format";
 import { Input, type InputProps } from "./Input";
 
 /** "7500000" -> "7.500.000" (titik ribuan Rupiah); kosong tetap kosong. */
@@ -9,9 +10,9 @@ function formatDigits(digits: string): string {
   return digits === "" ? "" : Number(digits).toLocaleString("id-ID");
 }
 
-/** "Rp 7.500.000" / "7.500.000" / "7500000" -> "7500000"; buang nol di depan. */
+/** "Rp 7.500.000" / "7.500.000,00" / "7500000" -> "7500000"; buang desimal dan nol di depan. */
 function toDigits(text: string): string {
-  return text.replace(/\D/g, "").replace(/^0+(?=\d)/, "");
+  return amountDigits(text).replace(/^0+(?=\d)/, "");
 }
 
 type CurrencyInputProps = Omit<InputProps, "value" | "onChange" | "type"> & {

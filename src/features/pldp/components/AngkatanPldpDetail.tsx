@@ -8,18 +8,16 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Alert, Badge, ButtonLink, Card, CardHeader, Field, StaticValue } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
-import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
-import { countHolidaysWithin, formatDateLabel } from "@/lib/holiday-dates";
+import { formatDate, formatNumber, formatRupiah, todayIso } from "@/lib/format";
+import { countDays, countHolidaysWithin, formatDateLabel } from "@/lib/holiday-dates";
 import { PesertaPldpTable } from "./PesertaPldpTable";
 import { getAngkatan } from "../api/pldp";
 import {
-  countDays,
   JENIS_PEMBELAJARAN,
   programTone,
   punyaBiaya,
   STATUS_TAHAP,
   statusOf,
-  todayIso,
   type TahapPldp,
 } from "../model/pldp";
 
@@ -66,7 +64,7 @@ function TahapCard({
       <p className="mt-3 text-sm text-slate-700">
         {tahap.mulai ? `${formatDate(tahap.mulai)} – ${formatDate(tahap.selesai)}` : "-"}
       </p>
-      {hari !== null && (
+      {hari > 0 && (
         <p className="mt-1 text-xs text-slate-500">
           {libur.length > 0
             ? `${formatNumber(tahap.hariEfektif)} hari efektif dari ${formatNumber(hari)} hari`

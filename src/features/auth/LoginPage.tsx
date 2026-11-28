@@ -7,6 +7,7 @@ import { Alert, Button, Field, Input } from "@/components/ui";
 import Image from "next/image";
 import { apiPost } from "@/lib/http-client";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
+import { safeCallbackUrl } from "@/lib/safe-callback-url";
 import { mustBeEmail, requireText } from "@/lib/validation";
 
 export function LoginPage() {
@@ -42,8 +43,7 @@ export function LoginPage() {
       });
 
       // data user diambil ulang di server oleh layout dashboard
-      const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
-      router.replace(callbackUrl);
+      router.replace(safeCallbackUrl(searchParams.get("callbackUrl"), window.location.origin));
     },
   });
 
@@ -198,7 +198,7 @@ export function LoginPage() {
               </label>
               <span className="flex items-center gap-1.5 text-xs text-slate-500">
                 <Lock className="h-3.5 w-3.5" />
-                Sesi 12 jam
+                Sesi 90 Menit
               </span>
             </div>
 
@@ -208,7 +208,7 @@ export function LoginPage() {
               loading={saving}
               className="bg-primary-800 py-3 font-semibold hover:bg-primary-900"
             >
-              {saving ? "Memproses..." : "Masuk ke Dashboard"}
+              {saving ? "Loading..." : "Masuk ke Dashboard"}
               {!saving && <ArrowRight className="h-4 w-4" />}
             </Button>
           </form>

@@ -4,13 +4,11 @@ import { callBackend } from "@/lib/api-client";
 import { getPlacementRegional, levelBodLabel } from "@/features/pegawai/model/pegawai";
 import { toTraining } from "@/features/program-pelatihan/model/pelatihan";
 import { toAuthUser } from "@/types/auth";
-import type { EmployeeResource } from "@/types/api/employee";
+import type { EmployeeReferenceRow } from "@/types/api/employee";
 import type { TrainingResource } from "@/types/api/training";
 import type { ApiResponse } from "@/types/api/response";
 import type { UserResource } from "@/types/api/user";
 
-/** Karyawan diambil per halaman sebanyak ini (backend tidak membatasi). */
-const PER_PAGE = 2000;
 /** Jumlah baris kosong yang disiapkan untuk diisi user. */
 const DATA_ROWS = 500;
 
@@ -41,7 +39,7 @@ const THIN_BORDER: Partial<ExcelJS.Borders> = {
  * jelas file ini untuk pelatihan apa.
  *
  * Cakupan karyawan (HO / Regional / Unit) sudah dibatasi backend sesuai token
- * sesi, jadi di sini cukup memanggil endpoint yang sama dengan tabel karyawan.
+ * sesi; /employees/reference memakai cakupan yang sama dengan tabel karyawan.
  */
 export async function GET(request: NextRequest) {
   const trainingId = request.nextUrl.searchParams.get("training_id");
@@ -73,31 +71,29 @@ export async function GET(request: NextRequest) {
     const firstDataRow = headerRow + 1;
     const lastDataRow = headerRow + DATA_ROWS;
 
-    // 2. Seluruh karyawan dalam cakupan user (loop semua halaman) -------------
-    //    Diurutkan per NIK (unik) supaya tidak ada baris terlewat/ganda antar halaman.
-    const employees: EmployeeResource[] = [];
-    let page = 1;
-    let lastPage = 1;
-    do {
-      const res = await callBackend<ApiResponse<EmployeeResource[]>>(
-        `/employees?per_page=${PER_PAGE}&page=${page}&sort=nik&direction=asc`,
-      );
-      if (res.status !== 200) {
-        return NextResponse.json(res.body, { status: res.status });
-      }
-      employees.push(...res.body.data);
-      lastPage = res.body.meta?.last_page ?? 1;
-      page++;
-    } while (page <= lastPage);
+    // 2. Seluruh karyawan dalam cakupan user, satu panggilan, urut NIK -------
+    const res = await callBackend<ApiResponse<EmployeeReferenceRow[]>>("/employees/reference");
+    if (res.status !== 200) {
+      return NextResponse.json(res.body, { status: res.status });
+    }
+    const employees = res.body.data;
 
     // 3. Daftar acuan sederhana -----------------------------------------------
     const acuan = employees.map((employee) => ({
       nik: employee.nik,
-      nama: employee.nama_lengkap || employee.name,
-      regional: getPlacementRegional(employee.entity),
-      unit: employee.entity?.name ?? "-",
-      jabatan: employee.jabatan?.name ?? "-",
-      bodLevel: levelBodLabel(employee.jabatan?.level_bod ?? null),
+      nama: employee.nama,
+      regional: getPlacementRegional(
+        employee.entity_type && employee.entity_name
+          ? {
+              type: employee.entity_type,
+              name: employee.entity_name,
+              parent: employee.parent_name ? { name: employee.parent_name } : null,
+            }
+          : null,
+      ),
+      unit: employee.entity_name ?? "-",
+      jabatan: employee.jabatan ?? "-",
+      bodLevel: levelBodLabel(employee.level_bod),
     }));
 
     // 4. Label "Regional" & "Unit" di kepala template, sesuai role ------------
@@ -110,7 +106,7 @@ export async function GET(request: NextRequest) {
       regionalLabel = `Kantor ${user.officeName}`;
       unitLabel = "Seluruh Unit";
     } else {
-      regionalLabel = employees[0]?.entity?.parent?.name ?? "-";
+      regionalLabel = employees[0]?.parent_name ?? "-";
       unitLabel = user.officeName;
     }
 

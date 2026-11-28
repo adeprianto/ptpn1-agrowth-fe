@@ -98,6 +98,8 @@ export function SearchableSelect({
       () => {
         load(query.trim(), controller.signal)
           .then((items) => {
+            // loader yang mengabaikan signal: hasil pencarian lama jangan menimpa yang baru
+            if (controller.signal.aborted) return;
             setRemote({ query, items });
             setError(false);
           })

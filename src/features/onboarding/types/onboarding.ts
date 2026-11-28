@@ -6,8 +6,7 @@ export type OnboardingPhase =
   | "field_learning"
   | "project_assignment"
   | "ojt"
-  | "appointment"
-  | "realization";
+  | "appointment";
 
 /** Tahap yang punya jadwal & dihitung progress-nya per CKP (tanpa `previous`). */
 export type ScheduledPhase = Exclude<OnboardingPhase, "previous">;
@@ -27,15 +26,14 @@ export type Religion =
   | "hindu"
   | "buddha"
   | "konghucu";
-// TODO: lengkapi dari Excel (enum Strata di backend masih TODO)
-export type Strata = "d3" | "d4" | "s1" | "s2";
-// TODO: lengkapi dari Excel (enum OnboardingField di backend masih TODO)
+// TODO: lengkapi dari Excel (enum Strata di backend masih sementara)
+export type Strata = "slta" | "diploma" | "d3" | "d4" | "s1" | "s2";
+/** App\Enums\OnboardingField; label diambil dari GET /onboarding/options. */
 export type OnboardingField =
   | "tanaman"
-  | "teknik"
-  | "pengolahan"
+  | "teknik_pengolahan"
   | "keuangan"
-  | "sdm_umum";
+  | "personalia";
 export type Gender = "L" | "P";
 /** 1 = lokasi awal, 2 = dipindah ke (hanya FL, PA & OJT). */
 export type PlacementSequence = 1 | 2;
@@ -50,32 +48,6 @@ export interface IdName {
   id: number;
   name: string;
 }
-
-// ============================================================
-// Wrapper response (trait ApiResponse)
-// ============================================================
-export interface ApiResponse<T> {
-  success: boolean;
-  message: string;
-  data: T;
-}
-
-// TODO: cocokkan dengan bentuk asli successPaginated() di ApiResponse.php
-export interface PaginationMeta {
-  current_page: number;
-  last_page: number;
-  per_page: number;
-  total: number;
-  from: number | null;
-  to: number | null;
-}
-
-export interface PaginatedData<T> {
-  data: T[];
-  meta: PaginationMeta;
-}
-
-export type ApiPaginatedResponse<T> = ApiResponse<PaginatedData<T>>;
 
 /** Bentuk error 422 Laravel: { field: [pesan] } */
 export type ValidationErrors = Record<string, string[]>;
@@ -99,7 +71,7 @@ export interface BatchListItem {
   end_date: string | null;
   participants_count: number;
   current_phase: Option<BatchPhase> | null;
-  /** Total biaya dua kegiatan CKL; null kalau belum ada biaya yang diisi */
+  /** Total biaya onboarding (CKL + Field Learning); null kalau belum ada biaya yang diisi */
   ckl_cost_total: number | null;
 }
 
@@ -109,6 +81,8 @@ export interface BatchDetail {
   status: Option<BatchStatus>;
   calendar_year: string | null;
   phases: BatchPhaseSchedule[];
+  /** Hanya ada di GET detail; batch baru bisa dihapus kalau 0 */
+  participants_count?: number;
 }
 
 export interface BatchPayload {
@@ -145,14 +119,14 @@ export interface OnboardingSummary {
   };
   calendar: CalendarItem[];
   phase_progress: { phase: ScheduledPhase; label: string; filled: number }[];
-  realization_differs_count: number;
   by_field: {
     value: OnboardingField;
     label: string;
     internal: number;
     eksternal: number;
   }[];
-  realization_by_regional: { regional: IdName; count: number }[];
+  /** Jumlah CKP per regional lokasi pengangkatan */
+  appointment_by_regional: { regional: IdName; count: number }[];
 }
 
 // ============================================================
@@ -163,7 +137,8 @@ export interface ParticipantListItem {
   nik_sap: string;
   nama_lengkap: string;
   jenis_kelamin: Gender;
-  umur: number;
+  /** null bila tanggal lahir belum diisi (data impor) */
+  umur: number | null;
   current_field: Option<OnboardingField> | null;
   recruitment_source: Option<RecruitmentSource>;
   origin: {
@@ -194,8 +169,6 @@ export interface ParticipantProgressPhase {
   label: string;
   schedule: { start_date: string | null; end_date: string | null };
   locations: ParticipantLocation[];
-  /** Hanya ada di tahap `realization`. */
-  differs_from_appointment?: boolean;
 }
 
 export interface ParticipantOrigin {
@@ -203,6 +176,7 @@ export interface ParticipantOrigin {
   entity: IdName | null;
   regional: IdName | null;
   commodity: string | null;
+  entity_operational_id: number | null;
 }
 
 export interface ParticipantDetail {
@@ -210,14 +184,15 @@ export interface ParticipantDetail {
   batch: IdName | null;
   employee_id: number | null;
   nik_sap: string;
-  nik: string;
+  /** Data impor Excel bisa belum lengkap: NIK KTP, kelahiran, agama, strata, dan alamat boleh kosong */
+  nik: string | null;
   nama_lengkap: string;
   jenis_kelamin: Gender;
-  tempat_lahir: string;
-  tanggal_lahir: string;
-  umur: number;
-  agama: Option<Religion>;
-  strata: Option<Strata>;
+  tempat_lahir: string | null;
+  tanggal_lahir: string | null;
+  umur: number | null;
+  agama: Option<Religion> | null;
+  strata: Option<Strata> | null;
   jurusan: string | null;
   universitas: string | null;
   previous_field: Option<OnboardingField> | null;
@@ -226,10 +201,10 @@ export interface ParticipantDetail {
   recruitment_origin: string | null;
   /** null untuk eksternal */
   origin: ParticipantOrigin | null;
-  ktp_address: string;
-  domicile_address: string;
-  phone: string;
-  /** Selalu 5 tahap; tahap kosong punya locations: [] */
+  ktp_address: string | null;
+  domicile_address: string | null;
+  phone: string | null;
+  /** Selalu 4 tahap; tahap kosong punya locations: [] */
   progress: ParticipantProgressPhase[];
 }
 
@@ -239,13 +214,14 @@ export interface ParticipantPayload {
   employee_id?: number | null;
   recruitment_origin?: string | null;
   nik_sap: string;
-  nik: string;
+  nik: string | null;
   nama_lengkap: string;
   jenis_kelamin: Gender;
-  tempat_lahir: string;
-  tanggal_lahir: string;
-  agama: Religion;
-  strata: Strata;
+  /** Wajib saat tambah; boleh null saat edit (data impor yang belum lengkap) */
+  tempat_lahir: string | null;
+  tanggal_lahir: string | null;
+  agama: Religion | null;
+  strata: Strata | null;
   jurusan?: string | null;
   universitas?: string | null;
   previous_field?: OnboardingField | null;
@@ -253,9 +229,9 @@ export interface ParticipantPayload {
   previous_entity_id?: number | null;
   previous_entity_operational_id?: number | null;
   previous_position_title_id?: number | null;
-  ktp_address: string;
-  domicile_address: string;
-  phone: string;
+  ktp_address: string | null;
+  domicile_address: string | null;
+  phone: string | null;
 }
 
 export interface ParticipantListParams {
@@ -286,15 +262,14 @@ export interface ProgressRow {
   recruitment_source: RecruitmentSource;
   cells: Record<ScheduledPhase, ProgressCell[]>;
   step: number;
-  realization_differs: boolean;
 }
 
 export interface ProgressParams {
   batch_id?: number;
   search?: string;
   last_phase?: ScheduledPhase;
-  realization_regional_id?: number;
-  realization_differs?: boolean;
+  /** regional lokasi pengangkatan */
+  appointment_regional_id?: number;
   page?: number;
   per_page?: number;
 }
@@ -333,7 +308,7 @@ export interface PlacementSheetRow {
 
 export interface PlacementSheet {
   batch: IdName;
-  /** Jadwal lima tahap CKP (tanpa CKL) */
+  /** Jadwal empat tahap CKP (tanpa CKL) */
   schedules: BatchPhaseSchedule[];
   rows: PlacementSheetRow[];
 }
@@ -365,13 +340,23 @@ export interface OnboardingOptions {
   batch_statuses: Option<BatchStatus>[];
 }
 
+/** Unit untuk dropdown lokasi; diambil dari GET /api/units. */
+export interface EntityOptionItem {
+  id: number;
+  name: string;
+  regional: IdName | null;
+  /** Fasilitas unit; lebih dari satu = pengguna memilih komoditasnya */
+  operationals: { id: number; commodity: string }[];
+}
+
 export interface EmployeeLookupItem {
   employee_id: number;
   nik_sap: string;
   nama_lengkap: string;
-  jenis_kelamin: Gender;
-  tempat_lahir: string;
-  tanggal_lahir: string;
+  /** Data SAP bisa belum lengkap */
+  jenis_kelamin: Gender | null;
+  tempat_lahir: string | null;
+  tanggal_lahir: string | null;
   position_title: IdName | null;
   entity: IdName | null;
   entity_operational: { id: number; commodity: string | null } | null;
@@ -379,10 +364,10 @@ export interface EmployeeLookupItem {
 }
 
 // ============================================================
-// Biaya CKL — GET/PUT /onboarding/batches/{id}/ckl-costs
+// Biaya Onboarding (CKL + Field Learning) — GET/PUT /onboarding/batches/{id}/ckl-costs
 // ============================================================
-/** Dua kegiatan di tahap Corporate Knowledge Learning. */
-export type CklActivityKey = "bela_negara_holding" | "sub_holding";
+/** Dua kegiatan tahap Corporate Knowledge Learning, lalu Field Learning. */
+export type CklActivityKey = "bela_negara_holding" | "sub_holding" | "field_learning";
 
 export interface CklOtherCost {
   name: string;

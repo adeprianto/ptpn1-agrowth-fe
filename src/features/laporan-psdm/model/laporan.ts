@@ -26,7 +26,9 @@ import type {
 } from "@/types/api/training-realization";
 import { toPesertaPerEntity, type PesertaPerEntity } from "@/features/organisasi/model/entity";
 import { getPlacementRegional, type Pegawai } from "@/features/pegawai/model/pegawai";
+import { evenShare } from "@/lib/even-share";
 import { effectiveDays } from "@/lib/holiday-dates";
+import { isEqualDeep } from "@/lib/is-equal-deep";
 
 export type JenisBiayaPelatihan = LearningCostType;
 
@@ -126,7 +128,31 @@ export interface Peserta {
   belumTerdaftar?: boolean;
   /** Id peserta belum terdaftar, untuk tautan ke halaman riwayatnya */
   belumTerdaftarId?: string;
+  /** Total jam yang tersimpan di server; hanya ada pada peserta laporan yang diedit */
+  jamTersimpan?: JamPeserta;
 }
+
+/** Total jam satu peserta selama pelatihan, per jenis pembelajaran. */
+export interface JamPeserta {
+  experiental_learning_hours: number;
+  social_learning_hours: number;
+  formal_learning_hours: number;
+}
+
+/** Isian yang menentukan jam peserta; dibandingkan dengan `jamAsal` saat simpan. */
+type IsianJam = Pick<
+  LaporanFormValues,
+  "tanggalMulai" | "tanggalAkhir" | "tanggalLibur" | "jamExperiential" | "jamSocial" | "jamFormal"
+>;
+
+const isianJam = (form: IsianJam): IsianJam => ({
+  tanggalMulai: form.tanggalMulai,
+  tanggalAkhir: form.tanggalAkhir,
+  tanggalLibur: form.tanggalLibur,
+  jamExperiential: form.jamExperiential,
+  jamSocial: form.jamSocial,
+  jamFormal: form.jamFormal,
+});
 
 /** Kolom biaya per peserta yang bisa diubah di tabel. */
 export type BiayaPesertaField = "biayaTransport" | "biayaPerDiem" | "biayaPenginapan";
@@ -153,6 +179,11 @@ export interface LaporanFormValues {
   /** Per peserta: biaya SATU peserta. Per kegiatan: biaya seluruh kegiatan. */
   biayaPelatihan: string;
   peserta: Peserta[];
+  /**
+   * Isian jam & tanggal saat laporan dibuka untuk diedit. Selama sama, jam
+   * tersimpan tiap peserta dikirim apa adanya (lihat `toTrainingRealizationPayload`).
+   */
+  jamAsal?: IsianJam;
 }
 
 export const emptyLaporanForm: LaporanFormValues = {
@@ -190,18 +221,6 @@ export function toNumber(text: string): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-/**
- * Jumlah hari pelatihan, tanggal mulai & akhir ikut dihitung.
- * Contoh: 16 s/d 18 Maret -> 3 hari. Tanggal belum lengkap -> 0.
- */
-export function countDays(tanggalMulai: string, tanggalAkhir: string): number {
-  if (!tanggalMulai || !tanggalAkhir) return 0;
-
-  const satuHari = 24 * 60 * 60 * 1000;
-  const selisih = Date.parse(tanggalAkhir) - Date.parse(tanggalMulai);
-  return selisih >= 0 ? Math.round(selisih / satuHari) + 1 : 0;
-}
-
 /** Hari efektif pelatihan: hari kalender dikurangi tanggal libur. */
 export function countEffectiveDays(
   form: Pick<LaporanFormValues, "tanggalMulai" | "tanggalAkhir" | "tanggalLibur">,
@@ -222,11 +241,7 @@ export function learningCostShare(
   jumlahPeserta: number,
   index: number,
 ): number {
-  if (jenis === "per_person") return nominal;
-  if (jumlahPeserta === 0) return 0;
-
-  const bagian = Math.floor(nominal / jumlahPeserta);
-  return bagian + (index < nominal % jumlahPeserta ? 1 : 0);
+  return jenis === "per_person" ? nominal : evenShare(nominal, jumlahPeserta, index);
 }
 
 /** Total biaya pelatihan seluruh peserta (sebelum biaya perjalanan dinas). */
@@ -321,6 +336,11 @@ function toParticipant(detail: TrainingRealizationDetailResource): Peserta {
     biayaTransport: detail.transport_cost,
     biayaPerDiem: detail.perdiem_cost,
     biayaPenginapan: detail.accomodation_cost,
+    jamTersimpan: {
+      experiental_learning_hours: detail.experiental_learning_hours,
+      social_learning_hours: detail.social_learning_hours,
+      formal_learning_hours: detail.formal_learning_hours,
+    },
   };
 }
 
@@ -352,7 +372,7 @@ export function toTrainingRealizationFormValues(
       ? details.reduce((jumlah, detail) => jumlah + detail.learning_cost, 0)
       : pertama?.learning_cost;
 
-  return {
+  const values: LaporanFormValues = {
     tanggalMulai: resource.start_date,
     tanggalAkhir: resource.end_date,
     tanggalLibur: resource.holiday_dates ?? [],
@@ -369,6 +389,8 @@ export function toTrainingRealizationFormValues(
     biayaPelatihan: biayaPelatihan === undefined ? "" : String(biayaPelatihan),
     peserta: details.map(toParticipant),
   };
+
+  return { ...values, jamAsal: isianJam(values) };
 }
 
 /** Isian form -> body POST/PUT /api/training-realizations. */
@@ -386,6 +408,15 @@ export function toTrainingRealizationPayload(
   const adaLokasi = needsLocation(form.metode);
   // tahun & bulan laporan mengikuti tanggal mulai, mis. "2026-03-16" -> 2026, 3
   const [tahun, bulan] = form.tanggalMulai.split("-").map(Number);
+  // Jam/hari di form dibulatkan dari peserta pertama, sedangkan hasil upload
+  // bisa berbeda per peserta atau tidak habis dibagi hari. Selama jam & tanggal
+  // tidak diubah, jam tersimpan dipakai supaya simpan ulang tidak mengubahnya.
+  const jamTetap = form.jamAsal !== undefined && isEqualDeep(form.jamAsal, isianJam(form));
+  const jamDariForm: JamPeserta = {
+    experiental_learning_hours: jamExperiential * hari,
+    social_learning_hours: jamSocial * hari,
+    formal_learning_hours: jamFormal * hari,
+  };
 
   return {
     training_id: Number(trainingId),
@@ -405,9 +436,7 @@ export function toTrainingRealizationPayload(
     details: form.peserta.map((peserta, index) => ({
       employee_id: Number(peserta.pegawaiId),
       // yang disimpan backend adalah total jam selama pelatihan
-      experiental_learning_hours: jamExperiential * hari,
-      social_learning_hours: jamSocial * hari,
-      formal_learning_hours: jamFormal * hari,
+      ...(jamTetap && peserta.jamTersimpan ? peserta.jamTersimpan : jamDariForm),
       learning_cost: learningCostShare(form.jenisBiaya, biayaPelatihan, jumlahPeserta, index),
       transport_cost: peserta.biayaTransport,
       perdiem_cost: peserta.biayaPerDiem,

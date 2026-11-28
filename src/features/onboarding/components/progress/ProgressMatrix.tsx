@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { AlertTriangle } from "lucide-react";
 import { cn } from "cn";
 import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
 import type { ProgressCell, ProgressRow, ScheduledPhase } from "../../types/onboarding";
@@ -17,7 +16,6 @@ const COLUMNS: { phase: ScheduledPhase; sequence: 1 | 2 }[] = [
   { phase: "ojt", sequence: 1 },
   { phase: "ojt", sequence: 2 },
   { phase: "appointment", sequence: 1 },
-  { phase: "realization", sequence: 1 },
 ];
 
 const HEAD_CELL = "whitespace-nowrap px-3 py-2.5 text-left text-xs font-medium";
@@ -76,7 +74,6 @@ export function ProgressMatrix({ rows, loading = false, batchId }: ProgressMatri
             <th colSpan={2} className={cn(HEAD_CELL, "border-l border-primary-800")}><PhaseHead batchId={batchId} phase="project_assignment">Project Assignment</PhaseHead></th>
             <th colSpan={2} className={cn(HEAD_CELL, "border-l border-primary-800")}><PhaseHead batchId={batchId} phase="ojt">OJT</PhaseHead></th>
             <th rowSpan={2} className={cn(HEAD_CELL, "border-l border-primary-800")}><PhaseHead batchId={batchId} phase="appointment">Pengangkatan</PhaseHead></th>
-            <th rowSpan={2} className={cn(HEAD_CELL, "border-l border-primary-800")}><PhaseHead batchId={batchId} phase="realization">Realisasi</PhaseHead></th>
             <th rowSpan={2} className={cn(HEAD_CELL, "border-l border-primary-800 w-32")}>Progress</th>
           </tr>
           <tr className="border-b border-primary-950">
@@ -111,7 +108,6 @@ export function ProgressMatrix({ rows, loading = false, batchId }: ProgressMatri
                 </td>
                 {COLUMNS.map(({ phase, sequence }) => {
                   const cell = row.cells[phase].find((c) => c.sequence === sequence);
-                  const differs = phase === "realization" && row.realization_differs;
                   const isSecond = sequence === 2;
                   return (
                     <td
@@ -119,20 +115,11 @@ export function ProgressMatrix({ rows, loading = false, batchId }: ProgressMatri
                       className={cn(
                         BODY_CELL,
                         !isSecond && "border-l border-slate-100",
-                        differs ? "bg-secondary-50" : "group-hover:bg-slate-50",
+                        "group-hover:bg-slate-50",
                       )}
                     >
                       {/* lokasi kedua kosong = tidak dipindah, bukan data hilang */}
                       <LocationCell cell={cell} dash={isSecond ? "" : "-"} />
-                      {differs && (
-                        <p
-                          className="mt-1 flex items-center gap-1 whitespace-nowrap text-xs font-medium text-secondary-800"
-                          title="Realisasi berbeda dari lokasi pengangkatan"
-                        >
-                          <AlertTriangle aria-hidden className="h-3.5 w-3.5" />
-                          Beda
-                        </p>
-                      )}
                     </td>
                   );
                 })}

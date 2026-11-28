@@ -412,8 +412,6 @@ export interface KegiatanFormValues {
   programId: string;
   kategori: KategoriKegiatan | "";
   nama: string;
-  /** "" = tanpa penyelenggara */
-  penyelenggaraId: string;
   deskripsi: string;
   mulai: string;
   selesai: string;
@@ -424,7 +422,6 @@ export const emptyKegiatanForm: KegiatanFormValues = {
   programId: "",
   kategori: "",
   nama: "",
-  penyelenggaraId: "",
   deskripsi: "",
   mulai: "",
   selesai: "",
@@ -436,7 +433,6 @@ export function toKegiatanFormValues(data: KegiatanBudaya): KegiatanFormValues {
     programId: data.programId,
     kategori: data.kategori ?? "",
     nama: data.nama,
-    penyelenggaraId: data.penyelenggaraId ?? "",
     deskripsi: data.deskripsi ?? "",
     mulai: data.mulai ?? "",
     selesai: data.selesai ?? "",
@@ -453,6 +449,9 @@ const numberOrNull = (value: string) =>
  *
  * @param hariEfektif lama kegiatan (hari kalender dikurangi libur), dikirim
  *   supaya `duration_days` di backend selalu mengikuti tanggal terbaru.
+ *
+ * `vendor_id` sengaja tidak dikirim: form tidak lagi menanyakan penyelenggara,
+ * dan kegiatan lama yang sudah punya penyelenggara tidak ikut terhapus.
  */
 export function toKegiatanPayload(
   form: KegiatanFormValues,
@@ -460,7 +459,6 @@ export function toKegiatanPayload(
 ): CultureActivityPayload {
   return {
     culture_program_id: Number(form.programId),
-    vendor_id: form.penyelenggaraId ? Number(form.penyelenggaraId) : null,
     name: form.nama.trim(),
     description: orNull(form.deskripsi),
     category: form.kategori as KategoriKegiatan,
@@ -478,27 +476,25 @@ export function toKegiatanPayload(
 /**
  * Isian form laporan entity. Angka disimpan sebagai teks supaya kotak kosong
  * bisa dibedakan dari angka 0.
+ *
+ * Jam formal learning tidak diisi user: dihitung dari jam per hari x hari
+ * efektif kegiatan saat disimpan (lihat hitungJamFormal).
+ *
+ * Biaya cukup satu angka (biaya kegiatan); biaya perjalanan dinas tidak
+ * dipakai lagi untuk program budaya.
  */
 export interface LaporanEntityFormValues {
   entityId: string;
   linkDokumentasi: string;
   jamPerHari: string;
-  jamFormal: string;
-  biayaPelatihan: string;
-  biayaTransport: string;
-  biayaAkomodasi: string;
-  biayaPerdiem: string;
+  biayaKegiatan: string;
 }
 
 export const emptyLaporanEntityForm: LaporanEntityFormValues = {
   entityId: "",
   linkDokumentasi: "",
   jamPerHari: "",
-  jamFormal: "",
-  biayaPelatihan: "",
-  biayaTransport: "",
-  biayaAkomodasi: "",
-  biayaPerdiem: "",
+  biayaKegiatan: "",
 };
 
 const text = (value: number | null) => (value === null ? "" : String(value));
@@ -512,22 +508,19 @@ export function toLaporanEntityFormValues(
     entityId: data.entityId,
     linkDokumentasi: data.linkDokumentasi ?? "",
     jamPerHari: text(data.jamPerHari),
-    jamFormal: text(data.jamFormal),
-    biayaPelatihan: biayaText(data.biayaPelatihan),
-    biayaTransport: biayaText(data.biayaTransport),
-    biayaAkomodasi: biayaText(data.biayaAkomodasi),
-    biayaPerdiem: biayaText(data.biayaPerdiem),
+    // laporan lama bisa masih punya biaya perjalanan dinas: semuanya dilebur ke
+    // biaya kegiatan supaya totalnya tidak berubah saat disimpan ulang
+    biayaKegiatan: biayaText(data.totalBiaya),
   };
 }
 
-/** Rumus sama dengan CultureActivityEntities di backend. */
-export function hitungBiayaLaporan(form: LaporanEntityFormValues) {
-  const perjalanan =
-    Number(form.biayaTransport || 0) +
-    Number(form.biayaAkomodasi || 0) +
-    Number(form.biayaPerdiem || 0);
-
-  return { perjalanan, total: Number(form.biayaPelatihan || 0) + perjalanan };
+/**
+ * Jam formal learning per peserta = jam per hari x hari efektif kegiatan.
+ * null bila jam per hari kosong atau hari efektif belum diketahui.
+ */
+export function hitungJamFormal(jamPerHari: string, hariEfektif: number | null): number | null {
+  if (jamPerHari.trim() === "" || hariEfektif === null) return null;
+  return Number(jamPerHari) * hariEfektif;
 }
 
 /**
@@ -535,19 +528,22 @@ export function hitungBiayaLaporan(form: LaporanEntityFormValues) {
  *
  * @param baru laporan baru? `entity_id` hanya dikirim saat membuat; entity
  *   laporan yang sudah ada tidak bisa diganti.
+ * @param hariEfektif hari efektif kegiatan, pengali jam formal learning.
  */
 export function toLaporanEntityPayload(
   form: LaporanEntityFormValues,
   baru: boolean,
+  hariEfektif: number | null,
 ): CultureActivityEntityPayload {
   return {
     ...(baru ? { entity_id: Number(form.entityId) } : {}),
     documentation_url: orNull(form.linkDokumentasi),
     learning_hours_per_day: numberOrNull(form.jamPerHari),
-    formal_learning_hours: numberOrNull(form.jamFormal),
-    learning_cost: Number(form.biayaPelatihan || 0),
-    transport_cost: Number(form.biayaTransport || 0),
-    accomodation_cost: Number(form.biayaAkomodasi || 0),
-    perdiem_cost: Number(form.biayaPerdiem || 0),
+    formal_learning_hours: hitungJamFormal(form.jamPerHari, hariEfektif),
+    learning_cost: Number(form.biayaKegiatan || 0),
+    // biaya perjalanan dinas tidak dipakai: dikosongkan supaya total = biaya kegiatan
+    transport_cost: 0,
+    accomodation_cost: 0,
+    perdiem_cost: 0,
   };
 }

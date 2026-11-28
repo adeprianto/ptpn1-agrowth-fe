@@ -1,5 +1,5 @@
-import { KategoriSegeraHadir } from "@/features/rkap/components/KategoriSegeraHadir";
+import { AssessmentList } from "@/features/assessment/components/AssessmentList";
 
 export default function AssessmentPage() {
-  return <KategoriSegeraHadir kategori="assessment" />;
+  return <AssessmentList />;
 }

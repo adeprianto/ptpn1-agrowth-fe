@@ -14,7 +14,7 @@ interface CklCostBreakdownProps {
 }
 
 /**
- * Rincian biaya CKL: baris jenis biaya × kolom kegiatan, ditutup total.
+ * Rincian biaya onboarding: baris jenis biaya × kolom kegiatan, ditutup total.
  * Biaya lain-lain dijumlah per kegiatan dan nama tiap itemnya ikut tampil.
  */
 export function CklCostBreakdown({ activities, totals }: CklCostBreakdownProps) {

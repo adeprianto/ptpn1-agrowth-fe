@@ -167,14 +167,14 @@ export function FieldChart({ data }: { data: OnboardingSummary["by_field"] }) {
   );
 }
 
-/** Realisasi penempatan per regional: batang tegak, satu seri. */
-export function RealizationByRegionalChart({
+/** Lokasi pengangkatan per regional: batang tegak, satu seri. */
+export function AppointmentByRegionalChart({
   data,
   filled,
   total,
 }: {
-  data: OnboardingSummary["realization_by_regional"];
-  /** CKP yang realisasinya sudah terisi */
+  data: OnboardingSummary["appointment_by_regional"];
+  /** CKP yang lokasi pengangkatannya sudah terisi */
   filled: number;
   total: number;
 }) {
@@ -184,11 +184,11 @@ export function RealizationByRegionalChart({
   return (
     <Card>
       <CardHeader
-        title="Realisasi penempatan per regional"
-        description={`${filled} dari ${total} CKP sudah punya lokasi realisasi`}
+        title="Pengangkatan per regional"
+        description={`${filled} dari ${total} CKP sudah punya lokasi pengangkatan`}
       />
       {rows.length === 0 ? (
-        <ChartEmpty message="Belum ada realisasi penempatan di batch ini." />
+        <ChartEmpty message="Belum ada lokasi pengangkatan di batch ini." />
       ) : (
         <div className="mt-4 h-60">
           <ResponsiveContainer width="100%" height="100%">
@@ -219,7 +219,7 @@ export function RealizationByRegionalChart({
               />
               <Bar
                 dataKey="count"
-                name="Realisasi"
+                name="Pengangkatan"
                 fill="#009966"
                 radius={[0, 0, 0, 0]}
               >

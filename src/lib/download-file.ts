@@ -5,11 +5,13 @@
  * gagal, backend tetap membalas JSON `{ success, message }`, jadi pesannya
  * dilempar sebagai `ApiError` — sama seperti request lain di aplikasi.
  */
-import { ApiError } from "./http-client";
+import { ApiError, redirectIfSessionExpired } from "./http-client";
 
 export async function downloadFile(path: string, fileName: string): Promise<void> {
   // cookie sesi ikut terkirim otomatis karena satu origin
   const response = await fetch(path);
+
+  if (redirectIfSessionExpired(response.status, path)) return new Promise<never>(() => {});
 
   if (!response.ok) {
     const json = (await response.json().catch(() => null)) as { message?: string } | null;

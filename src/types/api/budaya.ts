@@ -114,7 +114,8 @@ export interface CultureActivityResource {
 /** app/Http/Requests/Culture/CultureActivityRequest.php */
 export interface CultureActivityPayload {
   culture_program_id: number;
-  vendor_id: number | null;
+  /** Form tidak lagi mengirimnya; opsional supaya penyelenggara data lama tetap */
+  vendor_id?: number | null;
   name: string;
   description: string | null;
   category: CultureCategory;

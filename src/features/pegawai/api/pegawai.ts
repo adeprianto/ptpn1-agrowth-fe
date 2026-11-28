@@ -1,6 +1,11 @@
-import { apiGet } from "@/lib/http-client";
+import type { SelectOption } from "@/components/ui";
+import { apiGet, apiPost } from "@/lib/http-client";
+import type { PositionTitleResource } from "@/types/api/master-data";
 import type {
   EmployeeFilterOptions,
+  EmployeeFormOptions,
+  EmployeePayload,
+  EmployeeStoreResult,
   EmployeeResource,
   EmployeeSortKey,
   EmployeeSummary,
@@ -14,6 +19,7 @@ import {
   type PegawaiDetail,
   type PegawaiFilterOptions,
 } from "../model/pegawai";
+import { toPegawaiFormPilihan, type PegawaiFormPilihan } from "../model/pegawaiForm";
 
 export type PegawaiSortKey = EmployeeSortKey;
 
@@ -74,6 +80,26 @@ export async function getEmployeeList(query: PegawaiQuery = {}, signal?: AbortSi
   );
 
   return { rows: data.map(toEmployee), meta };
+}
+
+/** Jumlah NIK per request, supaya alamat request tidak terlalu panjang (= batas per_page backend). */
+const NIK_PER_REQUEST = 100;
+
+/**
+ * Pegawai per NIK untuk daftar NIK persis, mis. hasil impor Excel. Otomatis
+ * dibatasi cakupan akun; NIK yang tidak ditemukan tidak ada di hasilnya.
+ */
+export async function getEmployeesByNik(niks: string[]): Promise<Map<string, Pegawai>> {
+  const unik = [...new Set(niks)];
+  const result = new Map<string, Pegawai>();
+
+  for (let i = 0; i < unik.length; i += NIK_PER_REQUEST) {
+    const batch = unik.slice(i, i + NIK_PER_REQUEST);
+    const { rows } = await getEmployeeList({ niks: batch, perPage: batch.length });
+    for (const pegawai of rows) result.set(pegawai.nik, pegawai);
+  }
+
+  return result;
 }
 
 /** GET /api/employees/summary */
@@ -144,4 +170,57 @@ export async function getRandomEmployees(
   );
 
   return data.map(toEmployee);
+}
+
+/** GET /api/employees/form-options — entity & pilihan isian form tambah pegawai */
+export async function getEmployeeFormOptions(signal?: AbortSignal): Promise<PegawaiFormPilihan> {
+  const { data } = await apiGet<EmployeeFormOptions>("/api/employees/form-options", undefined, signal);
+
+  return toPegawaiFormPilihan(data);
+}
+
+/** Opsi jabatan untuk dropdown, dengan level BOD-nya di label. */
+function toJabatanOption(title: PositionTitleResource): SelectOption {
+  return {
+    value: String(title.id),
+    label: title.level_bod ? `${title.name} · ${title.level_bod.label}` : title.name,
+  };
+}
+
+/** Cari jabatan (GET /api/position-titles?search=); jumlahnya ribuan, jadi dicari ke server. */
+export async function searchJabatan(search: string, signal?: AbortSignal): Promise<SelectOption[]> {
+  const { data } = await apiGet<PositionTitleResource[]>(
+    "/api/position-titles",
+    { search: search.trim() || undefined, per_page: 20 },
+    signal,
+  );
+
+  return data.map(toJabatanOption);
+}
+
+/**
+ * Jabatan master yang namanya persis sama dengan teks jabatan dari laporan
+ * (huruf besar/kecil diabaikan), atau null kalau tidak ada yang persis.
+ */
+export async function findJabatanByName(name: string | null, signal?: AbortSignal): Promise<SelectOption | null> {
+  const text = name?.trim().toLowerCase();
+  if (!text) return null;
+
+  const { data } = await apiGet<PositionTitleResource[]>("/api/position-titles", { search: name, per_page: 20 }, signal);
+  const match = data.find(
+    (title) => title.name.trim().toLowerCase() === text || title.name_sap?.trim().toLowerCase() === text,
+  );
+
+  return match ? toJabatanOption(match) : null;
+}
+
+/**
+ * POST /api/employees. Kalau ada peserta belum terdaftar dengan no SAP = NIK
+ * ini (atau `unregistered_participant_id` diisi), keikutsertaannya langsung
+ * dipindahkan ke pegawai baru; hasilnya di `relink`.
+ */
+export async function createEmployee(payload: EmployeePayload) {
+  const { data, message } = await apiPost<EmployeeStoreResult>("/api/employees", payload);
+
+  return { id: String(data.employee.id), relink: data.relink, message };
 }

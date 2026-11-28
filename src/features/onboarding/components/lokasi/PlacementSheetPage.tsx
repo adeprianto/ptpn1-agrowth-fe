@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, MapPin, Plus } from "lucide-react";
+import { MapPin, Plus } from "lucide-react";
 import { cn } from "cn";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -12,7 +12,7 @@ import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
 import { Alert, Button, ButtonLink, EmptyState, Input, SearchInput, Skeleton, TabBar, useToast } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { ApiError } from "@/lib/http-client";
-import { getEntityOptions, getPlacementSheet, savePhasePlacements } from "../../data/onboardingDummyApi";
+import { getEntityOptions, getPlacementSheet, savePhasePlacements } from "../../api/onboardingApi";
 import { useBatchSelection } from "../../hooks/useBatchSelection";
 import { ONBOARDING_CRUMBS, onboardingRoutes } from "../../routes";
 import type { PlacementSheet, PlacementSheetRow, ScheduledPhase } from "../../types/onboarding";
@@ -81,7 +81,6 @@ export function PlacementSheetPage({ initialBatchId, initialPhase }: PlacementSh
     () => entities.map((e) => ({ value: String(e.id), label: `${e.name} · ${e.regional?.name ?? "-"}` })),
     [entities],
   );
-  const entityName = (id: string) => entities.find((e) => String(e.id) === id)?.name ?? null;
 
   const rows = sheet?.rows ?? [];
   const schedule = sheet?.schedules.find((s) => s.phase === phase);
@@ -271,13 +270,12 @@ export function PlacementSheetPage({ initialBatchId, initialPhase }: PlacementSh
                 <th className={HEAD_CELL}>{twoLocations ? "Lokasi awal" : "Lokasi"}</th>
                 {twoLocations && <th className={HEAD_CELL}>Dipindah ke</th>}
                 {twoLocations && <th className={cn(HEAD_CELL, "w-48")}>Tanggal pindah</th>}
-                {phase === "realization" && <th className={HEAD_CELL}>Lokasi pengangkatan</th>}
               </tr>
             </thead>
             <tbody>
               {visible.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-sm text-slate-500">
+                  <td colSpan={4} className="px-6 py-12 text-center text-sm text-slate-500">
                     {emptyOnly && !q
                       ? `Semua CKP sudah punya lokasi ${PHASE_LABELS[phase]}.`
                       : "Tidak ada CKP yang cocok dengan pencarian."}
@@ -289,8 +287,6 @@ export function PlacementSheetPage({ initialBatchId, initialPhase }: PlacementSh
                   const value = effective(row, phase);
                   const changed = Boolean(drafts[key]);
                   const rowErrors = errors[key] ?? {};
-                  const appointment = effective(row, "appointment").entityId;
-                  const differs = phase === "realization" && appointment && value.entityId && appointment !== value.entityId;
                   return (
                     <tr
                       key={row.id}
@@ -368,19 +364,6 @@ export function PlacementSheetPage({ initialBatchId, initialPhase }: PlacementSh
                             onChange={(e) => update(row, { movedAt: e.target.value })}
                           />
                           {rowErrors.moved_at && <p className="mt-1 text-xs text-rose-600">{rowErrors.moved_at}</p>}
-                        </td>
-                      )}
-                      {phase === "realization" && (
-                        <td className={BODY_CELL}>
-                          <p className="pt-2.5 text-slate-800">
-                            {appointment ? entityName(appointment) : <span className="text-slate-500">Belum diisi</span>}
-                          </p>
-                          {differs && (
-                            <p className="mt-1 flex items-center gap-1 text-xs font-medium text-secondary-800">
-                              <AlertTriangle aria-hidden className="h-3.5 w-3.5" />
-                              Realisasi beda dari pengangkatan
-                            </p>
-                          )}
                         </td>
                       )}
                     </tr>

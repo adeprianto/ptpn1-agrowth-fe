@@ -13,9 +13,8 @@
  * karyawan selalu diambil ulang dari server supaya pasti benar.
  */
 import type { Worksheet } from "exceljs";
-import { formatRupiah } from "@/lib/format";
-import { getEmployeeList } from "@/features/pegawai/api/pegawai";
-import type { Pegawai } from "@/features/pegawai/model/pegawai";
+import { amountDigits, formatRupiah } from "@/lib/format";
+import { getEmployeesByNik } from "@/features/pegawai/api/pegawai";
 import {
   participantFromEmployee,
   TEMPLATE_PER_KEGIATAN_LABEL,
@@ -59,9 +58,6 @@ export function biayaImporDipakai(
   return result.biayaPelatihan !== null && (!jenisBiayaTetap || jenisBiayaTetap === result.jenisBiaya);
 }
 
-/** Jumlah NIK per request ke API, supaya alamat request tidak terlalu panjang. */
-const NIK_PER_REQUEST = 100;
-
 export async function importParticipantsFromExcel(file: File): Promise<ImportResult> {
   // 1. Baca baris isian --------------------------------------------------------
   const { rows, biayaPerKegiatan } = await readRows(file);
@@ -89,14 +85,8 @@ export async function importParticipantsFromExcel(file: File): Promise<ImportRes
     biayaPelatihan = daftarBiaya[0] ?? null;
   }
 
-  // 3. Cari karyawan per NIK, sebanyak NIK_PER_REQUEST sekali minta ------------
-  const semuaNik = [...new Set(rows.map((row) => row.nik))];
-  const karyawanPerNik = new Map<string, Pegawai>();
-  for (let i = 0; i < semuaNik.length; i += NIK_PER_REQUEST) {
-    const niks = semuaNik.slice(i, i + NIK_PER_REQUEST);
-    const { rows: karyawan } = await getEmployeeList({ niks, perPage: niks.length });
-    for (const pegawai of karyawan) karyawanPerNik.set(pegawai.nik, pegawai);
-  }
+  // 3. Cari karyawan per NIK ----------------------------------------------------
+  const karyawanPerNik = await getEmployeesByNik(rows.map((row) => row.nik));
 
   // 4. Susun daftar peserta -------------------------------------------------------
   const peserta: Peserta[] = [];
@@ -200,10 +190,13 @@ function findHeaderRow(sheet: Worksheet): number | null {
   return null;
 }
 
-/** Nilai sel uang -> angka. Sel kosong / bukan angka dianggap 0. */
+/** Nilai sel uang -> angka. Sel kosong / bukan angka / negatif dianggap 0. */
 function toNumber(value: unknown): number {
   if (typeof value === "number") return Math.max(0, Math.round(value));
-  if (typeof value === "string") return Number(value.replace(/\D/g, "")) || 0;
+  if (typeof value === "string") {
+    if (value.trim().startsWith("-")) return 0;
+    return Number(amountDigits(value)) || 0;
+  }
   // sel berisi rumus (mis. =3000000*2): pakai hasil hitungannya
   if (value && typeof value === "object" && "result" in value) return toNumber(value.result);
   return 0;
