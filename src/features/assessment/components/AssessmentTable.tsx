@@ -94,9 +94,21 @@ export function AssessmentTable({
                 `${formatNumber(row.original.jumlahPeserta)} orang`
               ),
           }),
+          col.accessor((row) => row.biayaAssessment, {
+            id: "assessment_cost",
+            header: "Biaya Assessment",
+            meta: { align: "right", nowrap: true, cellClassName: NUMBER_CELL_CLASS },
+            cell: ({ getValue }) => formatRupiah(getValue()),
+          }),
+          col.accessor((row) => row.biayaFeedback, {
+            id: "feedback_cost",
+            header: "Biaya Feedback",
+            meta: { align: "right", nowrap: true, cellClassName: NUMBER_CELL_CLASS },
+            cell: ({ getValue }) => formatRupiah(getValue()),
+          }),
           col.accessor((row) => row.totalBiaya, {
             id: "total_cost",
-            header: "Biaya Assessment",
+            header: "Total Biaya",
             meta: {
               align: "right",
               nowrap: true,

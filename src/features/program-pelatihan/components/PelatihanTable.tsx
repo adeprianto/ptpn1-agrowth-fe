@@ -15,13 +15,17 @@ import {
   type FilterOption,
   type TableConfig,
 } from "@/components/shared/data-table";
-import { Badge, ButtonLink, TagChipList, type BadgeTone } from "@/components/ui";
+import {
+  Badge,
+  ButtonLink,
+  TagChipList,
+} from "@/components/ui";
 import { orDash } from "@/lib/format";
 import {
   BIDANG_LABEL,
   JENIS_KOMPETENSI_LABEL,
   JENIS_PSDM_LABEL,
-  type JenisPsdm,
+  JENIS_PSDM_TONE,
   type Pelatihan,
 } from "../model/pelatihan";
 
@@ -41,20 +45,12 @@ function optionsFrom<T extends string>(
   }));
 }
 
-const JENIS_PSDM_TONE: Record<JenisPsdm, BadgeTone> = {
-  bod_boc: "blue",
-  agrowallet: "emerald",
-  iht: "blue",
-  public_training: "violet",
-  kursus_jabatan: "violet",
-  benchmarking: "amber",
-  sertifikasi: "emerald",
-};
-
 interface PelatihanTableOptions {
   startIndex?: number;
   /** Isi checklist kolom Tag; diambil dari GET /api/trainings/tags */
   tagOptions?: string[];
+  /** Isi checklist kolom Penyelenggara; diambil dari GET /api/trainings/vendors */
+  vendorOptions?: FilterOption[];
   onDelete?: (row: Pelatihan) => void;
 }
 
@@ -62,12 +58,16 @@ interface PelatihanTableOptions {
 export function createTrainingTableConfig({
   startIndex = 1,
   tagOptions = [],
+  vendorOptions = [],
   onDelete,
 }: PelatihanTableOptions = {}): TableConfig<Pelatihan> {
   return defineTableConfig<Pelatihan>({
     getRowId: (row) => row.id,
     tableClassName: "min-w-320",
-    globalSearch: { placeholder: "Cari kode, nama program, atau tag...", label: "Cari program pembelajaran" },
+    globalSearch: {
+      placeholder: "Cari kode, nama program, atau tag...",
+      label: "Cari program pembelajaran",
+    },
     emptyMessage:
       "Belum ada program pembelajaran yang cocok dengan pencarian atau filter.",
     columns: col.columns([
@@ -96,6 +96,7 @@ export function createTrainingTableConfig({
         header: "Penyelenggara",
         meta: {
           search: { placeholder: "Cari penyelenggara..." },
+          filter: { options: vendorOptions },
           cellClassName: "text-slate-700",
         },
         cell: ({ getValue }) => orDash(getValue() as string),
@@ -103,9 +104,9 @@ export function createTrainingTableConfig({
 
       col.accessor((row) => row.jenisPsdmLabel, {
         id: "hr_development_type",
-        header: "Jenis Pengembangan SDM",
+        header: "Jenis Pengembangan",
         meta: {
-          label: "Jenis Pengembangan SDM",
+          label: "Jenis Pengembangan",
           filter: { options: optionsFrom(JENIS_PSDM_LABEL) },
           nowrap: true,
         },
@@ -201,11 +202,12 @@ export function PelatihanTable({
   onRetry,
   startIndex,
   tagOptions,
+  vendorOptions,
   onDelete,
 }: PelatihanTableProps) {
   const config = useMemo(
-    () => createTrainingTableConfig({ startIndex, tagOptions, onDelete }),
-    [startIndex, tagOptions, onDelete],
+    () => createTrainingTableConfig({ startIndex, tagOptions, vendorOptions, onDelete }),
+    [startIndex, tagOptions, vendorOptions, onDelete],
   );
 
   return (
@@ -220,9 +222,14 @@ export function PelatihanTable({
       empty={{
         none: {
           title: "Belum ada program pembelajaran",
-          description: "Program yang ditambahkan tampil di sini dan bisa dipilih saat membuat laporan realisasi.",
+          description:
+            "Program yang ditambahkan tampil di sini dan bisa dipilih saat membuat laporan realisasi.",
           action: (
-            <ButtonLink href="/dashboard/program-pelatihan/create" size="sm" icon={Plus}>
+            <ButtonLink
+              href="/dashboard/program-pelatihan/create"
+              size="sm"
+              icon={Plus}
+            >
               Tambah Program
             </ButtonLink>
           ),

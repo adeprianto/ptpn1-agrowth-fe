@@ -20,16 +20,23 @@ import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { useFormValues } from "@/hooks/useFormValues";
 import { effectiveDays, pruneHolidays } from "@/lib/holiday-dates";
 import { notBefore, requireSelection, requireText } from "@/lib/validation";
-import { createKegiatan, getKegiatan, getProgramBudayaList, updateKegiatan } from "../api/budaya";
+import {
+  createKegiatan,
+  getKegiatan,
+  getProgramBudayaList,
+  updateKegiatan,
+} from "../api/budaya";
 import {
   emptyKegiatanForm,
   KATEGORI_OPTIONS,
   toKegiatanFormValues,
   type KategoriKegiatan,
   type KegiatanFormValues,
+  breadcrumbProgramBudaya,
+  DAFTAR_PROGRAM_PATH,
+  PROGRAM_BUDAYA_PATH,
 } from "../model/budaya";
-
-const HUB_PATH = "/dashboard/program-budaya";
+import { canManageHeadOffice } from "@/types/auth";
 
 // Nama field di backend berbeda dengan key form, jadi error 422 perlu dipetakan.
 const FIELD_MAP = {
@@ -54,55 +61,78 @@ interface KegiatanBudayaFormProps {
  * Penyelenggara tidak ditanyakan karena data sumbernya tidak mencatat vendor. Jumlah peserta, jam, dan biaya tidak diisi di sini — itu
  * dilaporkan per entity di halaman detail kegiatan.
  */
-export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBudayaFormProps) {
+export default function KegiatanBudayaForm({
+  kegiatanId,
+  programId,
+}: KegiatanBudayaFormProps) {
   const router = useRouter();
-  const isHo = useAuth().user.role === "HO";
+  const canManageHo = canManageHeadOffice(useAuth().user);
   const isEdit = Boolean(kegiatanId);
 
-  const detail = useAsyncData((signal) => getKegiatan(kegiatanId as string, signal), {
-    deps: [kegiatanId],
-    enabled: isEdit,
-  });
+  const detail = useAsyncData(
+    (signal) => getKegiatan(kegiatanId as string, signal),
+    {
+      deps: [kegiatanId],
+      enabled: isEdit,
+    },
+  );
   const programs = useAsyncData(getProgramBudayaList);
 
-  const [values, setValues, dirty] = useFormValues(detail.data, toKegiatanFormValues, {
-    ...emptyKegiatanForm,
-    programId: programId ?? "",
-  });
+  const [values, setValues, dirty] = useFormValues(
+    detail.data,
+    toKegiatanFormValues,
+    {
+      ...emptyKegiatanForm,
+      programId: programId ?? "",
+    },
+  );
 
-  const hariEfektif = effectiveDays(values.tanggalLibur, values.mulai, values.selesai);
+  const hariEfektif = effectiveDays(
+    values.tanggalLibur,
+    values.mulai,
+    values.selesai,
+  );
   const idProgramAsal = detail.data?.programId ?? programId;
   const kembaliKe = kegiatanId
-    ? `${HUB_PATH}/${kegiatanId}`
+    ? `${PROGRAM_BUDAYA_PATH}/${kegiatanId}`
     : idProgramAsal
-      ? `${HUB_PATH}/program/${idProgramAsal}`
-      : HUB_PATH;
+      ? `${DAFTAR_PROGRAM_PATH}/${idProgramAsal}`
+      : DAFTAR_PROGRAM_PATH;
 
-  const { submit, saving, errors, formError } = useFormSubmit<KegiatanFormValues>({
-    fieldMap: FIELD_MAP,
-    successMessage: (form) => `Kegiatan "${form.nama}" berhasil ${isEdit ? "disimpan" : "ditambahkan"}`,
-    errorMessage: "Kegiatan gagal disimpan",
-    validate: (form) => ({
-      programId: requireSelection(form.programId, "Program"),
-      kategori: requireSelection(form.kategori, "Kategori Kegiatan"),
-      nama: requireText(form.nama, "Nama Kegiatan"),
-      mulai: requireText(form.mulai, "Tanggal Mulai"),
-      selesai:
-        requireText(form.selesai, "Tanggal Selesai") ??
-        notBefore(form.selesai, "Tanggal Selesai", form.mulai, "Tanggal Mulai"),
-    }),
-    onSubmit: async (form) => {
-      const saved = kegiatanId
-        ? await updateKegiatan(kegiatanId, form, hariEfektif)
-        : await createKegiatan(form, hariEfektif);
-      // lanjut ke detail: di sanalah laporan entity diisi
-      router.push(`${HUB_PATH}/${saved.id}`);
-    },
-  });
+  const { submit, saving, errors, formError } =
+    useFormSubmit<KegiatanFormValues>({
+      fieldMap: FIELD_MAP,
+      successMessage: (form) =>
+        `Kegiatan "${form.nama}" berhasil ${isEdit ? "disimpan" : "ditambahkan"}`,
+      errorMessage: "Kegiatan gagal disimpan",
+      validate: (form) => ({
+        programId: requireSelection(form.programId, "Program"),
+        kategori: requireSelection(form.kategori, "Kategori Kegiatan"),
+        nama: requireText(form.nama, "Nama Kegiatan"),
+        mulai: requireText(form.mulai, "Tanggal Mulai"),
+        selesai:
+          requireText(form.selesai, "Tanggal Selesai") ??
+          notBefore(
+            form.selesai,
+            "Tanggal Selesai",
+            form.mulai,
+            "Tanggal Mulai",
+          ),
+      }),
+      onSubmit: async (form) => {
+        const saved = kegiatanId
+          ? await updateKegiatan(kegiatanId, form, hariEfektif)
+          : await createKegiatan(form, hariEfektif);
+        // lanjut ke detail: di sanalah laporan entity diisi
+        router.push(`${PROGRAM_BUDAYA_PATH}/${saved.id}`);
+      },
+    });
 
   const setField = useCallback(
-    <K extends keyof KegiatanFormValues>(key: K, value: KegiatanFormValues[K]) =>
-      setValues((prev) => ({ ...prev, [key]: value })),
+    <K extends keyof KegiatanFormValues>(
+      key: K,
+      value: KegiatanFormValues[K],
+    ) => setValues((prev) => ({ ...prev, [key]: value })),
     [setValues],
   );
 
@@ -115,26 +145,37 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
       const next = { ...prev, [key]: tanggal };
       return {
         ...next,
-        tanggalLibur: pruneHolidays(prev.tanggalLibur, [next.mulai, next.selesai]),
+        tanggalLibur: pruneHolidays(prev.tanggalLibur, [
+          next.mulai,
+          next.selesai,
+        ]),
       };
     });
 
   // hanya program setahun dengan program terpilih, supaya nama program
   // tahun-tahun lain tidak ikut menumpuk di dropdown
-  const programTerpilih = programs.data?.find((program) => program.id === values.programId);
+  const programTerpilih = programs.data?.find(
+    (program) => program.id === values.programId,
+  );
   const programOptions =
     programs.data
-      ?.filter((program) => !programTerpilih || program.tahun === programTerpilih.tahun)
+      ?.filter(
+        (program) =>
+          !programTerpilih || program.tahun === programTerpilih.tahun,
+      )
       .map((program) => ({
         value: program.id,
         label: `${program.nama} (${program.tahun}) — ${program.kelompokLabel}`,
       })) ?? [];
-  const namaProgram = programs.data?.find((program) => program.id === idProgramAsal)?.nama;
+  const namaProgram = programs.data?.find(
+    (program) => program.id === idProgramAsal,
+  )?.nama;
 
-  if (!isHo) {
+  if (!canManageHo) {
     return (
       <Alert tone="warning" title="Khusus Head Office">
-        Aktivitas program budaya hanya dapat ditambah atau diubah akun Head Office.{" "}
+        Aktivitas program budaya hanya dapat ditambah atau diubah akun Head
+        Office.{" "}
         <ButtonLink href={kembaliKe} variant="ghost" size="sm">
           Kembali
         </ButtonLink>
@@ -147,10 +188,14 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
       dirty={dirty}
       variant="plain"
       breadcrumb={[
-        { label: "Dashboard", href: "/dashboard" },
-        { label: "Program Budaya", href: HUB_PATH },
+        ...breadcrumbProgramBudaya(canManageHo),
         ...(namaProgram && idProgramAsal
-          ? [{ label: namaProgram, href: `${HUB_PATH}/program/${idProgramAsal}` }]
+          ? [
+              {
+                label: namaProgram,
+                href: `${DAFTAR_PROGRAM_PATH}/${idProgramAsal}`,
+              },
+            ]
           : []),
         { label: isEdit ? "Ubah Kegiatan" : "Tambah Kegiatan" },
       ]}
@@ -173,7 +218,11 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
             label="Program"
             required
             error={errors.programId}
-            hint={!isEdit && programId ? "Terisi dari program yang dipilih" : undefined}
+            hint={
+              !isEdit && programId
+                ? "Terisi dari program yang dipilih"
+                : undefined
+            }
           >
             <Select
               value={values.programId}
@@ -192,11 +241,21 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
               disabled={saving}
               placeholder="Pilih kategori..."
               options={KATEGORI_OPTIONS}
-              onChange={(event) => setField("kategori", event.target.value as KategoriKegiatan | "")}
+              onChange={(event) =>
+                setField(
+                  "kategori",
+                  event.target.value as KategoriKegiatan | "",
+                )
+              }
             />
           </Field>
 
-          <Field label="Nama Kegiatan" required error={errors.nama} className="sm:col-span-2">
+          <Field
+            label="Nama Kegiatan"
+            required
+            error={errors.nama}
+            className="sm:col-span-2"
+          >
             <Input
               value={values.nama}
               invalid={Boolean(errors.nama)}
@@ -206,7 +265,11 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
             />
           </Field>
 
-          <Field label="Deskripsi" error={errors.deskripsi} className="sm:col-span-2">
+          <Field
+            label="Deskripsi"
+            error={errors.deskripsi}
+            className="sm:col-span-2"
+          >
             <Textarea
               rows={3}
               value={values.deskripsi}
@@ -248,12 +311,18 @@ export default function KegiatanBudayaForm({ kegiatanId, programId }: KegiatanBu
             />
           </Field>
 
-          <Field label="Tanggal Libur" error={errors.tanggalLibur} className="sm:col-span-2">
+          <Field
+            label="Tanggal Libur"
+            error={errors.tanggalLibur}
+            className="sm:col-span-2"
+          >
             <HolidayDatePicker
               startDate={values.mulai}
               endDate={values.selesai}
               value={values.tanggalLibur}
-              onChange={(tanggalLibur) => setField("tanggalLibur", tanggalLibur)}
+              onChange={(tanggalLibur) =>
+                setField("tanggalLibur", tanggalLibur)
+              }
               disabled={saving}
             />
           </Field>

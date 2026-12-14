@@ -10,7 +10,6 @@ import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatDate, formatNumber, formatRupiah } from "@/lib/format";
 import { countDays, formatDateLabel } from "@/lib/holiday-dates";
 import { getTraining } from "@/features/program-pelatihan/api/pelatihan";
-import { labelJenisPsdm } from "@/features/program-pelatihan/model/pelatihan";
 import { PESERTA_BELUM_TERDAFTAR_HREF } from "@/features/peserta-belum-terdaftar/model/peserta";
 import { PesertaBiayaTable } from "./PesertaBiayaTable";
 import { getTrainingRealizationDetail } from "../api/laporan";
@@ -76,8 +75,8 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
         title={`Detail ${section.reportTitle}`}
         description={data?.nama}
         action={
-          // tombol ubah hanya untuk pelatihan yang masih aktif
-          data?.aktif && (
+          // tombol ubah hanya untuk pelatihan yang masih aktif, dan laporan milik entity akun
+          data?.aktif && laporan.data?.bisaDiubah && (
             <ButtonLink href={`${section.basePath}/${laporanId}/edit`} size="lg" icon={Pencil}>
               Ubah Laporan
             </ButtonLink>
@@ -88,6 +87,12 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
       {laporan.error && <Alert tone="error">Gagal memuat laporan: {laporan.error}</Alert>}
       {pelatihan.error && <Alert tone="error">Gagal memuat pelatihan: {pelatihan.error}</Alert>}
       {data && !data.aktif && <Alert tone="warning">{PESAN_PELATIHAN_NONAKTIF}</Alert>}
+      {laporan.data && !laporan.data.bisaDiubah && (
+        <Alert tone="info">
+          Laporan ini milik {laporan.data.entityPelaporNama ?? "entity lain"}. Anda melihatnya karena karyawan Anda
+          ikut; yang ditampilkan hanya karyawan Anda beserta jam dan biayanya.
+        </Alert>
+      )}
       {laporan.data?.biayaPerluDicek && (
         <Alert tone="warning" title="Biaya perlu dicek">
           Biaya pelatihan di file upload hanya terisi untuk sebagian peserta, sehingga dipakai nilai terkecil
@@ -121,12 +126,8 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
               <Info label="Nama Pelatihan">{data?.nama}</Info>
               <Info label="Penyelenggara / PIC">{data?.penyelenggara}</Info>
-              {/* snapshot saat laporan dibuat, bukan jenis program sekarang */}
-              <Info label="Kategori Pembelajaran">
-                {laporan.data?.kategoriPembelajaran
-                  ? labelJenisPsdm(laporan.data.kategoriPembelajaran)
-                  : data?.jenisPsdmLabel}
-              </Info>
+              {/* selalu ikut programnya */}
+              <Info label="Jenis Pengembangan">{data?.jenisPsdmLabel}</Info>
               <Info label="Jenis Kompetensi">{data?.jenisKompetensiLabel}</Info>
               <Info label="Bidang">{data?.bidangLabel}</Info>
             </div>
@@ -173,6 +174,7 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
           <Card padding="roomy">
             <CardHeader title="Biaya Pelatihan" />
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+              <Info label="Entity Pelapor">{laporan.data?.entityPelaporNama ?? "-"}</Info>
               <Info label="Financing">{laporan.data?.kategoriBiayaNama ?? "-"}</Info>
               <Info label="Alokasi Biaya">{laporan.data?.alokasiBiayaNama ?? "-"}</Info>
               <Info

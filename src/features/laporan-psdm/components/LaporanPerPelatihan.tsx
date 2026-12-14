@@ -17,9 +17,11 @@ import {
 } from "@/components/shared/data-table";
 import { Alert, Badge, ButtonLink } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { formatDateRange, formatNumber, formatRupiah, orDash } from "@/lib/format";
 import { getTraining } from "@/features/program-pelatihan/api/pelatihan";
+import { jenisPsdmTone, labelJenisPsdm } from "@/features/program-pelatihan/model/pelatihan";
 import { pesertaEntityColumns } from "./pesertaEntityColumns";
 import {
   deleteTrainingRealization,
@@ -40,6 +42,8 @@ function buildColumns(
   /** Awal URL halaman detail & ubah, mis. "/dashboard/laporan-psdm/agro-wallet" */
   basePath: string,
   entities: EntityKolom[],
+  /** admin melihat laporan semua entity, jadi pemiliknya ditampilkan */
+  tampilkanPelapor: boolean,
 ) {
   const columns = col.columns([
     rowNumberColumn<Laporan>(startIndex),
@@ -59,16 +63,36 @@ function buildColumns(
               </Badge>
             )}
           </p>
+          {/* laporan entity lain: hanya karyawan akun yang tampil */}
+          {!row.original.bisaDiubah && (
+            <p className="text-xs font-normal text-slate-500">
+              Laporan {row.original.entityPelapor ?? "entity lain"} · hanya karyawan Anda
+            </p>
+          )}
         </div>
       ),
     }),
-    // financing tiap laporan; bisa berbeda dengan kategori
-    // pembelajaran pelatihannya, mis. pelatihan IHT yang dibiayai Agro Wallet
-    col.accessor((row) => row.kategoriBiaya.replace(/^PSDM\s*-\s*/, ""), {
-      id: "kategori",
-      header: "Financing",
-      meta: { cellClassName: "text-slate-700", width: "min-w-44" },
+    // ikut program: mengubah jenis program langsung terlihat di sini
+    col.accessor((row) => (row.jenisPsdm ? labelJenisPsdm(row.jenisPsdm) : ""), {
+      id: "jenis",
+      header: "Jenis Pengembangan",
+      meta: { nowrap: true },
+      cell: ({ row, getValue }) =>
+        row.original.jenisPsdm ? (
+          <Badge tone={jenisPsdmTone(row.original.jenisPsdm)}>{getValue() as string}</Badge>
+        ) : (
+          <span className="text-slate-300">-</span>
+        ),
     }),
+    ...(tampilkanPelapor
+      ? [
+          col.accessor((row) => orDash(row.entityPelapor), {
+            id: "entityPelapor",
+            header: "Entity Pelapor",
+            meta: { cellClassName: "text-slate-700", nowrap: true },
+          }),
+        ]
+      : []),
     col.accessor((row) => methodLabel(row.metode), {
       id: "metode",
       header: "Metode",
@@ -107,24 +131,36 @@ function buildColumns(
         </div>
       ),
     }),
+    // financing tiap laporan; bisa berbeda dengan jenis pengembangan
+    // programnya, mis. pelatihan IHT yang dibiayai Agro Wallet
+    col.accessor((row) => row.kategoriBiaya.replace(/^PSDM\s*-\s*/, ""), {
+      id: "kategori",
+      header: "Financing",
+      meta: { cellClassName: "text-slate-700", width: "min-w-44" },
+    }),
     actionsColumn<Laporan>({
       ariaLabel: () => "Aksi laporan",
       actions: (row) => [
         // selalu aktif: laporan pelatihan non-aktif pun tetap bisa dilihat
         { label: "Lihat Detail", icon: Eye, href: `${basePath}/${row.id}` },
-        {
-          label: "Ubah Laporan",
-          icon: Pencil,
-          href: `${basePath}/${row.id}/edit`,
-          disabled: terkunci,
-        },
-        {
-          label: "Hapus",
-          icon: Trash2,
-          variant: "danger",
-          onClick: () => onDelete(row),
-          disabled: terkunci,
-        },
+        // laporan entity lain (karyawan akun ikut) hanya bisa dilihat
+        ...(row.bisaDiubah
+          ? [
+              {
+                label: "Ubah Laporan",
+                icon: Pencil,
+                href: `${basePath}/${row.id}/edit`,
+                disabled: terkunci,
+              },
+              {
+                label: "Hapus",
+                icon: Trash2,
+                variant: "danger" as const,
+                onClick: () => onDelete(row),
+                disabled: terkunci,
+              },
+            ]
+          : []),
       ],
     }),
   ]);
@@ -179,6 +215,7 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
   const terkunci = pelatihan.data?.aktif !== true;
   // laporan baru hanya dari halaman financing (financing diambil dari halaman);
   // halaman Semua Financing hanya untuk melihat
+  const { user } = useAuth();
   const bisaTambah = !terkunci && Boolean(section.kategoriRkap);
 
   const config = useMemo(
@@ -190,13 +227,14 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
           terkunci,
           section.basePath,
           entities.data ?? [],
+          user.isAdmin,
         ),
         getRowId: (row) => row.id,
         tableClassName: "min-w-320",
         showToolbar: false,
         emptyMessage: "Belum ada laporan realisasi untuk pelatihan ini.",
       }),
-    [startIndex, hapus.ask, terkunci, section.basePath, entities.data],
+    [startIndex, hapus.ask, terkunci, section.basePath, entities.data, user.isAdmin],
   );
 
   const namaPelatihan = pelatihan.data?.nama ?? "Memuat...";

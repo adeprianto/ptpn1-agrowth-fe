@@ -45,9 +45,13 @@ export function ProgramTable({
     () =>
       defineTableConfig<ProgramRekrutmen>({
         getRowId: (row) => row.id,
-        tableClassName: "min-w-240",
-        globalSearch: { placeholder: "Cari nama program...", label: "Cari program" },
-        emptyMessage: "Belum ada program rekrutmen, atau tidak ada yang cocok dengan pencarian.",
+        tableClassName: "min-w-300",
+        globalSearch: {
+          placeholder: "Cari nama program...",
+          label: "Cari program",
+        },
+        emptyMessage:
+          "Belum ada program rekrutmen, atau tidak ada yang cocok dengan pencarian.",
         columns: col.columns([
           rowNumberColumn<ProgramRekrutmen>(startIndex),
           linkColumn<ProgramRekrutmen>({
@@ -58,10 +62,46 @@ export function ProgramTable({
             subtitle: (row) => row.keterangan,
             meta: { sticky: true, width: "min-w-80" },
           }),
+          col.accessor((row) => row.bidangLabel ?? "", {
+            id: "field",
+            header: "Bidang",
+            enableSorting: false,
+            meta: { nowrap: true, cellClassName: "text-slate-700" },
+            cell: ({ row }) =>
+              row.original.bidangLabel ?? (
+                <Badge tone="amber" variant="outline">
+                  Belum diisi
+                </Badge>
+              ),
+          }),
+          col.accessor((row) => row.entitas ?? "", {
+            id: "entity",
+            header: "Entitas Tujuan",
+            enableSorting: false,
+            meta: { width: "min-w-40", cellClassName: "text-slate-700" },
+            cell: ({ row }) =>
+              row.original.entitas ?? (
+                <Badge tone="amber" variant="outline">
+                  Belum diisi
+                </Badge>
+              ),
+          }),
+          col.accessor((row) => row.vendor ?? "", {
+            id: "vendor",
+            header: "Vendor",
+            enableSorting: false,
+            meta: { width: "min-w-40", cellClassName: "text-slate-700" },
+            cell: ({ getValue }) =>
+              getValue() || <span className="text-slate-400">-</span>,
+          }),
           col.accessor((row) => row.jumlahTahapan, {
             id: "total_stages",
             header: "Tahapan",
-            meta: { align: "right", nowrap: true, cellClassName: NUMBER_CELL_CLASS },
+            meta: {
+              align: "right",
+              nowrap: true,
+              cellClassName: NUMBER_CELL_CLASS,
+            },
             cell: ({ row }) =>
               row.original.jumlahTahapan === 0 ? (
                 <Badge tone="amber">Belum ada tahapan</Badge>
@@ -72,16 +112,26 @@ export function ProgramTable({
           col.accessor((row) => row.pesertaAwal ?? -1, {
             id: "initial_participants",
             header: "Peserta Awal → Lolos Akhir",
-            meta: { align: "right", nowrap: true, cellClassName: NUMBER_CELL_CLASS },
+            meta: {
+              align: "right",
+              nowrap: true,
+              cellClassName: NUMBER_CELL_CLASS,
+            },
             cell: ({ row }) => {
               const { pesertaAwal, lolosAkhir } = row.original;
-              if (pesertaAwal === null) return <span className="text-slate-400">-</span>;
+              if (pesertaAwal === null)
+                return <span className="text-slate-400">-</span>;
 
               return (
                 <span className="inline-flex items-center gap-1.5">
                   {formatNumber(pesertaAwal)}
-                  <ArrowRight aria-label="menjadi" className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="font-medium text-slate-800">{formatNumber(lolosAkhir)}</span>
+                  <ArrowRight
+                    aria-label="menjadi"
+                    className="h-3.5 w-3.5 text-slate-400"
+                  />
+                  <span className="font-medium text-slate-800">
+                    {formatNumber(lolosAkhir)}
+                  </span>
                 </span>
               );
             },
@@ -99,8 +149,16 @@ export function ProgramTable({
           actionsColumn<ProgramRekrutmen>({
             ariaLabel: (row) => `Aksi untuk ${row.nama}`,
             actions: (row) => [
-              { label: "Lihat & Kelola Tahapan", icon: Eye, href: `${REKRUTMEN_PATH}/${row.id}` },
-              { label: "Ubah Program", icon: Pencil, onClick: () => onEdit(row) },
+              {
+                label: "Lihat & Kelola Tahapan",
+                icon: Eye,
+                href: `${REKRUTMEN_PATH}/${row.id}`,
+              },
+              {
+                label: "Ubah Program",
+                icon: Pencil,
+                onClick: () => onEdit(row),
+              },
               {
                 label: "Hapus",
                 icon: Trash2,
@@ -115,6 +173,12 @@ export function ProgramTable({
   );
 
   return (
-    <DataTable config={config} data={rows} rowCount={rowCount} tableState={tableState} loading={loading} />
+    <DataTable
+      config={config}
+      data={rows}
+      rowCount={rowCount}
+      tableState={tableState}
+      loading={loading}
+    />
   );
 }

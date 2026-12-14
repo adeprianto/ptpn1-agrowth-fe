@@ -1,10 +1,3 @@
-"use client";
-
-import { useMemo, useState } from "react";
-import { ShieldCheck } from "lucide-react";
-import { Breadcrumb } from "@/components/shared/Breadcrumb";
-import { KhususHeadOffice } from "@/components/shared/KhususHeadOffice";
-import { PageHeader } from "@/components/shared/PageHeader";
 import {
   createDataTableColumnHelper,
   DataTable,
@@ -13,28 +6,36 @@ import {
   rowNumberColumn,
   useServerDataTable,
 } from "@/components/shared/data-table";
-import { Badge, Field, Input } from "@/components/ui";
+import { AuthLog, AuthLogEvent, EVENT_LABEL, getAuthLogs } from "./api";
+import { Badge } from "@/components/ui";
 import { orDash } from "@/lib/format";
-import { EVENT_LABEL, getAuthLogs, type AuthLog, type AuthLogEvent } from "./api";
+import { ShieldCheck } from "lucide-react";
+import { useMemo } from "react";
 
 const col = createDataTableColumnHelper<AuthLog>();
 
-const EVENT_OPTIONS = (Object.keys(EVENT_LABEL) as AuthLogEvent[]).map((event) => ({
-  value: event,
-  label: EVENT_LABEL[event].label,
-}));
+const EVENT_OPTIONS = (Object.keys(EVENT_LABEL) as AuthLogEvent[]).map(
+  (event) => ({
+    value: event,
+    label: EVENT_LABEL[event].label,
+  }),
+);
 
-const waktu = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "medium" });
+const waktu = new Intl.DateTimeFormat("id-ID", {
+  dateStyle: "medium",
+  timeStyle: "medium",
+});
 
-/** Keterangan tambahan dari `meta`, mis. "lewat artisan · UNIT101 → HO". */
 function keterangan(log: AuthLog): string {
   const meta = log.meta ?? {};
   const parts: string[] = [];
   if (meta.via === "artisan") parts.push("lewat Artisan");
-  if (meta.from !== undefined || meta.to !== undefined) parts.push(`${meta.from ?? "-"} → ${meta.to ?? "-"}`);
+  if (meta.from !== undefined || meta.to !== undefined)
+    parts.push(`${meta.from ?? "-"} → ${meta.to ?? "-"}`);
   if (meta.remember === true) parts.push("ingat saya");
   if (meta.scope === "ip") parts.push("batas per jaringan");
-  if (meta.scope === "account" || meta.scope === "account_ip") parts.push("batas per akun");
+  if (meta.scope === "account" || meta.scope === "account_ip")
+    parts.push("batas per akun");
   return parts.join(" · ");
 }
 
@@ -59,7 +60,9 @@ function buildColumns(startIndex: number) {
 
         return (
           <div className="space-y-1">
-            <Badge tone={event?.tone ?? "slate"}>{event?.label ?? row.original.event}</Badge>
+            <Badge tone={event?.tone ?? "slate"}>
+              {event?.label ?? row.original.event}
+            </Badge>
             {info && <p className="text-xs text-slate-500">{info}</p>}
           </div>
         );
@@ -103,38 +106,29 @@ function buildColumns(startIndex: number) {
   ]);
 }
 
-/**
- * Log keamanan (baca saja, khusus Head Office): login, logout, percobaan
- * gagal, pemblokiran sementara, dan perubahan akun lewat Artisan.
- */
-export function LogKeamananList() {
-  return (
-    <KhususHeadOffice modul="log keamanan">
-      <LogKeamananTable />
-    </KhususHeadOffice>
-  );
+interface LogKeamananTabProps {
+  dateFrom?: string;
+  dateTo?: string;
 }
 
-function LogKeamananTable() {
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-
-  const { tableState, rows, total, loading, error, startIndex, refresh } = useServerDataTable<AuthLog>({
-    defaultPageSize: 50,
-    deps: [dateFrom, dateTo],
-    fetcher: ({ filters, search, page, perPage }, signal) =>
-      getAuthLogs(
-        {
-          search,
-          events: filterList(filters.event),
-          dateFrom: dateFrom || undefined,
-          dateTo: dateTo || undefined,
-          page,
-          perPage,
-        },
-        signal,
-      ),
-  });
+export function LogKeamananTab({ dateFrom, dateTo }: LogKeamananTabProps) {
+  const { tableState, rows, total, loading, error, startIndex, refresh } =
+    useServerDataTable<AuthLog>({
+      defaultPageSize: 50,
+      deps: [dateFrom, dateTo],
+      fetcher: ({ filters, search, page, perPage }, signal) =>
+        getAuthLogs(
+          {
+            search,
+            events: filterList(filters.event),
+            dateFrom,
+            dateTo,
+            page,
+            perPage,
+          },
+          signal,
+        ),
+    });
 
   const config = useMemo(
     () =>
@@ -142,29 +136,21 @@ function LogKeamananTable() {
         columns: buildColumns(startIndex),
         getRowId: (row) => String(row.id),
         tableClassName: "min-w-250",
-        globalSearch: { placeholder: "Cari email atau alamat IP...", label: "Cari log" },
-        emptyMessage: "Tidak ada log yang cocok dengan pencarian atau filter.",
+        globalSearch: {
+          placeholder: "Cari email atau alamat IP...",
+          label: "Cari log",
+        },
+        emptyMessage: "Tidak ada log yang cocok dengan pencarian atau filter",
       }),
     [startIndex],
   );
-
   return (
     <div className="space-y-4">
-      <Breadcrumb items={[{ label: "Dashboard", href: "/dashboard" }, { label: "Log Keamanan" }]} />
-
-      <PageHeader
-        title="Log Keamanan"
-        description="Riwayat login, logout, percobaan login gagal, pemblokiran sementara, dan perubahan akun. Akun dipakai bersama per entity, jadi log mengenali akunnya, bukan orangnya. Log disimpan 12 bulan."
-      />
-
-      <div className="flex flex-wrap gap-4">
-        <Field label="Dari tanggal" htmlFor="log-date-from">
-          <Input id="log-date-from" type="date" value={dateFrom} max={dateTo || undefined} onChange={(e) => setDateFrom(e.target.value)} />
-        </Field>
-        <Field label="Sampai tanggal" htmlFor="log-date-to">
-          <Input id="log-date-to" type="date" value={dateTo} min={dateFrom || undefined} onChange={(e) => setDateTo(e.target.value)} />
-        </Field>
-      </div>
+      <p className="text-sm text-slate-500">
+        Percobaan login gagal, pemblokiran sementara, dan akses yang ditolak.
+        Login, logout, dan perubahan akun tercatat di Log Aktivitas. Log
+        keamanan disimpan 12 bulan.
+      </p>
 
       <DataTable
         config={config}
@@ -178,7 +164,8 @@ function LogKeamananTable() {
           none: {
             icon: ShieldCheck,
             title: "Belum ada log",
-            description: "Kejadian login dan perubahan akun akan tercatat di sini.",
+            description:
+              "Percobaan login gagal dan akses yang ditolak akan tercatat di sini.",
           },
         }}
       />

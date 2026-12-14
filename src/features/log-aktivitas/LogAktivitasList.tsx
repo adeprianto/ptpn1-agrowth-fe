@@ -10,8 +10,11 @@ import {
   Users,
 } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
-import { KhususHeadOffice } from "@/components/shared/KhususHeadOffice";
 import { PageHeader } from "@/components/shared/PageHeader";
+import {
+  PeriodFilter,
+  usePeriodFilter,
+} from "@/components/shared/PeriodFilter";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
 import {
   actionsColumn,
@@ -23,7 +26,7 @@ import {
   useServerDataTable,
   type FilterOption,
 } from "@/components/shared/data-table";
-import { Badge, Field, Input, Select } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatNumber, orDash } from "@/lib/format";
 import {
@@ -38,6 +41,7 @@ import {
   type ActivityLog,
 } from "./api";
 import { LogAktivitasDetailModal } from "./LogAktivitasDetailModal";
+import { KhususAdmin } from "@/components/shared/KhususAdmin";
 
 const col = createDataTableColumnHelper<ActivityLog>();
 
@@ -56,64 +60,6 @@ const STATUS_OPTIONS: FilterOption[] = [
   { value: "success", label: "Berhasil" },
   { value: "failed", label: "Gagal" },
 ];
-
-const PERIODS = {
-  today: "Hari ini",
-  yesterday: "Kemarin",
-  last7: "7 hari terakhir",
-  last30: "30 hari terakhir",
-  this_month: "Bulan ini",
-  last_month: "Bulan lalu",
-  all: "Semua waktu",
-  custom: "Rentang kustom",
-} as const;
-
-type Period = keyof typeof PERIODS;
-
-const PERIOD_OPTIONS = Object.entries(PERIODS).map(([value, label]) => ({
-  value,
-  label,
-}));
-
-/** Tanggal lokal (WIB di browser) sebagai YYYY-MM-DD; toISOString() memakai UTC. */
-const isoDate = (date: Date) =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-
-/** Rentang tanggal (inklusif) untuk periode yang dipilih; "Semua waktu" = tanpa batas. */
-function periodRange(
-  period: Period,
-  custom: { from: string; to: string },
-): { dateFrom?: string; dateTo?: string } {
-  const now = new Date();
-  const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
-  // new Date() menormalkan hari/bulan di luar rentang (mis. hari 0 = akhir bulan sebelumnya)
-  const day = (offset: number) => isoDate(new Date(y, m, d + offset));
-
-  switch (period) {
-    case "today":
-      return { dateFrom: day(0), dateTo: day(0) };
-    case "yesterday":
-      return { dateFrom: day(-1), dateTo: day(-1) };
-    case "last7":
-      return { dateFrom: day(-6), dateTo: day(0) };
-    case "last30":
-      return { dateFrom: day(-29), dateTo: day(0) };
-    case "this_month":
-      return { dateFrom: isoDate(new Date(y, m, 1)), dateTo: day(0) };
-    case "last_month":
-      return {
-        dateFrom: isoDate(new Date(y, m - 1, 1)),
-        dateTo: isoDate(new Date(y, m, 0)),
-      };
-    case "custom":
-      return {
-        dateFrom: custom.from || undefined,
-        dateTo: custom.to || undefined,
-      };
-    case "all":
-      return {};
-  }
-}
 
 const waktu = new Intl.DateTimeFormat("id-ID", {
   dateStyle: "medium",
@@ -243,22 +189,16 @@ function buildColumns({ startIndex, entityOptions, onDetail }: ColumnOptions) {
  */
 export function LogAktivitasList() {
   return (
-    <KhususHeadOffice modul="log aktivitas">
+    <KhususAdmin modul="log aktivitas">
       <LogAktivitasTable />
-    </KhususHeadOffice>
+    </KhususAdmin>
   );
 }
 
 function LogAktivitasTable() {
-  const [period, setPeriod] = useState<Period>("last7");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
+  const periode = usePeriodFilter("last7");
+  const { dateFrom, dateTo } = periode;
   const [selected, setSelected] = useState<ActivityLog | null>(null);
-
-  const { dateFrom, dateTo } = periodRange(period, {
-    from: customFrom,
-    to: customTo,
-  });
 
   const { data: entityOptions } = useAsyncData(getEntityFilterOptions);
 
@@ -325,45 +265,18 @@ function LogAktivitasTable() {
         description="Riwayat login, logout, kejadian akun, serta tambah, ubah, hapus, dan unggah data di semua modul, termasuk yang gagal karena validasi. Akun dipakai bersama per entity, jadi log mengenali akunnya, bukan orangnya. Log disimpan 24 bulan."
       />
 
-      <div className="flex flex-wrap items-end gap-4">
-        <Field label="Periode" htmlFor="activity-period">
-          <Select
-            id="activity-period"
-            value={period}
-            options={PERIOD_OPTIONS}
-            onChange={(e) => setPeriod(e.target.value as Period)}
-          />
-        </Field>
-        {period === "custom" && (
-          <>
-            <Field label="Dari tanggal" htmlFor="activity-date-from">
-              <Input
-                id="activity-date-from"
-                type="date"
-                value={customFrom}
-                max={customTo || undefined}
-                onChange={(e) => setCustomFrom(e.target.value)}
-              />
-            </Field>
-            <Field label="Sampai tanggal" htmlFor="activity-date-to">
-              <Input
-                id="activity-date-to"
-                type="date"
-                value={customTo}
-                min={customFrom || undefined}
-                onChange={(e) => setCustomTo(e.target.value)}
-              />
-            </Field>
-          </>
-        )}
-      </div>
+      <PeriodFilter
+        id="activity-period"
+        value={periode.value}
+        onChange={periode.setValue}
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryStatCard
           label="Total aktivitas"
           value={count(summary?.total)}
           icon={Activity}
-          hint={PERIODS[period]}
+          hint={periode.label}
         />
         <SummaryStatCard
           label="Aktivitas hari ini"

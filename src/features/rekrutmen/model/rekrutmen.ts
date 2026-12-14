@@ -6,8 +6,12 @@
  * angka total biaya. Tanggal tahapan boleh kosong untuk saat ini. Semua biaya
  * dibebankan ke Head Office.
  */
+import type { SelectOption } from "@/components/ui";
 import { BULAN_PANJANG } from "@/lib/format";
 import type {
+  EntityTypeCode,
+  RecruitmentOptions,
+  RecruitmentParticipantGroup,
   RecruitmentProgramPayload,
   RecruitmentProgramResource,
   RecruitmentStagePayload,
@@ -41,6 +45,12 @@ export interface ProgramRekrutmen {
   nama: string;
   tahun: number;
   keterangan: string | null;
+  bidang: string | null;
+  bidangLabel: string | null;
+  vendorId: string | null;
+  vendor: string | null;
+  entitasId: string | null;
+  entitas: string | null;
   bebanEntity: string | null;
   jumlahTahapan: number;
   totalBiaya: number;
@@ -54,7 +64,9 @@ export interface ProgramRekrutmenDetail extends ProgramRekrutmen {
   tahapan: TahapanRekrutmen[];
 }
 
-export function toTahapan(resource: RecruitmentStageResource): TahapanRekrutmen {
+export function toTahapan(
+  resource: RecruitmentStageResource,
+): TahapanRekrutmen {
   return {
     id: String(resource.id),
     urutan: resource.sort_order,
@@ -68,12 +80,20 @@ export function toTahapan(resource: RecruitmentStageResource): TahapanRekrutmen 
   };
 }
 
-export function toProgram(resource: RecruitmentProgramResource): ProgramRekrutmen {
+export function toProgram(
+  resource: RecruitmentProgramResource,
+): ProgramRekrutmen {
   return {
     id: String(resource.id),
     nama: resource.name,
     tahun: resource.year,
     keterangan: resource.description,
+    bidang: resource.field,
+    bidangLabel: resource.field_label,
+    vendorId: resource.vendor?.id != null ? String(resource.vendor.id) : null,
+    vendor: resource.vendor?.name ?? null,
+    entitasId: resource.entity ? String(resource.entity.id) : null,
+    entitas: resource.entity?.name ?? null,
     bebanEntity: resource.budget_entity?.name ?? null,
     jumlahTahapan: resource.total_stages,
     totalBiaya: resource.total_cost,
@@ -82,16 +102,22 @@ export function toProgram(resource: RecruitmentProgramResource): ProgramRekrutme
   };
 }
 
-export function toProgramDetail(resource: RecruitmentProgramResource): ProgramRekrutmenDetail {
+export function toProgramDetail(
+  resource: RecruitmentProgramResource,
+): ProgramRekrutmenDetail {
   return {
     ...toProgram(resource),
-    tahapan: [...(resource.stages ?? [])].sort((a, b) => a.sort_order - b.sort_order).map(toTahapan),
+    tahapan: [...(resource.stages ?? [])]
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map(toTahapan),
   };
 }
 
 /** 42.5 -> "42,5%" */
 export function formatPersen(value: number | null): string {
-  return value === null ? "-" : `${value.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
+  return value === null
+    ? "-"
+    : `${value.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -105,7 +131,25 @@ export interface RingkasanRekrutmen {
   lolosAkhir: number;
   perBulan: { bulan: number; label: string; tahapan: number; biaya: number }[];
   tanpaTanggal: { tahapan: number; biaya: number };
+  perBidang: KelompokPeserta[];
+  perEntitas: KelompokPeserta[];
 }
+
+export interface KelompokPeserta {
+  key: string | null;
+  label: string;
+  program: number;
+  pesertaAwal: number;
+  lolosAkhir: number;
+}
+
+const toKelompok = (group: RecruitmentParticipantGroup): KelompokPeserta => ({
+  key: group.key === null ? null : String(group.key),
+  label: group.label,
+  program: group.programs,
+  pesertaAwal: group.initial_participants,
+  lolosAkhir: group.final_participants,
+});
 
 export function toRingkasan(summary: RecruitmentSummary): RingkasanRekrutmen {
   return {
@@ -119,7 +163,12 @@ export function toRingkasan(summary: RecruitmentSummary): RingkasanRekrutmen {
       tahapan: row.stages,
       biaya: row.cost,
     })),
-    tanpaTanggal: { tahapan: summary.undated.stages, biaya: summary.undated.cost },
+    tanpaTanggal: {
+      tahapan: summary.undated.stages,
+      biaya: summary.undated.cost,
+    },
+    perBidang: (summary.by_field ?? []).map(toKelompok),
+    perEntitas: (summary.by_entity ?? []).map(toKelompok),
   };
 }
 
@@ -131,21 +180,76 @@ export interface ProgramFormValues {
   nama: string;
   tahun: string;
   keterangan: string;
+  bidang: string;
+  vendorId: string;
+  vendorNama: string;
+  entitasId: string;
+  entitasNama: string;
 }
 
 export function emptyProgramForm(tahun: number): ProgramFormValues {
-  return { nama: "", tahun: String(tahun), keterangan: "" };
+  return {
+    nama: "",
+    tahun: String(tahun),
+    keterangan: "",
+    bidang: "",
+    vendorId: "",
+    vendorNama: "",
+    entitasId: "",
+    entitasNama: "",
+  };
 }
 
 export function toProgramFormValues(data: ProgramRekrutmen): ProgramFormValues {
-  return { nama: data.nama, tahun: String(data.tahun), keterangan: data.keterangan ?? "" };
+  return {
+    nama: data.nama,
+    tahun: String(data.tahun),
+    keterangan: data.keterangan ?? "",
+    bidang: data.bidang ?? "",
+    vendorId: data.vendorId ?? "",
+    vendorNama: data.vendor ?? "",
+    entitasId: data.entitasId ?? "",
+    entitasNama: data.entitas ?? "",
+  };
 }
 
-export function toProgramPayload(form: ProgramFormValues): RecruitmentProgramPayload {
+export function toProgramPayload(
+  form: ProgramFormValues,
+): RecruitmentProgramPayload {
   return {
     name: form.nama.trim(),
     year: Number(form.tahun),
     description: form.keterangan.trim() || null,
+    field: form.bidang,
+    entity_id: Number(form.entitasId),
+    vendor_id: form.vendorId ? Number(form.vendorId) : null,
+  };
+}
+
+const TIPE_ENTITAS: Record<EntityTypeCode, string> = {
+  HEAD_OFFICE: "Head Office",
+  REGIONAL: "Regional",
+  UNIT: "Unit",
+};
+
+export interface OpsiProgram {
+  bidang: SelectOption[];
+  entitas: SelectOption[];
+}
+
+export function toOpsiProgram(Options: RecruitmentOptions): OpsiProgram {
+  return {
+    bidang: Options.fields.map((field) => ({
+      value: field.value,
+      label: field.label,
+    })),
+    entitas: Options.entities.map((entity) => ({
+      value: String(entity.id),
+      label:
+        entity.type === "HEAD_OFFICE"
+          ? entity.name
+          : `${entity.name} (${TIPE_ENTITAS[entity.type]})`,
+    })),
   };
 }
 
@@ -181,7 +285,9 @@ export function toTahapanFormValues(data: TahapanRekrutmen): TahapanFormValues {
   };
 }
 
-export function toTahapanPayload(form: TahapanFormValues): RecruitmentStagePayload {
+export function toTahapanPayload(
+  form: TahapanFormValues,
+): RecruitmentStagePayload {
   return {
     name: form.nama.trim(),
     start_date: form.mulai || null,

@@ -11,6 +11,9 @@ import type {
 } from "@/types/api/assessment";
 import {
   biayaEfektif,
+  FeedbackFormValues,
+  PesertaAssessment,
+  toFeedbackPayload,
   toKegiatan,
   toKegiatanDetail,
   toKegiatanPayload,
@@ -38,7 +41,10 @@ export interface KegiatanQuery {
 }
 
 /** GET /api/assessments?year=&month[]=&vendor_id[]=&search=&sort=&direction=&page=&per_page= */
-export async function getKegiatanList(query: KegiatanQuery, signal?: AbortSignal) {
+export async function getKegiatanList(
+  query: KegiatanQuery,
+  signal?: AbortSignal,
+) {
   const { data, meta } = await apiGet<AssessmentActivityResource[]>(
     BASE,
     {
@@ -58,26 +64,53 @@ export async function getKegiatanList(query: KegiatanQuery, signal?: AbortSignal
 }
 
 /** GET /api/assessments/summary?year= */
-export async function getRingkasan(tahun: number, signal?: AbortSignal): Promise<RingkasanAssessment> {
-  const { data } = await apiGet<AssessmentSummary>(`${BASE}/summary`, { year: tahun }, signal);
+export async function getRingkasan(
+  tahun: number,
+  signal?: AbortSignal,
+): Promise<RingkasanAssessment> {
+  const { data } = await apiGet<AssessmentSummary>(
+    `${BASE}/summary`,
+    { year: tahun },
+    signal,
+  );
   return toRingkasan(data);
 }
 
 /** GET /api/assessments/options — tahun yang punya kegiatan, terbaru dulu */
-export async function getTahunTersedia(signal?: AbortSignal): Promise<number[]> {
-  const { data } = await apiGet<AssessmentOptions>(`${BASE}/options`, undefined, signal);
+export async function getTahunTersedia(
+  signal?: AbortSignal,
+): Promise<number[]> {
+  const { data } = await apiGet<AssessmentOptions>(
+    `${BASE}/options`,
+    undefined,
+    signal,
+  );
   return data.years;
 }
 
 /** GET /api/assessments/options?year= — vendor yang dipakai kegiatan pada satu tahun (filter kolom vendor) */
 export async function getVendorTerpakai(tahun: number, signal?: AbortSignal) {
-  const { data } = await apiGet<AssessmentOptions>(`${BASE}/options`, { year: tahun }, signal);
-  return data.vendors.map((vendor) => ({ value: String(vendor.id), label: vendor.name }));
+  const { data } = await apiGet<AssessmentOptions>(
+    `${BASE}/options`,
+    { year: tahun },
+    signal,
+  );
+  return data.vendors.map((vendor) => ({
+    value: String(vendor.id),
+    label: vendor.name,
+  }));
 }
 
 /** GET /api/assessments/{id} — lengkap dengan peserta */
-export async function getKegiatan(id: string, signal?: AbortSignal): Promise<KegiatanAssessmentDetail> {
-  const { data } = await apiGet<AssessmentActivityResource>(`${BASE}/${id}`, undefined, signal);
+export async function getKegiatan(
+  id: string,
+  signal?: AbortSignal,
+): Promise<KegiatanAssessmentDetail> {
+  const { data } = await apiGet<AssessmentActivityResource>(
+    `${BASE}/${id}`,
+    undefined,
+    signal,
+  );
   return toKegiatanDetail(data);
 }
 
@@ -97,14 +130,23 @@ export async function createKegiatan(
 ): Promise<KegiatanAssessmentDetail> {
   const { data } = await apiPost<AssessmentActivityResource>(BASE, {
     ...toKegiatanPayload(form),
-    participants: pesertaPayload(baris, { jenis: form.jenisBiaya, nominal: form.biayaNominal }),
+    participants: pesertaPayload(baris, {
+      jenis: form.jenisBiaya,
+      nominal: form.biayaNominal,
+    }),
   });
   return toKegiatanDetail(data);
 }
 
 /** PUT /api/assessments/{id} */
-export async function updateKegiatan(id: string, form: KegiatanFormValues): Promise<KegiatanAssessment> {
-  const { data } = await apiPut<AssessmentActivityResource>(`${BASE}/${id}`, toKegiatanPayload(form));
+export async function updateKegiatan(
+  id: string,
+  form: KegiatanFormValues,
+): Promise<KegiatanAssessment> {
+  const { data } = await apiPut<AssessmentActivityResource>(
+    `${BASE}/${id}`,
+    toKegiatanPayload(form),
+  );
   return toKegiatan(data);
 }
 
@@ -119,8 +161,51 @@ export async function syncPeserta(
   baris: BarisPeserta[],
   biaya: BiayaAssessment,
 ): Promise<KegiatanAssessmentDetail> {
-  const { data } = await apiPut<AssessmentActivityResource>(`${BASE}/${id}/participants`, {
-    participants: pesertaPayload(baris, biaya),
-  });
+  const { data } = await apiPut<AssessmentActivityResource>(
+    `${BASE}/${id}/participants`,
+    {
+      participants: pesertaPayload(baris, biaya),
+    },
+  );
+  return toKegiatanDetail(data);
+}
+
+/** POST /api/assessments/{id}/feedbacks */
+export async function createFeedback(
+  kegiatanId: string,
+  form: FeedbackFormValues,
+  peserta: PesertaAssessment[],
+  tersimpan: Map<string, number>,
+): Promise<KegiatanAssessmentDetail> {
+  const { data } = await apiPost<AssessmentActivityResource>(
+    `${BASE}/${kegiatanId}/feedbacks`,
+    toFeedbackPayload(form, peserta, tersimpan),
+  );
+  return toKegiatanDetail(data);
+}
+
+/** PUT /api/assessments/{id}/feedbacks/{feedbackId} — ganti seluruh peserta feedback */
+export async function updateFeedback(
+  kegiatanId: string,
+  feedbackId: string,
+  form: FeedbackFormValues,
+  peserta: PesertaAssessment[],
+  tersimpan: Map<string, number>,
+): Promise<KegiatanAssessmentDetail> {
+  const { data } = await apiPut<AssessmentActivityResource>(
+    `${BASE}/${kegiatanId}/feedbacks/${feedbackId}`,
+    toFeedbackPayload(form, peserta, tersimpan),
+  );
+  return toKegiatanDetail(data);
+}
+
+/** DELETE /api/assessments/{id}/feedbacks/{feedbackId} — pesertanya kembali "belum dapat feedback" */
+export async function deleteFeedback(
+  kegiatanId: string,
+  feedbackId: string,
+): Promise<KegiatanAssessmentDetail> {
+  const { data } = await apiDelete<AssessmentActivityResource>(
+    `${BASE}/${kegiatanId}/feedbacks/${feedbackId}`,
+  );
   return toKegiatanDetail(data);
 }

@@ -4,6 +4,20 @@
  * Yang dicatat hanya biaya assessment per peserta; assessment tidak punya
  * biaya perjalanan dinas (transport, akomodasi, perdiem).
  */
+export interface AssessmentFeedbackResource {
+  id: number;
+  feedback_date: string;
+  notes: string | null;
+  total_participants: number;
+  total_cost: number;
+  participants?: { assessment_participant_id: number; feedback_cost: number }[];
+}
+
+export interface AssessmentFeedbackPayload {
+  feedback_date: string;
+  notes: string | null;
+  participants: { assessment_participant_id: number; feedback_cost: number }[];
+}
 
 export interface AssessmentParticipantResource {
   id: number;
@@ -20,6 +34,11 @@ export interface AssessmentParticipantResource {
   entity: { id: number; name: string } | null;
   regional_name: string | null;
   assessment_cost: number;
+  feedback?: {
+    id: number;
+    feedback_date: string;
+    feedback_cost: number;
+  } | null;
 }
 
 export interface AssessmentActivityResource {
@@ -36,9 +55,11 @@ export interface AssessmentActivityResource {
   source: "form" | "upload";
   total_participants: number;
   /** Jumlah biaya assessment seluruh peserta */
+  assessment_cost: number;
+  feedback_cost: number;
   total_cost: number;
-  /** Hanya ada di GET /{id} dan PUT /{id}/participants */
   participants?: AssessmentParticipantResource[];
+  feedbacks?: AssessmentFeedbackResource[];
   created_at: string;
   updated_at: string;
 }
@@ -73,7 +94,12 @@ export interface AssessmentSummary {
   total_participants: number;
   total_cost: number;
   /** 12 baris, Januari–Desember */
-  monthly: { month: number; activities: number; participants: number; total_cost: number }[];
+  monthly: {
+    month: number;
+    activities: number;
+    participants: number;
+    total_cost: number;
+  }[];
 }
 
 export interface AssessmentOptions {

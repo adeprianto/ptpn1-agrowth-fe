@@ -26,11 +26,14 @@ export function downloadTemplateUpload(kodeKategori: string): Promise<void> {
 export async function previewUpload(
   file: File,
   kodeKategori: string,
+  /** Entity Pelapor (hanya dipakai backend untuk admin); "" = entity akun */
+  entityPelapor: string,
   callbacks?: UploadCallbacks,
 ): Promise<PsdmUploadPreviewResource> {
   const form = new FormData();
   form.append("file", file);
   form.append("rkap_category", kodeKategori);
+  if (entityPelapor) form.append("entity_id", entityPelapor);
 
   // pakai XHR supaya progres unggah file terbaca
   const { data } = await apiPostFormWithProgress<PsdmUploadPreviewResource>(

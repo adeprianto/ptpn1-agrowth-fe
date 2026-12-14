@@ -198,7 +198,7 @@ export function CkpForm({ initialBatchId, participantId }: CkpFormProps) {
   const router = useRouter();
   const isEdit = participantId !== undefined;
   const { batches, batchId } = useBatchSelection(initialBatchId);
-  const options = useAsyncData(async () => (await getOnboardingOptions()).data);
+  const options = useAsyncData(async (signal) => (await getOnboardingOptions(signal)).data);
   const entities = useAsyncData(async (signal) => (await getEntityOptions(signal)).data);
   const detail = useAsyncData(async (signal) => (await getParticipant(participantId as number, signal)).data, {
     deps: [participantId],

@@ -1,3 +1,4 @@
+import type { AnggaranDatum } from "@/components/shared/AnggaranPengembanganChart";
 import type { PengajuanStatus } from "@/components/shared/PengajuanPelatihanList";
 
 export interface PendingValidationRow {
@@ -46,4 +47,20 @@ export const pendingValidationRows: PendingValidationRow[] = [
     tanggalDiajukan: "18 Juli 2026",
     status: "disetujui",
   },
+];
+
+// DUMMY DATA — nanti diganti hasil GET /api/v1/organisasi/regional/{id}/anggaran
+export const anggaranPengembanganRows: AnggaranDatum[] = [
+  { bulan: "Jan", rencana: 350, realisasi: 180 },
+  { bulan: "Feb", rencana: 540, realisasi: 260 },
+  { bulan: "Mar", rencana: 190, realisasi: 560 },
+  { bulan: "Apr", rencana: 340, realisasi: 190 },
+  { bulan: "Mei", rencana: 540, realisasi: 410 },
+  { bulan: "Jun", rencana: 580, realisasi: 420 },
+  { bulan: "Jul", rencana: 780, realisasi: 500 },
+  { bulan: "Agu", rencana: 310, realisasi: 150 },
+  { bulan: "Sep", rencana: 540, realisasi: 990 },
+  { bulan: "Okt", rencana: 780, realisasi: 260 },
+  { bulan: "Nov", rencana: 580, realisasi: 680 },
+  { bulan: "Des", rencana: 640, realisasi: 380 },
 ];

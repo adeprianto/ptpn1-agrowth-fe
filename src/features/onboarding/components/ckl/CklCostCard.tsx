@@ -23,7 +23,7 @@ interface CklCostCardProps {
  */
 export function CklCostCard({ batchId, participants }: CklCostCardProps) {
   const [open, setOpen] = useState(false);
-  const query = useAsyncData(async () => (await getBatchCklCost(batchId)).data, { deps: [batchId] });
+  const query = useAsyncData(async (signal) => (await getBatchCklCost(batchId, signal)).data, { deps: [batchId] });
   const cost = query.data;
 
   return (

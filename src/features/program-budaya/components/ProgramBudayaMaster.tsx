@@ -6,7 +6,15 @@ import { FolderOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Alert, Button, ButtonLink, Card, CardHeader, Field, Select } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  Card,
+  CardHeader,
+  Field,
+  Select,
+} from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useAuth } from "@/hooks/useAuth";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
@@ -19,10 +27,11 @@ import {
   tampilanProgram,
   type KelompokProgram,
   type ProgramBudaya,
+  breadcrumbProgramBudaya,
+  DAFTAR_PROGRAM_PATH,
 } from "../model/budaya";
 import { ProgramBudayaModal } from "./ProgramBudayaModal";
-
-const HUB_PATH = "/dashboard/program-budaya";
+import { canManageHeadOffice } from "@/types/auth";
 
 type ModalState =
   | { open: false }
@@ -46,16 +55,22 @@ export function ProgramBudayaMaster() {
   if (programs.data && programs.data !== tersimpan) setTersimpan(programs.data);
   const daftarProgram = programs.data ?? tersimpan;
 
-  const tahunTersedia = useMemo(() => daftarTahunProgram(daftarProgram ?? []), [daftarProgram]);
+  const tahunTersedia = useMemo(
+    () => daftarTahunProgram(daftarProgram ?? []),
+    [daftarProgram],
+  );
   const tahun = tahunDipilih ?? tahunAwal(tahunTersedia);
 
   // tahun berjalan dan tahun yang sedang dipilih selalu bisa dipilih, walau belum ada programnya
   const opsiTahun = useMemo(() => {
     const semua = new Set([...tahunTersedia, new Date().getFullYear(), tahun]);
-    return [...semua].sort((a, b) => b - a).map((value) => ({ value: String(value), label: String(value) }));
+    return [...semua]
+      .sort((a, b) => b - a)
+      .map((value) => ({ value: String(value), label: String(value) }));
   }, [tahunTersedia, tahun]);
 
-  const programTahunIni = daftarProgram?.filter((program) => program.tahun === tahun) ?? [];
+  const programTahunIni =
+    daftarProgram?.filter((program) => program.tahun === tahun) ?? [];
 
   const hapus = useDeleteConfirm<ProgramBudaya>({
     onDelete: (row) => deleteProgram(row.id),
@@ -64,19 +79,18 @@ export function ProgramBudayaMaster() {
     errorMessage: () => "Program gagal dihapus",
   });
 
-  if (user.role !== "HO") {
+  if (!canManageHeadOffice(user)) {
     return (
       <div className="space-y-5">
         <Breadcrumb
           items={[
-            { label: "Dashboard", href: "/dashboard" },
-            { label: "Program Budaya", href: HUB_PATH },
+            ...breadcrumbProgramBudaya(canManageHeadOffice(user)),
             { label: "Master Program" },
           ]}
         />
         <Alert tone="warning" title="Khusus Head Office">
           Master program budaya hanya dapat dikelola akun Head Office.{" "}
-          <ButtonLink href={HUB_PATH} variant="ghost" size="sm">
+          <ButtonLink href={DAFTAR_PROGRAM_PATH} variant="ghost" size="sm">
             Kembali ke Program Budaya
           </ButtonLink>
         </Alert>
@@ -88,8 +102,7 @@ export function ProgramBudayaMaster() {
     <div className="space-y-5">
       <Breadcrumb
         items={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Program Budaya", href: HUB_PATH },
+          ...breadcrumbProgramBudaya(canManageHeadOffice(user)),
           { label: "Master Program" },
         ]}
       />
@@ -98,7 +111,11 @@ export function ProgramBudayaMaster() {
         title="Master Program Budaya"
         description="Daftarkan nama program tiap tahun ke kelompoknya. Aktivitas dan laporan regional diisi setelah programnya ada."
         action={
-          <Button size="lg" icon={Plus} onClick={() => setModal({ open: true, program: null })}>
+          <Button
+            size="lg"
+            icon={Plus}
+            onClick={() => setModal({ open: true, program: null })}
+          >
             Tambah Program
           </Button>
         }
@@ -113,7 +130,11 @@ export function ProgramBudayaMaster() {
         />
       </Field>
 
-      {programs.error && <Alert tone="error">Gagal memuat program budaya: {programs.error}</Alert>}
+      {programs.error && (
+        <Alert tone="error">
+          Gagal memuat program budaya: {programs.error}
+        </Alert>
+      )}
 
       {!daftarProgram && !programs.error && (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 sm:p-10">
@@ -124,10 +145,16 @@ export function ProgramBudayaMaster() {
       {daftarProgram && (
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
           {KELOMPOK_PROGRAM.map((kelompok) => {
-            const daftar = programTahunIni.filter((program) => program.kelompok === kelompok.value);
+            const daftar = programTahunIni.filter(
+              (program) => program.kelompok === kelompok.value,
+            );
 
             return (
-              <Card key={kelompok.value} padding="none" className="flex flex-col">
+              <Card
+                key={kelompok.value}
+                padding="none"
+                className="flex flex-col"
+              >
                 <CardHeader
                   className="border-b border-slate-100 p-4 sm:p-5"
                   title={kelompok.label}
@@ -138,7 +165,13 @@ export function ProgramBudayaMaster() {
                       size="sm"
                       icon={Plus}
                       aria-label={`Tambah program ${kelompok.short}`}
-                      onClick={() => setModal({ open: true, program: null, kelompok: kelompok.value })}
+                      onClick={() =>
+                        setModal({
+                          open: true,
+                          program: null,
+                          kelompok: kelompok.value,
+                        })
+                      }
                     >
                       Tambah
                     </Button>
@@ -147,23 +180,33 @@ export function ProgramBudayaMaster() {
 
                 <ul className="divide-y divide-slate-100">
                   {daftar.map((program) => {
-                    const tampilan = tampilanProgram(program.nama, program.kelompok);
+                    const tampilan = tampilanProgram(
+                      program.nama,
+                      program.kelompok,
+                    );
                     const Icon = tampilan.icon;
                     const punyaKegiatan = program.jumlahKegiatan > 0;
 
                     return (
-                      <li key={program.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                        <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${tampilan.colorClass}`}>
+                      <li
+                        key={program.id}
+                        className="flex items-center gap-3 px-4 py-3 sm:px-5"
+                      >
+                        <span
+                          className={`grid h-9 w-9 shrink-0 place-items-center rounded-lg ${tampilan.colorClass}`}
+                        >
                           <Icon className="h-4 w-4" />
                         </span>
                         <div className="min-w-0 flex-1">
                           <Link
-                            href={`${HUB_PATH}/program/${program.id}`}
+                            href={`${DAFTAR_PROGRAM_PATH}/${program.id}`}
                             className="block truncate text-sm font-medium text-slate-800 hover:text-primary-700 hover:underline"
                           >
                             {program.nama}
                           </Link>
-                          <p className="text-xs text-slate-500">{formatNumber(program.jumlahKegiatan)} aktivitas</p>
+                          <p className="text-xs text-slate-500">
+                            {formatNumber(program.jumlahKegiatan)} aktivitas
+                          </p>
                         </div>
                         <button
                           type="button"
@@ -176,7 +219,11 @@ export function ProgramBudayaMaster() {
                         <button
                           type="button"
                           aria-label={`Hapus ${program.nama}`}
-                          title={punyaKegiatan ? "Program yang sudah punya aktivitas tidak bisa dihapus" : undefined}
+                          title={
+                            punyaKegiatan
+                              ? "Program yang sudah punya aktivitas tidak bisa dihapus"
+                              : undefined
+                          }
                           disabled={punyaKegiatan}
                           onClick={() => hapus.ask(program)}
                           className="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"

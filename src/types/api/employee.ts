@@ -130,6 +130,7 @@ export interface EmployeeFilterOptions {
     jenis: MasterRef | null;
     komoditas: MasterRef | null;
   }[];
+  position_titles: MasterRef[];
   job_groups: MasterRef[];
   job_functions: MasterRef[];
   level_bod: number[];

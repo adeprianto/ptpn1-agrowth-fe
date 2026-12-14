@@ -24,6 +24,10 @@ export interface RecruitmentProgramResource {
   name: string;
   year: number;
   description: string | null;
+  field: string | null;
+  field_label: string | null;
+  vendor: {id: number | null; name: string | null} | null;
+  entity: {id: number, name: string; type: EntityTypeCode} | null;
   /** Selalu Head Office untuk saat ini */
   budget_entity: { id: number; name: string } | null;
   total_stages: number;
@@ -41,7 +45,25 @@ export interface RecruitmentProgramResource {
 export interface RecruitmentProgramPayload {
   name: string;
   year: number;
+  field: string;
+  entity_id: number;
+  vendor_id: number | null;
   description: string | null;
+}
+
+export type EntityTypeCode = "HEAD_OFFICE" | "REGIONAL" | "UNIT";
+
+export interface RecruitmentOptions {
+  fields: {value: string; label: string}[];
+  entities: {id: number; name: string; type: EntityTypeCode}[];
+}
+
+export interface RecruitmentParticipantGroup {
+  key: string | number | null;
+  label: string;
+  programs: number;
+  initial_participants: number;
+  final_participants: number;
 }
 
 export interface RecruitmentStagePayload {
@@ -75,4 +97,6 @@ export interface RecruitmentSummary {
   monthly: { month: number; stages: number; cost: number }[];
   /** Tahapan tanpa tanggal: masuk tahun program, tidak masuk bulan mana pun */
   undated: { stages: number; cost: number };
+  by_field: RecruitmentParticipantGroup[];
+  by_entity: RecruitmentParticipantGroup[];
 }

@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Clock, Download, MousePointerClick, Users, Wallet } from "lucide-react";
+import { Clock, MousePointerClick, Users, Wallet } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
-import { Alert, Button, Card, EmptyState, Spinner, useToast } from "@/components/ui";
+import { Alert, Card, DownloadButton, EmptyState, Spinner, useToast } from "@/components/ui";
 import { DashboardCard } from "@/features/dashboard/components/DashboardCard";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatDate } from "@/lib/format";
@@ -44,7 +44,6 @@ export function AnalitikPengembangan() {
   // urutan = jejak drill-down, ditampilkan sebagai chip berurutan
   const [filters, setFilters] = useState<AnalitikFilter[]>([]);
   const [period, setPeriod] = useState(defaultPeriod);
-  const [exporting, setExporting] = useState(false);
 
   // Dimensi yang dikunci ke satu nilai tidak berguna sebagai pengelompokan
   // (chart-nya cuma satu batang), jadi pengelompokan pindah ke dimensi lain.
@@ -137,16 +136,16 @@ export function AnalitikPengembangan() {
     setPeriod(defaultPeriod());
   }
 
-  async function handleExport() {
+  const exportExcel = () => exportAnalitikExcel({ rows, total, metric, groupLabel, keterangan });
+
+  // menu kartu tidak punya status memuat seperti DownloadButton, jadi cukup toast
+  async function handleMenuExport() {
     if (rows.length === 0) return;
-    setExporting(true);
     try {
-      await exportAnalitikExcel({ rows, total, metric, groupLabel, keterangan });
-      toast.success("File Excel berhasil dibuat");
+      await exportExcel();
+      toast.success("File berhasil diunduh", "Cek folder Unduhan di browser.");
     } catch (caught) {
-      toast.error("Export Excel gagal", (caught as Error).message);
-    } finally {
-      setExporting(false);
+      toast.error("Analitik gagal diunduh", (caught as Error).message);
     }
   }
 
@@ -160,16 +159,16 @@ export function AnalitikPengembangan() {
         title="Analitik Pengembangan SDM"
         description="Klik batang pada chart untuk masuk lebih dalam, lalu pilih cara pengelompokan berikutnya."
         action={
-          <Button
-            variant="outline"
+          <DownloadButton
             size="lg"
-            icon={Download}
-            loading={exporting}
-            disabled={rows.length === 0}
-            onClick={handleExport}
+            align="end"
+            onDownload={exportExcel}
+            errorTitle="Analitik gagal diunduh"
+            hint={effectiveGroupBy ? `${metricLabel} per ${groupLabel}` : metricLabel}
+            disabledReason={rows.length === 0 ? "Belum ada data untuk diunduh" : undefined}
           >
-            Export Excel
-          </Button>
+            Unduh Analitik (.xlsx)
+          </DownloadButton>
         }
       />
 
@@ -230,7 +229,7 @@ export function AnalitikPengembangan() {
       <DashboardCard
         title={effectiveGroupBy ? `${metricLabel} per ${groupLabel}` : metricLabel}
         subtitle={keterangan}
-        menuItems={[{ label: "Unduh Excel", onClick: handleExport }]}
+        menuItems={[{ label: "Unduh Analitik (.xlsx)", onClick: handleMenuExport }]}
         headerAction={
           canDrill && rows.length > 0 ? (
             <span className="hidden items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1 text-xs text-slate-500 sm:flex">

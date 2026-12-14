@@ -137,6 +137,7 @@ export interface PegawaiFilterOptions {
   entities: { id: string; nama: string; tipe: EntityTipe }[];
   regionals: { id: string; nama: string; tipe: EntityTipe }[];
   operasional: { key: string; jenis: MasterItem | null; komoditas: string | null }[];
+  jabatan: MasterItem[];
   jobGroups: MasterItem[];
   jobFunctions: MasterItem[];
   levelBod: number[];
@@ -245,6 +246,7 @@ export function toEmployeeFilterOptions(
       jenis: row.jenis ? toMasterItem(row.jenis) : null,
       komoditas: row.komoditas?.name ?? null,
     })),
+    jabatan: resource.position_titles.map(toMasterItem),
     jobGroups: resource.job_groups.map(toMasterItem),
     jobFunctions: resource.job_functions.map(toMasterItem),
     levelBod: resource.level_bod,

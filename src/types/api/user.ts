@@ -5,6 +5,7 @@ export interface UserResource {
   id: number;
   name: string;
   email: string;
+  role: "admin" | "user";
   entity_id: number | null;
   employee_id: number | null;
   entity?: EntityRef | null;

@@ -124,12 +124,18 @@ export async function getTrainingRealizationDetail(
   trainingId: string;
   form: LaporanFormValues;
   alokasiBiayaNama: string | null;
-  /** Nama financing laporan (tidak bisa diubah lewat form) */
+  /** Pemilik laporan */
+  entityPelaporNama: string | null;
+  /** Nama financing laporan (hanya admin yang bisa menggantinya lewat form) */
   kategoriBiayaNama: string;
-  /** Snapshot kategori pembelajaran saat laporan dibuat, mis. "public_training" */
-  kategoriPembelajaran: string | null;
+  /** Kode financing laporan, mis. PSDM-IHT */
+  kategoriBiayaKode: string | null;
+  /** false = laporan entity lain, terlihat karena karyawan akun ikut (hanya lihat) */
+  bisaDiubah: boolean;
   /** Biaya pelatihan dari upload terisi sebagian -> "Biaya perlu dicek" */
   biayaPerluDicek: boolean;
+  /** updated_at saat dimuat; dikirim balik saat menyimpan perubahan */
+  versi: string | null;
 }> {
   const { data } = await apiGet<TrainingRealizationResource>(
     `/api/training-realizations/${id}`,
@@ -142,9 +148,12 @@ export async function getTrainingRealizationDetail(
     form: toTrainingRealizationFormValues(data, jenisBiaya),
     // form hanya menyimpan id entity; nama ini untuk halaman detail
     alokasiBiayaNama: data.cost_allocation?.name ?? null,
+    entityPelaporNama: data.entity?.name ?? null,
     kategoriBiayaNama: data.rkap_category?.name ?? data.financing_category,
-    kategoriPembelajaran: data.hr_development_type,
+    kategoriBiayaKode: data.rkap_category?.code ?? null,
+    bisaDiubah: data.can_edit,
     biayaPerluDicek: data.cost_needs_review,
+    versi: data.updated_at,
   };
 }
 
@@ -201,13 +210,23 @@ export async function createTrainingRealization(
   });
 }
 
-/** PUT /api/training-realizations/{id} — peserta lama diganti daftar yang baru */
+/**
+ * PUT /api/training-realizations/{id} — peserta lama diganti daftar yang baru.
+ * `kodeFinancing` hanya dipakai backend untuk admin; kosong = financing tetap.
+ * `versi` = updated_at saat form dimuat: 409 kalau laporan sudah diubah orang lain.
+ */
 export async function updateTrainingRealization(
   id: string,
   trainingId: string,
   form: LaporanFormValues,
+  versi: string | null,
+  kodeFinancing?: string,
 ) {
-  await apiPut(`/api/training-realizations/${id}`, toTrainingRealizationPayload(trainingId, form));
+  await apiPut(`/api/training-realizations/${id}`, {
+    ...toTrainingRealizationPayload(trainingId, form),
+    ...(kodeFinancing && { rkap_category: kodeFinancing }),
+    updated_at: versi,
+  });
 }
 
 /** DELETE /api/training-realizations/{id} — pesertanya ikut terhapus */

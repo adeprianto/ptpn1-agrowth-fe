@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, Input, Modal, ModalActions, SegmentedControl, useToast } from "@/components/ui";
-import { ApiError } from "@/lib/http-client";
+import { Alert, Button, Field, Input, Modal, ModalActions, SegmentedControl } from "@/components/ui";
+import { useFormSubmit, type FieldErrors } from "@/hooks/useFormSubmit";
 import { createProgram, updateProgram } from "../api/budaya";
 import {
   KELOMPOK_PROGRAM,
@@ -20,8 +20,6 @@ const FIELD_MAP: Record<string, keyof ProgramFormValues> = {
   program_group: "kelompok",
 };
 
-type Errors = Partial<Record<keyof ProgramFormValues, string>>;
-
 interface ProgramBudayaModalProps {
   open: boolean;
   /** Program yang diubah; null = tambah baru */
@@ -33,8 +31,8 @@ interface ProgramBudayaModalProps {
   onSaved: (program: ProgramBudaya) => void;
 }
 
-function validate(values: ProgramFormValues): Errors {
-  const errors: Errors = {};
+function validate(values: ProgramFormValues): FieldErrors<ProgramFormValues> {
+  const errors: FieldErrors<ProgramFormValues> = {};
   const tahun = Number(values.tahun);
 
   if (!values.nama.trim()) errors.nama = "Nama program wajib diisi.";
@@ -56,7 +54,6 @@ export function ProgramBudayaModal({
   onClose,
   onSaved,
 }: ProgramBudayaModalProps) {
-  const toast = useToast();
   // Modal ini dipasang ulang tiap kali dibuka (lihat ProgramBudayaMaster),
   // jadi isian awal cukup diambil sekali di sini.
   const [values, setValues] = useState<ProgramFormValues>(() =>
@@ -64,41 +61,17 @@ export function ProgramBudayaModal({
       ? { nama: program.nama, tahun: String(program.tahun), kelompok: program.kelompok }
       : { nama: "", tahun: String(tahunAwal), kelompok: kelompokAwal ?? "" },
   );
-  const [errors, setErrors] = useState<Errors>({});
-  const [message, setMessage] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { submit, saving, errors, formError } = useFormSubmit<ProgramFormValues>({
+    validate,
+    fieldMap: FIELD_MAP,
+    onSubmit: async (form) =>
+      onSaved(program ? await updateProgram(program.id, form) : await createProgram(form)),
+    successMessage: (form) =>
+      program ? `Program "${form.nama}" berhasil disimpan` : `Program "${form.nama}" berhasil ditambahkan`,
+  });
 
   function set<K extends keyof ProgramFormValues>(key: K, value: ProgramFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }));
-    setErrors((current) => ({ ...current, [key]: undefined }));
-  }
-
-  async function submit() {
-    const found = validate(values);
-    setErrors(found);
-    setMessage(null);
-    if (Object.keys(found).length > 0) return;
-
-    setSaving(true);
-    try {
-      const saved = program ? await updateProgram(program.id, values) : await createProgram(values);
-      toast.success(program ? `Program "${saved.nama}" berhasil disimpan` : `Program "${saved.nama}" berhasil ditambahkan`);
-      onSaved(saved);
-    } catch (caught) {
-      if (caught instanceof ApiError && caught.errors) {
-        const mapped: Errors = {};
-        for (const [field, messages] of Object.entries(caught.errors)) {
-          const key = FIELD_MAP[field];
-          if (key) mapped[key] = messages[0];
-        }
-        setErrors(mapped);
-        if (Object.keys(mapped).length === 0) setMessage(caught.message);
-      } else {
-        setMessage((caught as Error).message);
-      }
-    } finally {
-      setSaving(false);
-    }
   }
 
   return (
@@ -126,10 +99,10 @@ export function ProgramBudayaModal({
         className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
-          void submit();
+          void submit(values);
         }}
       >
-        {message && <Alert tone="error">{message}</Alert>}
+        {formError && <Alert tone="error">{formError}</Alert>}
 
         <Field label="Tahun" required htmlFor="program-tahun" error={errors.tahun} className="max-w-40">
           <Input

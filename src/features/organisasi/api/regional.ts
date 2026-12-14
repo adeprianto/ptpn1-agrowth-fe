@@ -66,12 +66,28 @@ export async function getRegional(id: string, signal?: AbortSignal): Promise<Reg
 /** GET /api/regionals/{id}/units — bentuk itemnya sama dengan /api/units */
 export async function getRegionalUnits(
   regionalId: string,
-  query: { search?: string; page?: number; perPage?: number } = {},
+  query: {
+    search?: string;
+    jenisIds?: string[];
+    komoditasIds?: string[];
+    sort?: string;
+    direction?: "asc" | "desc";
+    page?: number;
+    perPage?: number;
+  } = {},
   signal?: AbortSignal,
 ) {
   const { data, meta } = await apiGet<UnitListResource[]>(
     `/api/regionals/${regionalId}/units`,
-    { search: query.search, page: query.page, per_page: query.perPage },
+    {
+      search: query.search,
+      operational_category_id: query.jenisIds,
+      business_type_id: query.komoditasIds,
+      sort: query.sort,
+      direction: query.direction,
+      page: query.page,
+      per_page: query.perPage,
+    },
     signal,
   );
 

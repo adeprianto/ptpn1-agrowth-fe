@@ -23,10 +23,13 @@ export function downloadTemplateAngkatan(): Promise<void> {
 /** POST /api/program-batches/upload/preview — baca + validasi + kelompokkan per angkatan, tanpa menyimpan */
 export async function previewUploadAngkatan(
   file: File,
+  /** Entity Pelapor (hanya dipakai backend untuk admin); "" = entity akun */
+  entityPelapor: string,
   callbacks?: UploadCallbacks,
 ): Promise<PldpUploadPreviewResource> {
   const form = new FormData();
   form.append("file", file);
+  if (entityPelapor) form.append("entity_id", entityPelapor);
 
   // pakai XHR supaya progres unggah file terbaca
   const { data } = await apiPostFormWithProgress<PldpUploadPreviewResource>(

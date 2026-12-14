@@ -16,6 +16,7 @@ import {
   type TableConfig,
 } from "@/components/shared/data-table";
 import { Badge } from "@/components/ui";
+import { useAuth } from "@/hooks/useAuth";
 import { formatDateRange, formatRupiah } from "@/lib/format";
 import type { ProgramBatchOptions } from "@/types/api/development-program";
 import { BIDANG_OPTIONS, programTone, punyaBiaya, type AngkatanPldp } from "../model/pldp";
@@ -27,6 +28,8 @@ interface AngkatanPldpTableOptions {
   /** Isi checklist kolom Bidang, Lokasi, dan Periode */
   options?: ProgramBatchOptions | null;
   onDelete?: (row: AngkatanPldp) => void;
+  /** Admin melihat angkatan semua entity, jadi pemiliknya ditampilkan */
+  tampilkanPelapor?: boolean;
 }
 
 /**
@@ -37,6 +40,7 @@ export function createAngkatanTableConfig({
   startIndex = 1,
   options,
   onDelete,
+  tampilkanPelapor = false,
 }: AngkatanPldpTableOptions = {}): TableConfig<AngkatanPldp> {
   return defineTableConfig<AngkatanPldp>({
     getRowId: (row) => row.id,
@@ -84,6 +88,15 @@ export function createAngkatanTableConfig({
         },
         cell: ({ getValue }) => (getValue() as string) || "-",
       }),
+      ...(tampilkanPelapor
+        ? [
+            col.accessor((row) => row.entityPelapor ?? "-", {
+              id: "entity_id",
+              header: "Entity Pelapor",
+              meta: { nowrap: true, cellClassName: "text-slate-700" },
+            }),
+          ]
+        : []),
       col.accessor((row) => row.mulai ?? "", {
         id: "start_date",
         header: "Periode Program",
@@ -139,8 +152,9 @@ export function createAngkatanTableConfig({
         ariaLabel: (row) => `Aksi untuk ${row.programKode} ${row.label}`,
         actions: (row) => [
           { label: "Lihat Detail", icon: Eye, href: `/dashboard/pldp/${row.id}` },
-          { label: "Ubah", icon: Pencil, href: `/dashboard/pldp/${row.id}/edit` },
-          ...(onDelete
+          // angkatan entity lain (karyawan akun ikut) hanya bisa dilihat
+          ...(row.bisaDiubah ? [{ label: "Ubah", icon: Pencil, href: `/dashboard/pldp/${row.id}/edit` }] : []),
+          ...(onDelete && row.bisaDiubah
             ? [
                 {
                   label: "Hapus",
@@ -172,9 +186,10 @@ export function AngkatanPldpTable({
   options,
   onDelete,
 }: AngkatanPldpTableProps) {
+  const { user } = useAuth();
   const config = useMemo(
-    () => createAngkatanTableConfig({ startIndex, options, onDelete }),
-    [startIndex, options, onDelete],
+    () => createAngkatanTableConfig({ startIndex, options, onDelete, tampilkanPelapor: user.isAdmin }),
+    [startIndex, options, onDelete, user.isAdmin],
   );
 
   return (

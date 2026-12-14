@@ -52,7 +52,7 @@ export function AnggaranPengembanganChart({
           formatter={(value) => (value === "rencana" ? "Rencana" : "Realisasi")}
         />
         <Bar dataKey="rencana" fill="#7E22CE" radius={[0, 0, 0, 0]} />
-        <Bar dataKey="realisasi" fill="#256EB" radius={[0, 0, 0, 0]} />
+        <Bar dataKey="realisasi" fill="#2563EB" radius={[0, 0, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   );

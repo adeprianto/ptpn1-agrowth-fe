@@ -1,10 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Field, Input, Modal, ModalActions, StaticValue, Textarea } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Field,
+  Input,
+  Modal,
+  ModalActions,
+  SearchableSelect,
+  Select,
+  StaticValue,
+  Textarea,
+  type SelectOption,
+} from "@/components/ui";
+import { useAsyncData } from "@/hooks/useAsyncData";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
-import { numberBetween, requireText } from "@/lib/validation";
-import { createProgram, updateProgram } from "../api/rekrutmen";
+import { numberBetween, requireSelection, requireText } from "@/lib/validation";
+import { searchVendorOptions } from "@/features/penyelenggara-pelatihan/api/vendor";
+import { createProgram, getOpsiProgram, updateProgram } from "../api/rekrutmen";
 import {
   emptyProgramForm,
   toProgramFormValues,
@@ -17,7 +31,16 @@ const FIELD_MAP = {
   name: "nama",
   year: "tahun",
   description: "keterangan",
+  field: "bidang",
+  entity_id: "entitasId",
+  vendor_id: "vendorId",
 } as const;
+
+/** Vendor boleh kosong: pilihan "Tanpa vendor" ditaruh paling atas daftar awal. */
+async function vendorOptions(query: string, signal: AbortSignal): Promise<SelectOption[]> {
+  const vendors = await searchVendorOptions(query, signal);
+  return query ? vendors : [{ value: "", label: "Tanpa vendor" }, ...vendors];
+}
 
 interface ProgramFormModalProps {
   /** Program yang diubah; null = tambah program baru */
@@ -29,14 +52,19 @@ interface ProgramFormModalProps {
 }
 
 /**
- * Tambah atau ubah program rekrutmen: nama, tahun, keterangan. Tahapan
- * seleksinya diisi di halaman detail program.
+ * Tambah atau ubah program rekrutmen: nama, tahun, bidang, entitas tujuan,
+ * vendor (opsional), dan keterangan. Tahapan seleksinya diisi di halaman
+ * detail program.
  */
 export function ProgramFormModal({ program, tahunAwal, onClose, onSaved }: ProgramFormModalProps) {
   const isEdit = program !== null;
   const [values, setValues] = useState<ProgramFormValues>(() =>
     program ? toProgramFormValues(program) : emptyProgramForm(tahunAwal),
   );
+
+  const opsi = useAsyncData(getOpsiProgram);
+  // program lama dibuat sebelum ada isian bidang & entitas
+  const belumLengkap = isEdit && (!program.bidang || !program.entitasId);
 
   const { submit, saving, errors, formError } = useFormSubmit<ProgramFormValues>({
     fieldMap: FIELD_MAP,
@@ -45,6 +73,8 @@ export function ProgramFormModal({ program, tahunAwal, onClose, onSaved }: Progr
     validate: (form) => ({
       nama: requireText(form.nama, "Nama Program"),
       tahun: requireText(form.tahun, "Tahun") ?? numberBetween(form.tahun, "Tahun", 2000, 2100),
+      bidang: requireSelection(form.bidang, "Bidang"),
+      entitasId: requireSelection(form.entitasId, "Entitas Tujuan"),
     }),
     onSubmit: async (form) => {
       const saved = program ? await updateProgram(program.id, form) : await createProgram(form);
@@ -61,6 +91,7 @@ export function ProgramFormModal({ program, tahunAwal, onClose, onSaved }: Progr
       open
       onClose={onClose}
       dismissable={!saving}
+      size="lg"
       title={isEdit ? "Ubah Program Rekrutmen" : "Tambah Program Rekrutmen"}
       description={
         isEdit ? undefined : "Setelah disimpan, Anda diarahkan ke halaman program untuk mengisi tahapannya."
@@ -85,6 +116,10 @@ export function ProgramFormModal({ program, tahunAwal, onClose, onSaved }: Progr
         }}
       >
         {formError && <Alert tone="error">{formError}</Alert>}
+        {opsi.error && <Alert tone="error">Gagal memuat pilihan bidang & entitas: {opsi.error}</Alert>}
+        {belumLengkap && (
+          <Alert tone="info">Program ini dibuat sebelum ada isian Bidang dan Entitas Tujuan. Lengkapi keduanya untuk menyimpan.</Alert>
+        )}
 
         <Field
           label="Nama Program"
@@ -122,6 +157,55 @@ export function ProgramFormModal({ program, tahunAwal, onClose, onSaved }: Progr
               invalid={Boolean(errors.tahun)}
               disabled={saving}
               onChange={(event) => setField("tahun", event.target.value)}
+            />
+          </Field>
+
+          <Field label="Bidang" htmlFor="program-bidang" required error={errors.bidang}>
+            <Select
+              id="program-bidang"
+              value={values.bidang}
+              invalid={Boolean(errors.bidang)}
+              disabled={saving || opsi.loading}
+              placeholder={opsi.loading ? "Memuat bidang..." : "Pilih bidang"}
+              options={opsi.data?.bidang ?? []}
+              onChange={(event) => setField("bidang", event.target.value)}
+            />
+          </Field>
+
+          <Field
+            label="Entitas Tujuan"
+            required
+            error={errors.entitasId}
+            hint="Entitas yang membutuhkan rekrutmen ini. Tidak mengubah pembebanan biaya."
+          >
+            <SearchableSelect
+              value={values.entitasId}
+              selectedLabel={values.entitasNama || null}
+              invalid={Boolean(errors.entitasId)}
+              disabled={saving || opsi.loading}
+              placeholder={opsi.loading ? "Memuat entitas..." : "Pilih entitas..."}
+              searchPlaceholder="Cari Head Office, Regional, atau Unit..."
+              emptyMessage="Entitas tidak ditemukan"
+              options={opsi.data?.entitas ?? []}
+              onChange={(value, option) =>
+                setValues((prev) => ({ ...prev, entitasId: value, entitasNama: option?.label ?? "" }))
+              }
+            />
+          </Field>
+
+          <Field label="Vendor" error={errors.vendorId} hint="Opsional. Biaya program dengan vendor LPP masuk realisasi RKAP LPP, selain itu Non-LPP.">
+            <SearchableSelect
+              value={values.vendorId}
+              selectedLabel={values.vendorNama || null}
+              invalid={Boolean(errors.vendorId)}
+              disabled={saving}
+              placeholder="Tanpa vendor"
+              searchPlaceholder="Cari nama, kota, atau email vendor..."
+              emptyMessage="Vendor tidak ditemukan"
+              loadOptions={vendorOptions}
+              onChange={(value, option) =>
+                setValues((prev) => ({ ...prev, vendorId: value, vendorNama: value ? (option?.label ?? "") : "" }))
+              }
             />
           </Field>
 

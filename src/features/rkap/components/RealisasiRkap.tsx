@@ -7,16 +7,24 @@ import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
 import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
-import { Alert, Badge, Card, CardHeader, Field, Select } from "@/components/ui";
+import { Alert, Badge, Card, CardHeader, DownloadButton, Field, Select } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
 import { BULAN_PANJANG, formatNumber, formatRupiah } from "@/lib/format";
 import type {
   RkapCategoryRealization,
   RkapGroup,
   RkapParticipantStats,
+  RkapBudgetFilter,
   RkapPeriod,
 } from "@/types/api/rkap";
-import { getRealisasiRkap } from "../api/rkap";
+import { downloadLaporanLm, getRealisasiRkap } from "../api/rkap";
+
+const JENIS_ANGGARAN_OPTIONS: { value: RkapBudgetFilter; label: string }[] = [
+  { value: "all", label: "Semua" },
+  { value: "lpp", label: "LPP" },
+  { value: "non_lpp", label: "Non-LPP" },
+];
 
 const BULAN_OPTIONS = BULAN_PANJANG.map((nama, index) => ({ value: String(index + 1), label: nama }));
 
@@ -47,19 +55,22 @@ function sumberKategori(kategori: RkapCategoryRealization): string {
  * pembelajarannya, gabungan laporan PSDM, angkatan PLDP, Program Budaya,
  * Assessment, biaya Onboarding (CKL & Field Learning), dan Rekrutmen.
  *
- * Anggaran & target tahun ini sengaja belum diisi, jadi kolom Anggaran / Sisa
- * tampil "-" sampai data rkap_budgets tersedia.
+ * Anggaran diisi di halaman Anggaran RKAP; kolom Anggaran / Sisa mengikuti
+ * rentang bulan dan jenis anggaran (LPP / Non-LPP) yang dipilih. Akun Unit
+ * tidak melihat anggaran, jadi kolomnya selalu "-".
  */
 export default function RealisasiRkap() {
+  const { user } = useAuth();
   const sekarang = new Date();
   const [tahun, setTahun] = useState(sekarang.getFullYear());
   const [bulan, setBulan] = useState(sekarang.getMonth() + 1);
   const [periode, setPeriode] = useState<RkapPeriod>("cumulative");
   const [penanggungId, setPenanggungId] = useState("");
+  const [jenisAnggaran, setJenisAnggaran] = useState<RkapBudgetFilter>("all");
 
   const { data, loading, error } = useAsyncData(
-    (signal) => getRealisasiRkap({ tahun, bulan, periode, penanggungId }, signal),
-    { deps: [tahun, bulan, periode, penanggungId] },
+    (signal) => getRealisasiRkap({ tahun, bulan, periode, penanggungId, jenisAnggaran }, signal),
+    { deps: [tahun, bulan, periode, penanggungId, jenisAnggaran] },
   );
 
   const filters = data?.filters;
@@ -76,6 +87,16 @@ export default function RealisasiRkap() {
       ? `${BULAN_PANJANG[bulan - 1]} ${tahun}`
       : `Januari – ${BULAN_PANJANG[bulan - 1]} ${tahun}`;
   const namaPenanggung = filters?.budget_entity_name ?? "Konsolidasi PTPN 1";
+  const bulanSingkat = BULAN_PANJANG[bulan - 1].slice(0, 3);
+  const labelAnggaran = periode === "monthly" ? `Anggaran ${bulanSingkat}` : `Anggaran s/d ${bulanSingkat}`;
+
+  // Laporan LM: hanya admin yang memilih entitas; akun lain selalu entitasnya sendiri (Unit ikut Regionalnya).
+  const entitasLm = user.isAdmin
+    ? (penanggungId ? namaPenanggung : null)
+    : user.role === "UNIT"
+      ? (penanggungOptions[0]?.label ?? user.officeName)
+      : user.officeName;
+
 
   const kelompok = (["PSDM", "NON_PSDM"] as RkapGroup[]).map((group) => ({
     group,
@@ -89,11 +110,28 @@ export default function RealisasiRkap() {
       <PageHeader
         title="Realisasi RKAP"
         description="Biaya per kategori RKAP beserta peserta dan jam pembelajarannya, gabungan laporan PSDM, PLDP, Program Budaya, Assessment, Onboarding, dan Rekrutmen"
+        action={
+          <DownloadButton
+            size="lg"
+            align="end"
+            onDownload={() => downloadLaporanLm(tahun, user.isAdmin ? penanggungId : "", entitasLm ?? "")}
+            loadingLabel="Menyiapkan laporan..."
+            // diukur di server lokal untuk HO dan Regional 2 tahun 2026
+            estimate="biasanya 20–40 detik"
+            successDetail={`Laporan LM ${entitasLm} ${tahun}.xlsx`}
+            errorTitle="Laporan LM gagal diunduh"
+            // laporan LM selalu setahun penuh: filter bulan, periode, dan jenis anggaran tidak dipakai
+            hint={`${entitasLm} · Januari–Desember ${tahun}`}
+            disabledReason={entitasLm ? undefined : "Pilih Penanggung Biaya (HO atau Regional) untuk mengunduh"}
+          >
+            Unduh Laporan LM (.xlsx)
+          </DownloadButton>
+        }
       />
 
       {/* Filter ------------------------------------------------------------- */}
       <Card>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <Field label="Tahun Anggaran">
             <Select
               value={String(tahun)}
@@ -124,15 +162,25 @@ export default function RealisasiRkap() {
               onChange={(event) => setPenanggungId(event.target.value)}
             />
           </Field>
+          <Field label="Jenis Anggaran">
+            <Select
+              value={jenisAnggaran}
+              options={JENIS_ANGGARAN_OPTIONS}
+              onChange={(event) => setJenisAnggaran(event.target.value as RkapBudgetFilter)}
+            />
+          </Field>
         </div>
       </Card>
 
       {error && <Alert tone="error">Gagal memuat realisasi RKAP: {error}</Alert>}
 
-      {totals && totals.budget === null && (
+      {/* anggaran tidak dibuka untuk akun Unit, jadi "belum diisi" akan menyesatkan */}
+      {totals && totals.budget === null && (user.isAdmin || user.role !== "UNIT") && (
         <Alert tone="info">
-          Anggaran dan target RKAP {tahun} belum diisi, jadi kolom Anggaran dan Sisa Anggaran
-          ditampilkan &quot;-&quot;. Realisasi tetap tercatat dari setiap laporan.
+          Anggaran RKAP {tahun}
+          {jenisAnggaran === "all" ? "" : jenisAnggaran === "lpp" ? " LPP" : " Non-LPP"} belum diisi
+          untuk {namaPenanggung}, jadi kolom Anggaran dan Sisa Anggaran ditampilkan &quot;-&quot;.
+          Realisasi tetap tercatat dari setiap laporan.
         </Alert>
       )}
 
@@ -181,7 +229,7 @@ export default function RealisasiRkap() {
           headers={[
             { label: "No", className: "w-12" },
             { label: "Kategori RKAP" },
-            { label: "Anggaran", align: "right" },
+            { label: labelAnggaran, align: "right" },
             { label: "Realisasi Biaya", align: "right" },
             { label: "Sisa Anggaran", align: "right" },
             { label: "Kegiatan", align: "right" },

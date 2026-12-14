@@ -5,11 +5,13 @@
  */
 import { apiDelete, apiGet, apiPost, apiPut } from "@/lib/http-client";
 import {
+  toOpsiProgram,
   toProgram,
   toProgramDetail,
   toProgramPayload,
   toRingkasan,
   toTahapanPayload,
+  type OpsiProgram,
   type ProgramFormValues,
   type ProgramRekrutmen,
   type ProgramRekrutmenDetail,
@@ -17,6 +19,7 @@ import {
   type TahapanFormValues,
 } from "../model/rekrutmen";
 import type {
+  RecruitmentOptions,
   RecruitmentProgramResource,
   RecruitmentStageMutationResponse,
   RecruitmentSummary,
@@ -82,6 +85,12 @@ export async function getRingkasan(tahun: number, signal?: AbortSignal): Promise
 export async function getTahunTersedia(signal?: AbortSignal): Promise<number[]> {
   const res = await apiGet<number[]>(`${BASE}/years`, undefined, signal);
   return res.data;
+}
+
+/** GET /recruitments/options — pilihan bidang & entitas tujuan di form program */
+export async function getOpsiProgram(signal?: AbortSignal): Promise<OpsiProgram> {
+  const res = await apiGet<RecruitmentOptions>(`${BASE}/options`, undefined, signal);
+  return toOpsiProgram(res.data);
 }
 
 /** GET /recruitments/{id} — lengkap dengan tahapan */

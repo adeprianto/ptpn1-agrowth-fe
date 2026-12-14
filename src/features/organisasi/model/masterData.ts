@@ -8,10 +8,11 @@ export interface MasterItem {
   id: string;
   kode: string;
   nama: string;
+  namaSap?: string | null;
 }
 
 export function toMasterItem(ref: MasterRef): MasterItem {
-  return { id: String(ref.id), kode: ref.code, nama: ref.name };
+  return { id: String(ref.id), kode: ref.code, nama: ref.name, namaSap: ref.name_sap };
 }
 
 export function toMasterItems(refs: MasterRef[] | null | undefined): MasterItem[] {

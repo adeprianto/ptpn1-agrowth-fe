@@ -56,12 +56,16 @@ export interface RkapLevelRealization extends RkapParticipantStats {
 
 export type RkapPeriod = "cumulative" | "monthly";
 
+/** Jenis anggaran di Realisasi RKAP; "all" = LPP + Non-LPP */
+export type RkapBudgetFilter = "all" | "lpp" | "non_lpp";
+
 /** GET /rkap/realization-report */
 export interface RkapRealizationReport {
   filters: {
     year: number;
     month: number;
     period: RkapPeriod;
+    budget_type: RkapBudgetFilter;
     /** null = konsolidasi PTPN 1 */
     budget_entity_id: number | null;
     budget_entity_name: string | null;

@@ -144,16 +144,16 @@ export function CkpList({ initialBatchId }: CkpListProps) {
   const [field, setField] = useState<OnboardingField | "">("");
   const [regionalId, setRegionalId] = useState("");
 
-  const options = useAsyncData(async () => (await getOnboardingOptions()).data);
-  const regionals = useAsyncData(async () => (await getRegionalOptions()).data);
-  const summary = useAsyncData(async () => (await getOnboardingSummary(batchId as number)).data, {
+  const options = useAsyncData(async (signal) => (await getOnboardingOptions(signal)).data);
+  const regionals = useAsyncData(async (signal) => (await getRegionalOptions(signal)).data);
+  const summary = useAsyncData(async (signal) => (await getOnboardingSummary(batchId as number, signal)).data, {
     deps: [batchId],
     enabled: batchId !== null,
   });
 
   const { tableState, rows, total, loading, error, refresh } = useServerDataTable<ParticipantListItem>({
     deps: [batchId, source, field, regionalId],
-    fetcher: async ({ search, page, perPage }) => {
+    fetcher: async ({ search, page, perPage }, signal) => {
       if (batchId === null) return { rows: [], total: 0 };
       const res = await getParticipants({
         batch_id: batchId,
@@ -163,7 +163,7 @@ export function CkpList({ initialBatchId }: CkpListProps) {
         regional_id: regionalId ? Number(regionalId) : undefined,
         page,
         per_page: perPage,
-      });
+      }, signal);
       return { rows: res.data, total: res.meta?.total ?? res.data.length };
     },
   });

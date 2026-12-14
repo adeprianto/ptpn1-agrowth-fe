@@ -29,6 +29,7 @@ import {
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { useFormValues } from "@/hooks/useFormValues";
+import { useAuth } from "@/hooks/useAuth";
 import { formatDateRange, formatNumber, formatRupiah } from "@/lib/format";
 import { countDays, pruneHolidays } from "@/lib/holiday-dates";
 import { notBefore, requireText, requireSelection } from "@/lib/validation";
@@ -36,8 +37,8 @@ import {
   getTraining,
   searchProgramLaporanOptions,
 } from "@/features/program-pelatihan/api/pelatihan";
-import { labelJenisPsdm } from "@/features/program-pelatihan/model/pelatihan";
 import { AcakPesertaPerLevel } from "./AcakPesertaPerLevel";
+import { EntityPelaporField } from "./EntityPelaporField";
 import { PesertaBiayaTable } from "./PesertaBiayaTable";
 import { PilihKaryawanTable } from "./PilihKaryawanTable";
 import { UnggahPesertaExcel } from "./UnggahPesertaExcel";
@@ -64,7 +65,17 @@ import {
   type LaporanFormValues,
   type Peserta,
 } from "../model/laporan";
-import { sectionBreadcrumb, type LaporanSection } from "../model/section";
+import {
+  KATEGORI_PSDM,
+  PSDM_HUB,
+  sectionBreadcrumb,
+  type LaporanSection,
+} from "../model/section";
+
+const FINANCING_OPTIONS = KATEGORI_PSDM.map((kategori) => ({
+  value: kategori.kode,
+  label: kategori.nama,
+}));
 
 // Nama field di backend berbeda dengan key form, jadi error 422 perlu dipetakan.
 const FIELD_MAP = {
@@ -76,6 +87,7 @@ const FIELD_MAP = {
   holiday_dates: "tanggalLibur",
   learning_cost_type: "jenisBiaya",
   cost_allocation_entity_id: "alokasiBiaya",
+  entity_id: "entityPelapor",
 } as const;
 
 const JENIS_BIAYA_OPTIONS = [
@@ -139,7 +151,11 @@ export default function LaporanPsdmForm({
   section,
 }: LaporanPsdmFormProps) {
   const router = useRouter();
+  const { user } = useAuth();
   const isEdit = Boolean(laporanId);
+  // Admin bisa memindah laporan ke financing lain; "" = financing tetap
+  const gantiFinancing = isEdit && user.isAdmin;
+  const [financingBaru, setFinancingBaru] = useState("");
   // Jenis biaya yang dikunci halaman ini (Program Budaya: selalu per kegiatan)
   const jenisBiayaTetap = section.form.jenisBiaya;
   const pesertaTabs = section.form.pesertaAcak
@@ -232,17 +248,28 @@ export default function LaporanPsdmForm({
               : "Pilih program pembelajaran yang dilaporkan.",
           );
 
-        // financing laporan baru = financing halaman ini; saat ubah, financing tetap
+        // financing laporan baru = financing halaman ini; saat ubah, tetap
+        // kecuali admin memindahnya
         if (laporanId) {
-          await updateTrainingRealization(laporanId, idPelatihan, form);
+          await updateTrainingRealization(
+            laporanId,
+            idPelatihan,
+            form,
+            laporan.data?.versi ?? null,
+            financingBaru,
+          );
         } else {
           if (!section.kategoriRkap)
             throw new Error("Laporan baru hanya bisa ditambah dari halaman financing.");
           await createTrainingRealization(idPelatihan, form, section.kategoriRkap);
         }
 
-        // setelah simpan: daftar laporan program yang dilaporkan
-        router.push(`${section.basePath}/pelatihan/${idPelatihan}`);
+        // setelah simpan: daftar laporan program yang dilaporkan, di halaman
+        // financing barunya kalau laporan dipindah dari halaman financing
+        const slugBaru = KATEGORI_PSDM.find((kategori) => kategori.kode === financingBaru)?.slug;
+        const basePath =
+          slugBaru && section.kategoriRkap ? `${PSDM_HUB.href}/${slugBaru}` : section.basePath;
+        router.push(`${basePath}/pelatihan/${idPelatihan}`);
       },
     });
 
@@ -331,20 +358,10 @@ export default function LaporanPsdmForm({
     toNumber(values.jamSocial) +
     toNumber(values.jamFormal);
   const data = pelatihan.data;
-  // Financing laporan baru = halaman ini; laporan yang diubah tetap memakai
-  // financing-nya sendiri (tidak bisa dipindah lewat form).
+  // Financing laporan baru = halaman ini; laporan yang diubah memakai
+  // financing-nya sendiri (hanya admin yang bisa memindahnya).
+  const financingKode = financingBaru || laporan.data?.kategoriBiayaKode || "";
   const financing = isEdit ? (laporan.data?.kategoriBiayaNama ?? null) : section.title;
-  // Kategori pembelajaran laporan lama = snapshot saat dibuat; bisa berbeda
-  // dari jenis program sekarang kalau programnya sudah diedit.
-  const kategoriPembelajaran =
-    isEdit && laporan.data?.kategoriPembelajaran
-      ? labelJenisPsdm(laporan.data.kategoriPembelajaran)
-      : (data?.jenisPsdmLabel ?? null);
-  const kategoriProgramBerubah =
-    isEdit &&
-    Boolean(laporan.data?.kategoriPembelajaran) &&
-    Boolean(data?.jenisPsdm) &&
-    laporan.data?.kategoriPembelajaran !== data?.jenisPsdm;
   // Tombol Simpan dimatikan dengan alasan berikut (yang pertama cocok dipakai):
   // 1. pelatihannya non-aktif -> laporan dikunci
   // 2. ada peserta belum terdaftar (hasil upload): form hanya mengenal karyawan,
@@ -365,7 +382,7 @@ export default function LaporanPsdmForm({
 
   return (
     <FormPageLayout
-      dirty={dirty}
+      dirty={dirty || financingBaru !== ""}
       variant="plain"
       breadcrumb={[
         ...sectionBreadcrumb(section),
@@ -424,25 +441,39 @@ export default function LaporanPsdmForm({
           )}
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {gantiFinancing ? (
+              <Field
+                label="Financing"
+                hint={
+                  financingBaru && financingBaru !== laporan.data?.kategoriBiayaKode
+                    ? `Dipindah dari ${financing}. Realisasi RKAP ikut pindah ke financing baru.`
+                    : "Admin: ganti untuk memindah laporan ke financing lain"
+                }
+              >
+                <Select
+                  value={financingKode}
+                  disabled={saving}
+                  options={FINANCING_OPTIONS}
+                  onChange={(event) => setFinancingBaru(event.target.value)}
+                />
+              </Field>
+            ) : (
+              <Field
+                label="Financing"
+                hint={
+                  isEdit
+                    ? "Tidak bisa diubah. Hubungi admin untuk memindah laporan ke financing lain."
+                    : "Mengikuti halaman tempat laporan ini dibuat"
+                }
+              >
+                <StaticValue>{financing}</StaticValue>
+              </Field>
+            )}
             <Field
-              label="Financing"
-              hint={
-                isEdit
-                  ? "Tidak bisa diubah. Laporan yang salah halaman dihapus lalu dibuat ulang di halaman financing yang benar."
-                  : "Mengikuti halaman tempat laporan ini dibuat"
-              }
+              label="Jenis Pengembangan"
+              hint="Mengikuti program pembelajaran"
             >
-              <StaticValue>{financing}</StaticValue>
-            </Field>
-            <Field
-              label="Kategori Pembelajaran"
-              hint={
-                kategoriProgramBerubah
-                  ? `Program sekarang: ${data?.jenisPsdmLabel}. Laporan ini tetap memakai kategori saat dibuat.`
-                  : "Mengikuti program pembelajaran"
-              }
-            >
-              <StaticValue>{kategoriPembelajaran}</StaticValue>
+              <StaticValue>{data?.jenisPsdmLabel ?? null}</StaticValue>
             </Field>
           </div>
 
@@ -461,6 +492,13 @@ export default function LaporanPsdmForm({
           <Field label="Deskripsi Pelatihan">
             <StaticValue>{data?.deskripsi}</StaticValue>
           </Field>
+
+          <EntityPelaporField
+            value={values.entityPelapor}
+            error={errors.entityPelapor}
+            disabled={saving}
+            onChange={(value) => setField("entityPelapor", value)}
+          />
         </div>
       </Card>
 

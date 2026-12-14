@@ -12,10 +12,10 @@ import { formatNumber, formatRupiah } from "@/lib/format";
 import { getRegional } from "../../api/regional";
 import { RegionalUnitStructureTable } from "./RegionalUnitStructureTable";
 import { EntityEmployeeTable } from "../shared/EntityEmployeeTable";
-import { AnggaranPengembanganChart } from "./AnggaranPengembanganChart";
+import { AnggaranPengembanganChart } from "@/components/shared/AnggaranPengembanganChart";
 import { DistribusiKaryawanChart } from "./DistribusiKaryawanChart";
 import { MenungguValidasiList } from "./MenungguValidasiList";
-import { pendingValidationRows } from "./regionalDetailDummyData";
+import { anggaranPengembanganRows, pendingValidationRows } from "./regionalDetailDummyData";
 
 interface DetailRegionalProps {
   id: string;
@@ -97,7 +97,7 @@ export function DetailRegional({ id }: DetailRegionalProps) {
           title="Anggaran Pengembangan SDM"
           subtitle="Rencana vs Realisasi per Bulan"
         >
-          <AnggaranPengembanganChart />
+          <AnggaranPengembanganChart data={anggaranPengembanganRows} />
         </PanelCard>
 
         <PanelCard title="Distribusi Karyawan" subtitle="Berdasarkan Job Family">

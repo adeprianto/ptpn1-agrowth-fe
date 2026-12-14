@@ -80,6 +80,14 @@ export interface ProgramBatchResource {
   /** null = angkatan umum (tanpa pembagian bidang) */
   sector: ProgramBatchSector | null;
   vendor_id: number | null;
+  /** Entity Pelapor: pemilik angkatan, satu-satunya yang boleh mengubahnya */
+  entity_id: number;
+  /**
+   * false = angkatan entity lain yang terlihat karena karyawan akun ikut:
+   * hanya lihat, peserta & total sudah dibatasi ke karyawan akun
+   */
+  can_edit: boolean;
+  entity?: { id: number; code: string; name: string } | null;
   /** Hanya ikut di GET /program-batches/{id} */
   vendor?: { id: number; name: string } | null;
   pre_learning_start: string | null;
@@ -163,6 +171,8 @@ export interface ProgramBatchPayload {
   sector: ProgramBatchSector | null;
   /** Penyelenggara; boleh kosong */
   vendor_id: number | null;
+  /** Entity Pelapor; hanya dipakai backend untuk admin */
+  entity_id?: number;
   location: string | null;
   pre_learning_start: string | null;
   pre_learning_end: string | null;

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "cn";
 
@@ -14,6 +15,8 @@ interface SummaryStatCardProps {
    * `highlighted` sekaligus jadi status tekannya (`aria-pressed`).
    */
   onClick?: () => void;
+  /** Baris tambahan di bawah hint, mis. perbandingan dengan tahun lalu */
+  footer?: ReactNode;
 }
 
 /**
@@ -27,6 +30,7 @@ export function SummaryStatCard({
   hint,
   highlighted = false,
   onClick,
+  footer,
 }: SummaryStatCardProps) {
   const className = cn(
     // tampilan
@@ -71,6 +75,7 @@ export function SummaryStatCard({
           {hint}
         </p>
       )}
+      {footer && <div className="mt-2">{footer}</div>}
     </>
   );
 

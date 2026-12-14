@@ -19,6 +19,9 @@ import {
   Handshake,
   PieChart,
   Activity,
+  Wallet,
+  Layers,
+  ServerCrash,
 } from "lucide-react";
 import type { Role } from "@/types/auth";
 
@@ -27,6 +30,7 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   roles: Role[];
+  adminOnly?: boolean;
 }
 
 export interface NavGroup {
@@ -93,6 +97,30 @@ export const navigationConfig: NavGroup[] = [
         href: "/dashboard/kompetensi",
         icon: Target,
         // sama dengan master lain: belum ada pembatasan peran di backend
+        roles: ["HO", "REGIONAL", "UNIT"],
+      },
+    ],
+  },
+  {
+    label: "RKAP",
+    items: [
+      {
+        label: "Anggaran RKAP",
+        href: "/dashboard/anggaran-rkap",
+        icon: Wallet,
+        // Unit tidak punya anggaran (berhenti di level Regional)
+        roles: ["HO", "REGIONAL"],
+      },
+      {
+        label: "Konsolidasi Anggaran",
+        href: "/dashboard/anggaran-rkap/konsolidasi",
+        icon: Layers,
+        roles: ["HO"],
+      },
+      {
+        label: "Realisasi RKAP",
+        href: "/dashboard/realisasi-rkap",
+        icon: PieChart,
         roles: ["HO", "REGIONAL", "UNIT"],
       },
     ],
@@ -177,26 +205,25 @@ export const navigationConfig: NavGroup[] = [
         icon: Shapes,
         roles: ["HO", "REGIONAL", "UNIT"],
       },
-      {
-        label: "Realisasi RKAP",
-        href: "/dashboard/realisasi-rkap",
-        icon: PieChart,
-        // gabungan PSDM, PLDP, dan Program Budaya; akun Regional / Unit
-        // otomatis hanya melihat regionalnya sendiri (dibatasi backend)
-        roles: ["HO", "REGIONAL", "UNIT"],
-      },
     ],
   },
   {
     label: "Pengaturan",
     items: [
-      // "Log Keamanan" disembunyikan: login/logout pindah ke Log Aktivitas, dan
-      // halamannya nanti dijadikan System Log (docs/PLAN-LOG-ACTIVITY.md)
       {
         label: "Log Aktivitas",
         href: "/dashboard/log-aktivitas",
         icon: Activity,
-        roles: ["HO"],
+        roles: [],
+        adminOnly: true,
+      },
+      {
+        // tab Teknis (error aplikasi) + tab Keamanan (bekas Log Keamanan)
+        label: "System Log",
+        href: "/dashboard/system-log",
+        icon: ServerCrash,
+        roles: [],
+        adminOnly: true,
       },
     ],
   },

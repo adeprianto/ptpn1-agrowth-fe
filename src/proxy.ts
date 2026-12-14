@@ -22,3 +22,9 @@ export function proxy(request: NextRequest) {
 
     return NextResponse.next();
 }
+
+// Tanpa matcher, Next menyalin body setiap request /api ke memori (batas 10 MB)
+// dan memotong upload Excel yang mendekati batas itu.
+export const config = {
+    matcher: ['/login/:path*', '/dashboard/:path*'],
+};

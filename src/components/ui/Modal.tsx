@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cn } from "cn";
@@ -31,6 +31,9 @@ interface ModalProps {
   children: ReactNode;
   className?: string;
 }
+
+/** Lama animasi keluar, sama dengan --animate-*-out di globals.css */
+const EXIT_MS = 120;
 
 /** Elemen yang bisa menerima fokus lewat Tab */
 const FOCUSABLE =
@@ -67,6 +70,20 @@ export function Modal({
   className,
 }: ModalProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  // modal tetap dirender sebentar setelah open=false supaya animasi keluarnya terlihat
+  const [prevOpen, setPrevOpen] = useState(open);
+  const [exiting, setExiting] = useState(false);
+  if (prevOpen !== open) {
+    setPrevOpen(open);
+    setExiting(!open);
+  }
+
+  useEffect(() => {
+    if (!exiting) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => setExiting(false), reduced ? 0 : EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [exiting]);
 
   // Hanya bergantung pada `open`: onClose sering fungsi baru tiap render, dan
   // fokus tidak boleh direbut ulang setiap kali komponen induk dirender.
@@ -127,11 +144,15 @@ export function Modal({
   }, [open, dismissable, onClose]);
 
   // portal hanya bisa dibuat di browser
-  if (!open || typeof document === "undefined") return null;
+  if ((!open && !exiting) || typeof document === "undefined") return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 sm:p-4"
+      className={cn(
+        "fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-3 sm:p-4",
+        open ? "animate-overlay-in" : "pointer-events-none animate-overlay-out",
+        "motion-reduce:animate-none",
+      )}
       onMouseDown={(event) => {
         // klik di area gelap menutup modal
         if (dismissable && event.target === event.currentTarget) onClose();
@@ -152,9 +173,48 @@ export function Modal({
           "rounded-2xl bg-white shadow-xl",
           // lebar maksimum per ukuran, lihat sizeClass
           sizeClass[size],
+          open ? "animate-dialog-in" : "animate-dialog-out",
+          "motion-reduce:animate-none",
           className,
         )}
       >
+        <ModalContent
+          live={open}
+          title={title}
+          description={description}
+          footer={footer}
+          hideCloseButton={hideCloseButton}
+          onClose={onClose}
+        >
+          {children}
+        </ModalContent>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+interface ModalContentProps
+  extends Pick<ModalProps, "title" | "description" | "footer" | "hideCloseButton" | "onClose" | "children"> {
+  live: boolean;
+}
+
+/**
+ * Isi modal dibekukan selama animasi keluar: pemanggil biasanya sudah
+ * mengosongkan datanya (mis. `hapus.target` jadi null), dan isi yang ikut
+ * kosong sesaat sebelum hilang terlihat seperti kedipan.
+ */
+const ModalContent = memo(
+  function ModalContent({
+    title,
+    description,
+    footer,
+    hideCloseButton,
+    onClose,
+    children,
+  }: ModalContentProps) {
+    return (
+      <>
         {(title || !hideCloseButton) && (
           <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:px-6">
             <div>
@@ -183,11 +243,12 @@ export function Modal({
         {footer && (
           <div className="border-t border-slate-100 px-4 py-4 sm:px-6">{footer}</div>
         )}
-      </div>
-    </div>,
-    document.body,
-  );
-}
+      </>
+    );
+  },
+  // selama keluar (next.live false) render terakhir dipakai ulang
+  (_prev, next) => !next.live,
+);
 
 /** Baris tombol di footer modal: rata kanan, atau terpisah kalau ada `secondary`. */
 export function ModalActions({

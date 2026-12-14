@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { AlertTriangle, LayoutDashboard, RotateCcw } from "lucide-react";
 import { PageMessage } from "@/components/shared/PageMessage";
 import { Button, ButtonLink } from "@/components/ui";
+import { reportClientError } from "@/lib/report-client-error";
 
 /**
  * Error tak terduga saat menampilkan halaman dashboard (mis. data berbentuk
@@ -20,6 +21,7 @@ export default function DashboardError({
   useEffect(() => {
     // tetap terbaca di konsol saat debug
     console.error(error);
+    reportClientError(error);
   }, [error]);
 
   return (

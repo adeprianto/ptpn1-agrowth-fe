@@ -15,6 +15,7 @@ import {
   filterList,
   filterText,
   useServerDataTable,
+  type FilterOption,
 } from "@/components/shared/data-table";
 import { Alert, ButtonLink } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
@@ -22,6 +23,7 @@ import { formatNumber, formatRupiah } from "@/lib/format";
 import {
   getTrainingList,
   getTrainingTags,
+  getTrainingVendorOptions,
 } from "@/features/program-pelatihan/api/pelatihan";
 import type {
   BidangPelatihan,
@@ -45,6 +47,7 @@ import {
 
 // identitas tetap selama kolom entity belum dimuat, supaya kolom tabel tidak dibangun ulang
 const EMPTY_ENTITIES: EntityKolom[] = [];
+const EMPTY_OPTIONS: FilterOption[] = [];
 
 /**
  * Daftar pelatihan Laporan Realisasi PSDM — halaman konsolidasi (semua
@@ -69,6 +72,7 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
             search,
             nama: filterText(filters.name),
             penyelenggara: filterText(filters.vendor),
+            penyelenggaraIds: filterList(filters.vendor),
             tag: filterText(filters.tags),
             tags: filterList(filters.tags),
             // tanpa centang filter: batasi ke jenis milik halaman ini
@@ -85,6 +89,8 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
               | undefined,
             // halaman kategori: hanya pelatihan yang punya laporan berkategori pembiayaan ini
             kategoriRealisasi: section.kategoriRkap,
+            // konsolidasi juga hanya memuat program yang punya laporan milik akun ini
+            adaRealisasi: true,
             pesertaPerEntity: true,
             sort,
             direction,
@@ -107,6 +113,20 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
   );
   // isi checklist filter kolom Tag
   const { data: tags } = useAsyncData(getTrainingTags);
+  // isi checklist filter kolom Penyelenggara: hanya yang dipakai program di halaman ini
+  const { data: vendorOptions } = useAsyncData(
+    (signal) =>
+      getTrainingVendorOptions(
+        {
+          kategoriRealisasi: section.kategoriRkap,
+          adaRealisasi: true,
+          jenisPsdm: section.jenisPsdm.only,
+          kecualiJenisPsdm: section.jenisPsdm.except,
+        },
+        signal,
+      ),
+    { deps: [section.basePath] },
+  );
   // kolom peserta per entity (HO, Reg 1, ...)
   const { data: entities } = useAsyncData(getEntityKolom);
 
@@ -183,6 +203,7 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
           loading={loading}
           startIndex={startIndex}
           tagOptions={tags ?? []}
+          vendorOptions={vendorOptions ?? EMPTY_OPTIONS}
           section={section}
           entities={entities ?? EMPTY_ENTITIES}
         />

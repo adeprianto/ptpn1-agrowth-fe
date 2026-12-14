@@ -18,7 +18,11 @@ export type TrainingHrDevelopmentType =
   | "public_training"
   | "kursus_jabatan"
   | "benchmarking"
-  | "sertifikasi";
+  | "sertifikasi"
+  | "workshop"
+  | "fgd_rakor"
+  | "sosialisasi"
+  | "webinar_seminar";
 
 export const TRAINING_HR_DEVELOPMENT_TYPE_LABEL: Record<
   TrainingHrDevelopmentType,
@@ -31,11 +35,18 @@ export const TRAINING_HR_DEVELOPMENT_TYPE_LABEL: Record<
   kursus_jabatan: "Kursus Jabatan",
   benchmarking: "Benchmarking",
   sertifikasi: "Sertifikasi",
+  workshop: "Workshop",
+  fgd_rakor: "FGD/Rakor",
+  sosialisasi: "Sosialisasi",
+  webinar_seminar: "Webinar/Seminar",
 };
 
 export type TrainingCompetencyType = "hard" | "soft" | "hard_soft";
 
-export const TRAINING_COMPETENCY_TYPE_LABEL: Record<TrainingCompetencyType, string> = {
+export const TRAINING_COMPETENCY_TYPE_LABEL: Record<
+  TrainingCompetencyType,
+  string
+> = {
   hard: "Hard Competency",
   soft: "Soft Competency",
   hard_soft: "Hard Competency & Soft Competency",
@@ -50,7 +61,10 @@ export type TrainingLearningSector =
   | "ti"
   | "umum";
 
-export const TRAINING_LEARNING_SECTOR_LABEL: Record<TrainingLearningSector, string> = {
+export const TRAINING_LEARNING_SECTOR_LABEL: Record<
+  TrainingLearningSector,
+  string
+> = {
   tanaman: "Tanaman",
   pengolahan: "Pengolahan",
   teknik: "Teknik",

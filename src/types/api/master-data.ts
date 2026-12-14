@@ -6,6 +6,8 @@ export interface MasterRef {
   id: number;
   code: string;
   name: string;
+  /** Hanya job group & job function: nama padanannya di SAP */
+  name_sap?: string | null;
 }
 
 /** app/Http/Resources/PositionTitleResource.php */

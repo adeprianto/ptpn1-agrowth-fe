@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, FileDown, FileUp, RotateCcw, Save } from "lucide-react";
+import { FileUp, RotateCcw, Save } from "lucide-react";
 import FormFieldFile from "@/components/shared/FormFieldFile";
-import { Alert, Badge, Button, Modal, ModalActions, TagChipList, useToast } from "@/components/ui";
+import { Alert, Badge, Button, DownloadButton, Modal, ModalActions, TagChipList, useToast } from "@/components/ui";
 import { downloadUploadIssues } from "@/features/laporan-psdm/api/uploadLaporan";
 import {
   UploadStages,
@@ -48,7 +48,6 @@ interface UploadProgramPelatihanProps {
  */
 export function UploadProgramPelatihan({ onSaved }: UploadProgramPelatihanProps) {
   const toast = useToast();
-  const [downloading, setDownloading] = useState(false);
   const [open, setOpen] = useState(false);
 
   const [file, setFile] = useState<File | null>(null);
@@ -58,7 +57,6 @@ export function UploadProgramPelatihan({ onSaved }: UploadProgramPelatihanProps)
   const [preview, setPreview] = useState<TrainingUploadPreviewResource | null>(null);
   const [result, setResult] = useState<TrainingUploadCommitResource | null>(null);
   const [error, setError] = useState<UploadError | null>(null);
-  const [exportingIssues, setExportingIssues] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const previewing = stage === "uploading" || stage === "checking";
@@ -76,17 +74,6 @@ export function UploadProgramPelatihan({ onSaved }: UploadProgramPelatihanProps)
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [stage]);
-
-  async function handleDownload() {
-    setDownloading(true);
-    try {
-      await downloadTemplateProgram();
-    } catch (err) {
-      toast.error("Template gagal diunduh", (err as Error).message);
-    } finally {
-      setDownloading(false);
-    }
-  }
 
   function reset() {
     setFile(null);
@@ -183,18 +170,6 @@ export function UploadProgramPelatihan({ onSaved }: UploadProgramPelatihanProps)
     }
   }
 
-  async function handleDownloadIssues() {
-    if (!preview) return;
-    setExportingIssues(true);
-    try {
-      await downloadUploadIssues(preview, "program-pembelajaran");
-    } catch (err) {
-      toast.error("Daftar error gagal diunduh", (err as Error).message);
-    } finally {
-      setExportingIssues(false);
-    }
-  }
-
   // setelah gagal simpan, token pratinjau tidak dipakai lagi: unggah ulang file
   const canSave = Boolean(preview?.upload_token) && stage === "preview" && failedStep !== "save";
   const saveSummary = preview
@@ -205,9 +180,9 @@ export function UploadProgramPelatihan({ onSaved }: UploadProgramPelatihanProps)
 
   return (
     <>
-      <Button variant="outline" size="lg" icon={Download} loading={downloading} onClick={handleDownload}>
-        Unduh Template
-      </Button>
+      <DownloadButton size="lg" onDownload={() => downloadTemplateProgram()} errorTitle="Template gagal diunduh">
+        Unduh Template (.xlsx)
+      </DownloadButton>
       <Button variant="outline" size="lg" icon={FileUp} onClick={() => setOpen(true)}>
         Upload Excel
       </Button>
@@ -285,8 +260,7 @@ export function UploadProgramPelatihan({ onSaved }: UploadProgramPelatihanProps)
           ) : preview ? (
             <UploadPreview
               preview={preview}
-              onDownloadIssues={handleDownloadIssues}
-              downloadingIssues={exportingIssues}
+              onDownloadIssues={() => downloadUploadIssues(preview, "program-pembelajaran")}
             />
           ) : (
             <>
@@ -319,11 +293,9 @@ const STATUS_BADGE: Record<TrainingUploadProgram["status"], { label: string; ton
 function UploadPreview({
   preview,
   onDownloadIssues,
-  downloadingIssues,
 }: {
   preview: TrainingUploadPreviewResource;
-  onDownloadIssues: () => void;
-  downloadingIssues: boolean;
+  onDownloadIssues: () => Promise<void>;
 }) {
   const { summary } = preview;
 
@@ -342,16 +314,11 @@ function UploadPreview({
           title={`${formatNumber(summary.errors)} error — perbaiki file lalu unggah ulang. Data belum bisa disimpan.`}
         >
           <IssueList issues={preview.errors} />
-          <Button
-            size="sm"
-            variant="outline"
-            icon={FileDown}
-            loading={downloadingIssues}
-            onClick={onDownloadIssues}
-            className="mt-2"
-          >
-            Unduh daftar error (.xlsx)
-          </Button>
+          <div className="mt-2">
+            <DownloadButton size="sm" onDownload={onDownloadIssues} errorTitle="Daftar error gagal diunduh">
+              Unduh Daftar Error (.xlsx)
+            </DownloadButton>
+          </div>
         </Alert>
       ) : (
         <Alert tone="success">

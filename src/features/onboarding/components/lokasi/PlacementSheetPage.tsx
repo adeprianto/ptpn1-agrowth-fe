@@ -56,11 +56,11 @@ export function PlacementSheetPage({ initialBatchId, initialPhase }: PlacementSh
   const [search, setSearch] = useState("");
   const [emptyOnly, setEmptyOnly] = useState(false);
 
-  const sheetQuery = useAsyncData(async () => (await getPlacementSheet(batchId as number)).data, {
+  const sheetQuery = useAsyncData(async (signal) => (await getPlacementSheet(batchId as number, signal)).data, {
     deps: [batchId],
     enabled: batchId !== null,
   });
-  const entitiesQuery = useAsyncData(async () => (await getEntityOptions()).data);
+  const entitiesQuery = useAsyncData(async (signal) => (await getEntityOptions(signal)).data);
 
   // hasil simpan dipakai langsung supaya tidak berkedip ke data lama sambil memuat ulang
   const [fresh, setFresh] = useState<PlacementSheet | null>(null);

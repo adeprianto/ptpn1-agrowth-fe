@@ -13,7 +13,10 @@ import { useAsyncData } from "@/hooks/useAsyncData";
 import { useAuth } from "@/hooks/useAuth";
 import { formatNumber } from "@/lib/format";
 import { RegionalTable } from "./RegionalTable";
-import { RegionalFormModal, type RegionalFormValues } from "./RegionalFormModal";
+import {
+  RegionalFormModal,
+  type RegionalFormValues,
+} from "./RegionalFormModal";
 import {
   createRegional,
   deleteRegional,
@@ -22,11 +25,12 @@ import {
   updateRegional,
 } from "../../api/regional";
 import type { Regional } from "../../model/regional";
+import { canManageHeadOffice } from "@/types/auth";
 
 export function RegionalList() {
   const { user } = useAuth();
   // hanya akun Head Office yang boleh menambah, mengubah, atau menghapus regional
-  const canManage = user.role === "HO";
+  const canManage = canManageHeadOffice(user);
 
   const [editing, setEditing] = useState<Regional | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -41,7 +45,14 @@ export function RegionalList() {
         // id kolom di tabel = nama parameter sort/filter di backend
         getRegionals(
           // kotak cari utama: nama atau kode regional
-          { search, nama: filterText(filters.name), sort, direction, page, perPage },
+          {
+            search,
+            nama: filterText(filters.name),
+            sort,
+            direction,
+            page,
+            perPage,
+          },
           signal,
         ).then((res) => ({
           rows: res.rows,
@@ -126,7 +137,6 @@ export function RegionalList() {
       </div>
 
       {error && <Alert tone="error">Gagal memuat data regional: {error}</Alert>}
-
 
       <RegionalTable
         rows={rows}

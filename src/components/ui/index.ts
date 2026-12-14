@@ -14,6 +14,7 @@ export {
   type ButtonVariant,
 } from "./Button";
 export { Card, CardHeader } from "./Card";
+export { DownloadButton } from "./DownloadButton";
 export { EmptyState } from "./EmptyState";
 export { Field, controlClass, controlClasses, invalidControlClass } from "./Field";
 export { Input, SearchInput, type InputProps } from "./Input";

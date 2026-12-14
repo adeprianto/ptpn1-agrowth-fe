@@ -15,7 +15,6 @@ import { Alert } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useAuth } from "@/hooks/useAuth";
 import { orDash } from "@/lib/format";
-import type { Role } from "@/types/auth";
 import { ENTITY_TIPE_LABEL } from "@/features/organisasi/model/entity";
 import {
   getEmployeeFilterOptions,
@@ -23,6 +22,7 @@ import {
   type PegawaiSortKey,
 } from "@/features/pegawai/api/pegawai";
 import { levelBodLabel, type Pegawai } from "@/features/pegawai/model/pegawai";
+import AuthUser from "@/types/auth";
 
 const col = createDataTableColumnHelper<Pegawai>();
 
@@ -35,19 +35,16 @@ const col = createDataTableColumnHelper<Pegawai>();
  *                  (tanpa filter), Entity/Unit masih bisa difilter
  * - Unit        -> hanya karyawan di unitnya, jadi tidak ada yang perlu difilter
  */
-const FILTER_PER_ROLE: Record<Role, { regional: boolean; entity: boolean }> = {
-  HO: { regional: true, entity: true },
-  REGIONAL: { regional: false, entity: true },
-  UNIT: { regional: false, entity: false },
-};
-
-/** Keterangan di atas tabel untuk admin yang datanya sudah dibatasi. */
-function scopeDescription(role: Role, namaKantor: string): string | null {
-  if (role === "REGIONAL") return `Menampilkan karyawan di ${namaKantor}.`;
-  if (role === "UNIT") return `Menampilkan karyawan di unit ${namaKantor}.`;
-  return null;
+function filterUntuk(user: AuthUser): { regional: boolean; entity: boolean } {
+  return user.isAdmin
+    ? { regional: true, entity: true }
+    : { regional: false, entity: false };
 }
 
+/** Keterangan di atas tabel untuk admin yang datanya sudah dibatasi. */
+function scopeDescription(user: AuthUser): string | null {
+  return user.isAdmin ? null : `Menampilkan karyawan di ${user.officeName}.`;
+}
 /** Bentuk minimal satu peserta: `pegawaiId` null untuk peserta tanpa data karyawan. */
 interface PesertaTerpilih {
   pegawaiId: string | null;
@@ -94,9 +91,9 @@ export function PilihKaryawanTable<TPeserta extends PesertaTerpilih>({
   const bolehFilter = useMemo(
     () =>
       regionalId
-        ? { ...FILTER_PER_ROLE[user.role], regional: false }
-        : FILTER_PER_ROLE[user.role],
-    [regionalId, user.role],
+        ? { ...filterUntuk(user), regional: false }
+        : filterUntuk(user),
+    [regionalId, user],
   );
 
   const { tableState, rows, total, loading, error, startIndex } =
@@ -109,8 +106,10 @@ export function PilihKaryawanTable<TPeserta extends PesertaTerpilih>({
           {
             nik: filterText(filters.nik),
             name: filterText(filters.name),
-            posisi: filterText(filters.posisi),
-            regionalIds: regionalId ? [regionalId] : filterList(filters.regional),
+            positionTitleIds: filterList(filters.posisi),
+            regionalIds: regionalId
+              ? [regionalId]
+              : filterList(filters.regional),
             entityIds: filterList(filters.entity),
             levelBod: filterList(filters.level),
             sort: sort as PegawaiSortKey | undefined,
@@ -119,7 +118,10 @@ export function PilihKaryawanTable<TPeserta extends PesertaTerpilih>({
             perPage,
           },
           signal,
-        ).then((res) => ({ rows: res.rows, total: res.meta?.total ?? res.rows.length })),
+        ).then((res) => ({
+          rows: res.rows,
+          total: res.meta?.total ?? res.rows.length,
+        })),
     });
 
   // isi checklist filter kolom Regional & Entity (sudah dibatasi backend sesuai akun)
@@ -127,7 +129,10 @@ export function PilihKaryawanTable<TPeserta extends PesertaTerpilih>({
 
   const config = useMemo(() => {
     const regionalOptions =
-      options?.regionals.map((regional) => ({ value: regional.id, label: regional.nama })) ?? [];
+      options?.regionals.map((regional) => ({
+        value: regional.id,
+        label: regional.nama,
+      })) ?? [];
 
     // dikelompokkan per jenis: Head Office / Regional / Unit
     const entityOptions =
@@ -142,6 +147,12 @@ export function PilihKaryawanTable<TPeserta extends PesertaTerpilih>({
       options?.levelBod.map((level) => ({
         value: String(level),
         label: levelBodLabel(level),
+      })) ?? [];
+
+    const jabatanOptions =
+      options?.jabatan.map((jabatan) => ({
+        value: jabatan.id,
+        label: jabatan.nama,
       })) ?? [];
 
     const terpilih = new Set(peserta.map((item) => item.pegawaiId));
@@ -167,7 +178,10 @@ export function PilihKaryawanTable<TPeserta extends PesertaTerpilih>({
                 .filter((pegawai) => !terpilih.has(pegawai.id))
                 .map(toPeserta),
             ]
-          : peserta.filter((item) => item.pegawaiId === null || !idHalamanIni.has(item.pegawaiId)),
+          : peserta.filter(
+              (item) =>
+                item.pegawaiId === null || !idHalamanIni.has(item.pegawaiId),
+            ),
       );
     }
 
@@ -175,12 +189,14 @@ export function PilihKaryawanTable<TPeserta extends PesertaTerpilih>({
       getRowId: (row) => row.id,
       tableClassName: "min-w-280",
       density: "compact",
-      emptyMessage: "Tidak ada karyawan yang cocok dengan pencarian atau filter.",
+      emptyMessage:
+        "Tidak ada karyawan yang cocok dengan pencarian atau filter.",
       columns: col.columns([
         selectColumn<Pegawai>({
           isSelected: (row) => terpilih.has(row.id),
           onToggle: toggleOne,
-          allSelected: rows.length > 0 && rows.every((row) => terpilih.has(row.id)),
+          allSelected:
+            rows.length > 0 && rows.every((row) => terpilih.has(row.id)),
           onToggleAll: toggleCurrentPage,
           ariaLabel: (row) => `Pilih ${row.nama}`,
           disabled,
@@ -207,7 +223,9 @@ export function PilihKaryawanTable<TPeserta extends PesertaTerpilih>({
           id: "regional",
           header: "Regional",
           meta: {
-            filter: bolehFilter.regional ? { options: regionalOptions } : undefined,
+            filter: bolehFilter.regional
+              ? { options: regionalOptions }
+              : undefined,
             nowrap: true,
             cellClassName: "text-slate-700",
           },
@@ -225,7 +243,7 @@ export function PilihKaryawanTable<TPeserta extends PesertaTerpilih>({
           id: "posisi",
           header: "Jabatan",
           meta: {
-            search: { placeholder: "Cari jabatan..." },
+            filter: { options: jabatanOptions },
             cellClassName: "text-slate-700",
           },
           cell: ({ getValue }) => orDash(getValue() as string),
@@ -248,9 +266,18 @@ export function PilihKaryawanTable<TPeserta extends PesertaTerpilih>({
         }),
       ]),
     });
-  }, [peserta, onChange, toPeserta, rows, startIndex, bolehFilter, options, disabled]);
+  }, [
+    peserta,
+    onChange,
+    toPeserta,
+    rows,
+    startIndex,
+    bolehFilter,
+    options,
+    disabled,
+  ]);
 
-  const keterangan = scopeDescription(user.role, user.officeName);
+  const keterangan = scopeDescription(user);
 
   return (
     <div className="space-y-3">

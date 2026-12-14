@@ -20,7 +20,10 @@ import { UnitTable } from "./UnitTable";
 import { getUnitTypeDisplay } from "./jenisUnit";
 import { deleteUnit, getUnits, getUnitSummary } from "../../api/unit";
 import { getRegionals } from "../../api/regional";
-import { getBusinessTypes, getOperationalCategories } from "../../api/masterData";
+import {
+  getBusinessTypes,
+  getOperationalCategories,
+} from "../../api/masterData";
 import { withDistinctLabels, type MasterItem } from "../../model/masterData";
 import type { Unit } from "../../model/unit";
 
@@ -31,7 +34,9 @@ interface UnitFilterOptions {
 }
 
 /** Isi checklist filter kolom; sumbernya beda-beda jadi diambil sekaligus. */
-async function getUnitFilterOptions(signal: AbortSignal): Promise<UnitFilterOptions> {
+async function getUnitFilterOptions(
+  signal: AbortSignal,
+): Promise<UnitFilterOptions> {
   const [regionals, categories, businessTypes] = await Promise.all([
     getRegionals({ perPage: 100 }, signal),
     getOperationalCategories(signal),
@@ -45,7 +50,10 @@ async function getUnitFilterOptions(signal: AbortSignal): Promise<UnitFilterOpti
       nama: row.nama,
     })),
     // kategori operasional ditampilkan dengan label UI-nya (Kebun / Pabrik)
-    jenis: categories.map((item) => ({ ...item, nama: getUnitTypeDisplay(item).label })),
+    jenis: categories.map((item) => ({
+      ...item,
+      nama: getUnitTypeDisplay(item).label,
+    })),
     komoditas: withDistinctLabels(businessTypes),
   };
 }
@@ -53,7 +61,7 @@ async function getUnitFilterOptions(signal: AbortSignal): Promise<UnitFilterOpti
 export function UnitList() {
   const { user } = useAuth();
   // akun Unit tidak bisa membuat unit baru (regional induknya di luar cakupannya)
-  const canCreate = user.role !== "UNIT";
+  const canCreate = user.isAdmin;
 
   // dinaikkan setelah hapus supaya ringkasan ikut diambil ulang
   const [dataVersion, setDataVersion] = useState(0);
@@ -83,7 +91,9 @@ export function UnitList() {
         })),
     });
 
-  const { data: summary } = useAsyncData(getUnitSummary, { deps: [dataVersion] });
+  const { data: summary } = useAsyncData(getUnitSummary, {
+    deps: [dataVersion],
+  });
   const { data: options } = useAsyncData(getUnitFilterOptions);
 
   // Gagal menghapus (mis. 409 karena unit masih punya pegawai) tidak
@@ -113,7 +123,11 @@ export function UnitList() {
         description="Kebun dan Pabrik di seluruh wilayah PTPN 1"
         action={
           canCreate ? (
-            <ButtonLink href="/dashboard/organisasi/unit/create" size="lg" icon={Plus}>
+            <ButtonLink
+              href="/dashboard/organisasi/unit/create"
+              size="lg"
+              icon={Plus}
+            >
               Tambah Unit
             </ButtonLink>
           ) : null
@@ -144,7 +158,6 @@ export function UnitList() {
       </div>
 
       {error && <Alert tone="error">Gagal memuat data unit: {error}</Alert>}
-
 
       <UnitTable
         rows={rows}

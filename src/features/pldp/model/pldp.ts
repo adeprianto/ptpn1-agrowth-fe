@@ -100,6 +100,11 @@ export interface AngkatanPldp {
   /** null = tanpa penyelenggara */
   penyelenggaraId: string | null;
   penyelenggara: string | null;
+  /** Pemilik angkatan */
+  entityPelaporId: string;
+  entityPelapor: string | null;
+  /** false = angkatan entity lain, terlihat karena karyawan akun ikut (hanya lihat) */
+  bisaDiubah: boolean;
   mulai: string | null;
   selesai: string | null;
   tahap: TahapPldp[];
@@ -206,6 +211,9 @@ export function toAngkatan(resource: ProgramBatchResource): AngkatanPldp {
     lokasi: resource.location,
     penyelenggaraId: resource.vendor_id === null ? null : String(resource.vendor_id),
     penyelenggara: resource.vendor?.name ?? null,
+    entityPelaporId: String(resource.entity_id),
+    entityPelapor: resource.entity?.name ?? null,
+    bisaDiubah: resource.can_edit,
     mulai: resource.start_date,
     selesai: resource.end_date,
     tahap: [
@@ -351,6 +359,8 @@ export interface AngkatanFormValues {
   bidang: BidangPldp | "";
   /** id vendor; "" = tanpa penyelenggara (boleh) */
   penyelenggaraId: string;
+  /** Id Entity Pelapor (hanya dipilih admin); "" = entity akun sendiri */
+  entityPelapor: string;
   lokasi: string;
   preMulai: string;
   preSelesai: string;
@@ -381,6 +391,7 @@ export const emptyAngkatanForm: AngkatanFormValues = {
   nomor: "",
   bidang: "",
   penyelenggaraId: "",
+  entityPelapor: "",
   lokasi: "",
   preMulai: "",
   preSelesai: "",
@@ -413,6 +424,7 @@ export function toAngkatanFormValues(data: AngkatanPldpDetail): AngkatanFormValu
     nomor: data.nomor === null ? "" : String(data.nomor),
     bidang: data.bidang ?? "",
     penyelenggaraId: data.penyelenggaraId ?? "",
+    entityPelapor: data.entityPelaporId,
     lokasi: data.lokasi ?? "",
     preMulai: pre.mulai ?? "",
     preSelesai: pre.selesai ?? "",
@@ -448,6 +460,8 @@ export function toAngkatanPayload(form: AngkatanFormValues, punyaBidang: boolean
     batch_number: Number(form.nomor),
     sector: punyaBidang ? form.bidang || null : null,
     vendor_id: numberOrNull(form.penyelenggaraId),
+    // diabaikan backend untuk non-admin
+    entity_id: numberOrNull(form.entityPelapor) ?? undefined,
     location: orNull(form.lokasi),
     pre_learning_start: orNull(form.preMulai),
     pre_learning_end: orNull(form.preSelesai),

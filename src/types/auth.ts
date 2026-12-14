@@ -16,6 +16,7 @@ export default interface AuthUser {
   name: string;
   email: string;
   role: Role;
+  isAdmin: boolean;
   /** Nama kantor tempat user bertugas, mis. "Regional I" */
   officeName: string;
   /** Entity tempat user bertugas — dasar scope data di backend */
@@ -29,7 +30,12 @@ export function toAuthUser(user: UserResource): AuthUser {
     email: user.email,
     // user tanpa entity dianggap paling sempit supaya tidak kebobolan akses
     role: user.entity ? ROLE_BY_ENTITY_TYPE[user.entity.type] : "UNIT",
+    isAdmin: user.role === "admin",
     officeName: user.entity?.name ?? "-",
     entityId: user.entity_id,
   };
+}
+
+export function canManageHeadOffice(user: AuthUser): boolean {
+  return user.isAdmin || user.role === "HO";
 }

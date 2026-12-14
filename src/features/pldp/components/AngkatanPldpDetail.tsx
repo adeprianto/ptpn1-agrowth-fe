@@ -154,6 +154,7 @@ export function AngkatanPldpDetail({ angkatanId }: { angkatanId: string }) {
               <Info label="Bidang">{data.bidangLabel}</Info>
               <Info label="Lokasi">{data.lokasi ?? "-"}</Info>
               <Info label="Penyelenggara">{data.penyelenggara ?? "-"}</Info>
+              <Info label="Entity Pelapor">{data.entityPelapor ?? "-"}</Info>
               <Info label="Periode Program">
                 {data.mulai ? `${formatDate(data.mulai)} – ${formatDate(data.selesai)}` : "-"}
               </Info>

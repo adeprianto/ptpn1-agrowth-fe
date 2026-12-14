@@ -91,6 +91,25 @@ body {
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Tailwind v4 tidak lagi memberi kursor tangan pada tombol; tanpa ini tombol terasa tidak bisa diklik. */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled {
+    cursor: not-allowed;
+  }
+}
+
 /* Angka di tabel sejajar per digit (Rp, jumlah peserta, persen). */
 table {
   font-variant-numeric: tabular-nums;
@@ -128,6 +147,54 @@ textarea {
       opacity: 1;
       transform: translateX(0);
     }
+  }
+}
+
+/*
+ * Modal muncul dan hilang singkat supaya terbaca sebagai lapisan baru di atas
+ * halaman (lihat components/ui/Modal.tsx). Durasi keluar harus sama dengan
+ * EXIT_MS di Modal.tsx.
+ */
+@theme {
+  --animate-overlay-in: overlay-in 150ms ease-out;
+  --animate-overlay-out: overlay-in 120ms ease-in reverse forwards;
+  --animate-dialog-in: dialog-in 150ms ease-out;
+  --animate-dialog-out: dialog-in 120ms ease-in reverse forwards;
+
+  @keyframes overlay-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.5rem) scale(0.98);
+    }
+  }
+}
+
+/*
+ * Isi <details> membuka dan menutup dengan animasi tinggi, jadi form di
+ * bawahnya bergeser perlahan, tidak melompat. Browser tanpa
+ * ::details-content (Firefox, Safari lama) tetap membuka seperti biasa.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  details {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 200ms ease-out,
+      content-visibility 200ms allow-discrete;
+  }
+
+  details[open]::details-content {
+    block-size: auto;
   }
 }
 

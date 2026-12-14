@@ -143,7 +143,9 @@ export function useFormSubmit<TValues extends object>({
         }
 
         if (notify) toast.error(errorMessage, message);
-      } finally {
+        // Hanya saat gagal: setelah berhasil, semua form pindah halaman atau
+        // menutup modal, dan tombol Simpan tetap mati selama itu supaya klik
+        // kedua tidak membuat data ganda.
         setSaving(false);
       }
     },

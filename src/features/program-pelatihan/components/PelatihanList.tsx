@@ -8,6 +8,7 @@ import {
   filterList,
   filterText,
   useServerDataTable,
+  type FilterOption,
 } from "@/components/shared/data-table";
 import { ButtonLink } from "@/components/ui";
 import { formatNumber } from "@/lib/format";
@@ -24,8 +25,12 @@ import {
   deleteTraining,
   getTrainingList,
   getTrainingTags,
+  getTrainingVendorOptions,
 } from "../api/pelatihan";
 import type { Pelatihan } from "../model/pelatihan";
+
+// identitas tetap selama pilihan belum dimuat, supaya kolom tabel tidak dibangun ulang
+const EMPTY_OPTIONS: FilterOption[] = [];
 
 export default function PelatihanList() {
   const { tableState, rows, total, loading, error, refresh, startIndex } =
@@ -39,6 +44,7 @@ export default function PelatihanList() {
             kode: filterText(filters.code),
             nama: filterText(filters.name),
             penyelenggara: filterText(filters.vendor),
+            penyelenggaraIds: filterList(filters.vendor),
             tag: filterText(filters.tags),
             tags: filterList(filters.tags),
             jenisPsdm: filterList(filters.hr_development_type) as
@@ -65,6 +71,8 @@ export default function PelatihanList() {
   // Isi checklist kolom Tag. Cukup diambil sekali: tag baru dari form pasti
   // ikut terbawa karena halaman ini dimuat ulang sepulang dari form.
   const tags = useAsyncData(getTrainingTags);
+  // isi checklist kolom Penyelenggara: penyelenggara yang dipakai program mana pun
+  const vendors = useAsyncData((signal) => getTrainingVendorOptions({}, signal));
 
   // Gagal menghapus (mis. 409 karena pelatihan sudah punya data realisasi)
   // tidak menyegarkan tabel — alasannya muncul sebagai toast gagal.
@@ -74,6 +82,7 @@ export default function PelatihanList() {
       refresh();
       // tag milik pelatihan itu ikut terhapus, jadi pilihannya ikut disegarkan
       tags.refresh();
+      vendors.refresh();
     },
     successMessage: (row) => `Program "${row.nama}" berhasil dihapus`,
     errorMessage: () => "Program gagal dihapus",
@@ -98,6 +107,7 @@ export default function PelatihanList() {
               onSaved={() => {
                 refresh();
                 tags.refresh();
+                vendors.refresh();
               }}
             />
             <ButtonLink href="/dashboard/program-pelatihan/create" size="lg" icon={Plus}>
@@ -116,6 +126,7 @@ export default function PelatihanList() {
         onRetry={refresh}
         startIndex={startIndex}
         tagOptions={tags.data ?? []}
+        vendorOptions={vendors.data ?? EMPTY_OPTIONS}
         onDelete={hapus.ask}
       />
 

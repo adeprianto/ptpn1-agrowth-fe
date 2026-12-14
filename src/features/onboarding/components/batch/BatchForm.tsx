@@ -89,7 +89,7 @@ export function BatchForm({ batchId }: BatchFormProps) {
   const router = useRouter();
   const isEdit = batchId !== null;
 
-  const detail = useAsyncData(async () => (await getBatch(batchId as number)).data, {
+  const detail = useAsyncData(async (signal) => (await getBatch(batchId as number, signal)).data, {
     deps: [batchId],
     enabled: isEdit,
   });

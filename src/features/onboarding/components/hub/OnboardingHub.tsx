@@ -99,7 +99,7 @@ interface OnboardingHubProps {
 export function OnboardingHub({ initialBatchId }: OnboardingHubProps) {
   const { batches, batchesLoading, batchesError, batchId, selectBatch } = useBatchSelection(initialBatchId);
 
-  const summaryQuery = useAsyncData(async () => (await getOnboardingSummary(batchId as number)).data, {
+  const summaryQuery = useAsyncData(async (signal) => (await getOnboardingSummary(batchId as number, signal)).data, {
     deps: [batchId],
     enabled: batchId !== null,
   });

@@ -14,7 +14,7 @@ import { HubCard, type HubCardProps } from "@/components/shared/HubCard";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/hooks/useAuth";
 import { formatNumber } from "@/lib/format";
-import type { Role } from "@/types/auth";
+import { canManageHeadOffice, type Role } from "@/types/auth";
 import { getRegionalSummary } from "../api/regional";
 import { getHeadOffice } from "../api/headOffice";
 import { getPositionTitleCount } from "../api/masterData";
@@ -37,7 +37,7 @@ interface HubStats {
 export function OrganisasiHub() {
   const { user } = useAuth();
   const [stats, setStats] = useState<HubStats>({});
-  const isHo = user.role === "HO";
+  const canManageHo = canManageHeadOffice(user);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -56,7 +56,7 @@ export function OrganisasiHub() {
       .catch(() => {});
 
     // Head Office hanya bisa diakses akun HO
-    if (isHo) {
+    if (canManageHo) {
       getHeadOffice(signal)
         .then((ho) =>
           setStats((prev) => ({ ...prev, karyawanHo: ho.jumlahKaryawan })),
@@ -73,7 +73,7 @@ export function OrganisasiHub() {
       .catch(() => {});
 
     return () => controller.abort();
-  }, [isHo]);
+  }, [canManageHo]);
 
   const stat = (value: number | undefined, suffix: string) =>
     value === undefined ? "…" : `${formatNumber(value)} ${suffix}`;
@@ -153,7 +153,10 @@ export function OrganisasiHub() {
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         {hubCards
-          .filter((card) => !card.roles || card.roles.includes(user.role))
+          .filter(
+            (card) =>
+              user.isAdmin || !card.roles || card.roles.includes(user.role),
+          )
           .map((card) => (
             <HubCard key={card.id} {...card} />
           ))}

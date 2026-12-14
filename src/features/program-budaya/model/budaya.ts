@@ -22,8 +22,9 @@ import {
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
-import type { BadgeTone } from "@/components/ui";
+import type { BadgeTone, SegmentedOption } from "@/components/ui";
 import type { Pegawai } from "@/features/pegawai/model/pegawai";
+import { BULAN_PANJANG } from "@/lib/format";
 import {
   CULTURE_CATEGORY_LABEL,
   type CultureActivityEntityPayload,
@@ -32,6 +33,8 @@ import {
   type CultureActivityPayload,
   type CultureActivityResource,
   type CultureCategory,
+  type CultureConsolidation,
+  type CultureConsolidationFigures,
   type CultureProgramGroup,
   type CultureProgramPayload,
   type CultureProgramResource,
@@ -39,6 +42,46 @@ import {
 import type { EntityType } from "@/types/api/entity";
 
 export type KelompokProgram = CultureProgramGroup;
+
+/* -------------------------------------------------------------------------- */
+/* Rute                                                                        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Menu sidebar. Head Office / admin yang membukanya langsung diarahkan ke
+ * konsolidasi; akun lain melihat daftar program di sini.
+ */
+export const PROGRAM_BUDAYA_PATH = "/dashboard/program-budaya";
+/** Daftar program (hub) untuk semua akun */
+export const DAFTAR_PROGRAM_PATH = `${PROGRAM_BUDAYA_PATH}/program`;
+export const KONSOLIDASI_BUDAYA_PATH = `${PROGRAM_BUDAYA_PATH}/konsolidasi`;
+export const MASTER_PROGRAM_PATH = `${PROGRAM_BUDAYA_PATH}/master`;
+
+/** Daftar kegiatan satu program */
+export const programPath = (programId: string) =>
+  `${DAFTAR_PROGRAM_PATH}/${programId}`;
+
+/** Detail kegiatan (laporan per entity) */
+export const kegiatanPath = (kegiatanId: string) =>
+  `${PROGRAM_BUDAYA_PATH}/${kegiatanId}`;
+
+/**
+ * Awal breadcrumb semua halaman Program Budaya. "Program Budaya" menuju menu
+ * utama (HO otomatis ke konsolidasi); HO mendapat tambahan "Daftar Program"
+ * supaya bisa kembali ke hub.
+ */
+export function breadcrumbProgramBudaya(
+  kelolaHeadOffice: boolean,
+): { label: string; href?: string }[] {
+  return [
+    { label: "Dashboard", href: "/dashboard" },
+    { label: "Program Budaya", href: PROGRAM_BUDAYA_PATH },
+    ...(kelolaHeadOffice
+      ? [{ label: "Daftar Program", href: DAFTAR_PROGRAM_PATH }]
+      : []),
+  ];
+}
+
 export type KategoriKegiatan = CultureCategory;
 
 export const KATEGORI_LABEL = CULTURE_CATEGORY_LABEL;
@@ -209,13 +252,21 @@ const TAMPILAN_BAWAAN: TampilanProgram = {
   desc: "Kegiatan program budaya beserta laporan tiap entity.",
 };
 
-export function tampilanProgram(nama: string, kelompok: KelompokProgram | null): TampilanProgram {
-  return TAMPILAN_PROGRAM[nama] ?? (kelompok ? TAMPILAN_KELOMPOK[kelompok] : TAMPILAN_BAWAAN);
+export function tampilanProgram(
+  nama: string,
+  kelompok: KelompokProgram | null,
+): TampilanProgram {
+  return (
+    TAMPILAN_PROGRAM[nama] ??
+    (kelompok ? TAMPILAN_KELOMPOK[kelompok] : TAMPILAN_BAWAAN)
+  );
 }
 
 /** Tahun-tahun yang punya program, terbaru dulu. */
 export function daftarTahunProgram(programs: ProgramBudaya[]): number[] {
-  return [...new Set(programs.map((program) => program.tahun))].sort((a, b) => b - a);
+  return [...new Set(programs.map((program) => program.tahun))].sort(
+    (a, b) => b - a,
+  );
 }
 
 /**
@@ -224,7 +275,9 @@ export function daftarTahunProgram(programs: ProgramBudaya[]): number[] {
  */
 export function tahunAwal(tahunTersedia: number[]): number {
   const sekarang = new Date().getFullYear();
-  return tahunTersedia.includes(sekarang) ? sekarang : tahunTersedia[0] ?? sekarang;
+  return tahunTersedia.includes(sekarang)
+    ? sekarang
+    : (tahunTersedia[0] ?? sekarang);
 }
 
 export function toProgram(resource: CultureProgramResource): ProgramBudaya {
@@ -245,7 +298,9 @@ export interface ProgramFormValues {
   kelompok: KelompokProgram | "";
 }
 
-export function toProgramPayload(form: ProgramFormValues): CultureProgramPayload {
+export function toProgramPayload(
+  form: ProgramFormValues,
+): CultureProgramPayload {
   return {
     name: form.nama.trim(),
     year: Number(form.tahun),
@@ -518,7 +573,10 @@ export function toLaporanEntityFormValues(
  * Jam formal learning per peserta = jam per hari x hari efektif kegiatan.
  * null bila jam per hari kosong atau hari efektif belum diketahui.
  */
-export function hitungJamFormal(jamPerHari: string, hariEfektif: number | null): number | null {
+export function hitungJamFormal(
+  jamPerHari: string,
+  hariEfektif: number | null,
+): number | null {
   if (jamPerHari.trim() === "" || hariEfektif === null) return null;
   return Number(jamPerHari) * hariEfektif;
 }
@@ -546,4 +604,125 @@ export function toLaporanEntityPayload(
     accomodation_cost: 0,
     perdiem_cost: 0,
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Konsolidasi (khusus Head Office / admin)                                    */
+/* -------------------------------------------------------------------------- */
+
+export interface FilterKonsolidasiBudaya {
+  tahun: number;
+  /** 1–12, bulan `start_date` kegiatan */
+  bulanDari: number;
+  bulanSampai: number;
+  /** null = semua kelompok */
+  kelompok: KelompokProgram | null;
+}
+
+/** Tahun berjalan: Januari s.d. bulan ini; tahun lain: setahun penuh */
+export function filterKonsolidasiAwal(tahun: number): FilterKonsolidasiBudaya {
+  const sekarang = new Date();
+  return {
+    tahun,
+    bulanDari: 1,
+    bulanSampai:
+      tahun === sekarang.getFullYear() ? sekarang.getMonth() + 1 : 12,
+    kelompok: null,
+  };
+}
+
+export const BULAN_OPTIONS = BULAN_PANJANG.map((label, index) => ({
+  value: String(index + 1),
+  label,
+}));
+
+export type TampilanKonsolidasiBudaya = "entity" | "program";
+
+export const PILIHAN_TAMPILAN_KONSOLIDASI: SegmentedOption<TampilanKonsolidasiBudaya>[] =
+  [
+    { value: "entity", label: "Per entity" },
+    { value: "program", label: "Per program" },
+  ];
+
+export interface AngkaKonsolidasi {
+  jumlahKegiatan: number;
+  jumlahLaporan: number;
+  jumlahPeserta: number;
+  /** Karyawan unik di baris itu, tidak bisa dijumlahkan antarbaris */
+  jumlahKaryawan: number;
+  totalJam: number;
+  totalBiaya: number;
+}
+
+export interface KonsolidasiBudaya {
+  filter: FilterKonsolidasiBudaya;
+  total: AngkaKonsolidasi;
+  perEntity: (AngkaKonsolidasi & {
+    entityId: number;
+    entityNama: string;
+    entityTipe: EntityType;
+  })[];
+  perKelompok: (AngkaKonsolidasi & {
+    kelompok: KelompokProgram;
+    kelompokLabel: string;
+  })[];
+  perProgram: (AngkaKonsolidasi & {
+    programId: number;
+    programNama: string;
+    kelompok: KelompokProgram;
+  })[];
+}
+
+function toAngka(figures: CultureConsolidationFigures): AngkaKonsolidasi {
+  return {
+    jumlahKegiatan: figures.total_activities,
+    jumlahLaporan: figures.total_reports,
+    jumlahPeserta: figures.total_participants,
+    jumlahKaryawan: figures.unique_employees,
+    totalJam: figures.total_learning_hours,
+    totalBiaya: figures.total_cost,
+  };
+}
+
+export function toKonsolidasiBudaya(
+  resource: CultureConsolidation,
+): KonsolidasiBudaya {
+  return {
+    filter: {
+      tahun: resource.filters.year,
+      bulanDari: resource.filters.month_from,
+      bulanSampai: resource.filters.month_to,
+      kelompok: resource.filters.program_group,
+    },
+    total: toAngka(resource.totals),
+    perEntity: resource.by_entity.map((item) => ({
+      ...toAngka(item),
+      entityId: item.entity.id,
+      entityNama: item.entity.name,
+      entityTipe: item.entity.type,
+    })),
+    perKelompok: resource.by_group.map((item) => ({
+      ...toAngka(item),
+      kelompok: item.program_group.value,
+      kelompokLabel: item.program_group.label,
+    })),
+    perProgram: resource.by_program.map((item) => ({
+      ...toAngka(item),
+      programId: item.program.id,
+      programNama: item.program.name,
+      kelompok: item.program.program_group.value,
+    })),
+  };
+}
+
+export const tanpaLaporan = (angka: AngkaKonsolidasi) =>
+  angka.jumlahLaporan === 0;
+
+/** "Januari–Maret 2026", atau "Maret 2026" bila satu bulan */
+export function labelPeriode(filter: FilterKonsolidasiBudaya): string {
+  const dari = BULAN_PANJANG[filter.bulanDari - 1];
+  const sampai = BULAN_PANJANG[filter.bulanSampai - 1];
+  return filter.bulanDari === filter.bulanSampai
+    ? `${dari} ${filter.tahun}`
+    : `${dari}–${sampai} ${filter.tahun}`;
 }

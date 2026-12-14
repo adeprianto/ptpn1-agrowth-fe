@@ -35,7 +35,8 @@ export function MainLayout({ children }: { children: ReactNode }) {
               layar: di ponsel footer yang menempel memakan ruang dan menutupi
               isi. `flex-1` pada <main> menjaga footer tetap di dasar layar
               saat isi halaman pendek. */}
-          <div id="main-scroll" className="flex flex-1 flex-col overflow-y-auto">
+          {/* relative: elemen absolute di konten (mis. caption sr-only tabel) ikut terpotong di sini, tidak memanjangkan halaman */}
+          <div id="main-scroll" className="relative flex flex-1 flex-col overflow-y-auto">
             <main className="flex-1 p-4 sm:p-6">{children}</main>
             <Footer />
           </div>

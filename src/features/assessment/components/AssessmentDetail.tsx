@@ -1,26 +1,37 @@
 "use client";
 
-import { useMemo, type ReactNode } from "react";
-import { Pencil, Users } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Eye, MessageSquarePlus, Pencil, Trash2, Users } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailPageState } from "@/components/shared/DetailPageState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import {
+  actionsColumn,
   createDataTableColumnHelper,
   DataTable,
   defineTableConfig,
   rowNumberColumn,
 } from "@/components/shared/data-table";
-import { Badge, ButtonLink, Card, CardHeader, Field, StaticValue } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card, CardHeader, Field, StaticValue } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { formatDate, formatNumber, formatRupiah, orDash } from "@/lib/format";
 import { levelBodLabel } from "@/features/pegawai/model/pegawai";
+import { FeedbackDetailModal } from "./FeedbackDetailModal";
+import { FeedbackFormModal } from "./FeedbackFormModal";
 import { KhususHeadOffice } from "./KhususHeadOffice";
 import { BelumTerdaftarBadge } from "./PesertaBadge";
-import { getKegiatan } from "../api/assessment";
-import { ASSESSMENT_PATH, type PesertaAssessment } from "../model/assessment";
+import { deleteFeedback, getKegiatan } from "../api/assessment";
+import {
+  ASSESSMENT_PATH,
+  type FeedbackAssessment,
+  type KegiatanAssessment,
+  type PesertaAssessment,
+} from "../model/assessment";
 
 const col = createDataTableColumnHelper<PesertaAssessment>();
+const feedbackCol = createDataTableColumnHelper<FeedbackAssessment>();
 
 function Info({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
@@ -30,32 +41,34 @@ function Info({ label, children, className }: { label: string; children: ReactNo
   );
 }
 
-/** Ringkasan biaya satu kegiatan: total biaya assessment dan rata-rata per peserta. */
-function RincianBiaya({ totalBiaya, jumlahPeserta }: { totalBiaya: number; jumlahPeserta: number }) {
+function BarisBiaya({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2">
+      <dt className="text-slate-600">{label}</dt>
+      <dd className="tabular-nums text-slate-800">{children}</dd>
+    </div>
+  );
+}
+
+/** Ringkasan biaya satu kegiatan: total (assessment + feedback) beserta rinciannya. */
+function RincianBiaya({ data }: { data: KegiatanAssessment }) {
   return (
     <dl className="divide-y divide-slate-100 text-sm">
       <div className="pb-3">
-        <dt className="font-medium text-slate-700">Total Biaya Assessment</dt>
-        <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{formatRupiah(totalBiaya)}</dd>
+        <dt className="font-medium text-slate-700">Total Biaya</dt>
+        <dd className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{formatRupiah(data.totalBiaya)}</dd>
       </div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 py-2">
-        <dt className="text-slate-600">Peserta</dt>
-        <dd className="tabular-nums text-slate-800">{formatNumber(jumlahPeserta)} orang</dd>
-      </div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 pt-2">
-        <dt className="text-slate-600">Rata-rata / peserta</dt>
-        <dd className="tabular-nums text-slate-800">
-          {jumlahPeserta > 0 ? formatRupiah(totalBiaya / jumlahPeserta) : "-"}
-        </dd>
-      </div>
+      <BarisBiaya label="Biaya Assessment">{formatRupiah(data.biayaAssessment)}</BarisBiaya>
+      <BarisBiaya label="Biaya Feedback">{formatRupiah(data.biayaFeedback)}</BarisBiaya>
+      <BarisBiaya label="Peserta">{formatNumber(data.jumlahPeserta)} orang</BarisBiaya>
     </dl>
   );
 }
 
 /**
- * Detail satu kegiatan assessment: informasi kegiatan, rincian biaya, dan
- * daftar peserta beserta biaya per orang (hanya-baca). Peserta dan biaya
- * diubah di halaman Kelola Peserta.
+ * Detail satu kegiatan assessment: informasi kegiatan, rincian biaya, daftar
+ * peserta (hanya-baca; diubah di halaman Kelola Peserta), dan feedback hasil
+ * assessment yang bisa ditambah bertahap dari halaman ini.
  */
 export function AssessmentDetail({ kegiatanId }: { kegiatanId: string }) {
   return (
@@ -67,7 +80,20 @@ export function AssessmentDetail({ kegiatanId }: { kegiatanId: string }) {
 
 function AssessmentDetailContent({ kegiatanId }: { kegiatanId: string }) {
   const query = useAsyncData((signal) => getKegiatan(kegiatanId, signal), { deps: [kegiatanId] });
-  const data = query.data;
+  const { data, refresh } = query;
+  /** undefined = modal tertutup, null = tambah feedback baru */
+  const [feedbackForm, setFeedbackForm] = useState<FeedbackAssessment | null | undefined>(undefined);
+  const [feedbackDetail, setFeedbackDetail] = useState<FeedbackAssessment | null>(null);
+
+  const hapusFeedback = useDeleteConfirm<FeedbackAssessment>({
+    onDelete: async (row) => {
+      await deleteFeedback(kegiatanId, row.id);
+    },
+    onSuccess: refresh,
+    successMessage: (row) => `Feedback ${formatDate(row.tanggal)} berhasil dihapus`,
+    errorMessage: () => "Feedback gagal dihapus",
+  });
+  const askHapusFeedback = hapusFeedback.ask;
 
   const config = useMemo(
     () =>
@@ -124,9 +150,78 @@ function AssessmentDetailContent({ kegiatanId }: { kegiatanId: string }) {
             meta: { align: "right", nowrap: true, cellClassName: "font-medium text-slate-800 tabular-nums" },
             cell: ({ getValue }) => formatRupiah(getValue()),
           }),
+          col.accessor((row) => row.feedback?.tanggal ?? "", {
+            id: "feedback",
+            header: "Feedback",
+            meta: { nowrap: true, cellClassName: "text-slate-700" },
+            cell: ({ row }) =>
+              row.original.feedback ? (
+                <>
+                  <p>{formatDate(row.original.feedback.tanggal)}</p>
+                  <p className="text-xs tabular-nums text-slate-500">{formatRupiah(row.original.feedback.biaya)}</p>
+                </>
+              ) : (
+                <Badge tone="slate" variant="outline">
+                  Belum
+                </Badge>
+              ),
+          }),
         ]),
       }),
     [],
+  );
+
+  const feedbackConfig = useMemo(
+    () =>
+      defineTableConfig<FeedbackAssessment>({
+        getRowId: (row) => row.id,
+        density: "compact",
+        emptyMessage: "Belum ada feedback.",
+        columns: feedbackCol.columns([
+          rowNumberColumn<FeedbackAssessment>(1),
+          feedbackCol.accessor((row) => row.tanggal, {
+            id: "tanggal",
+            header: "Tanggal Feedback",
+            meta: { nowrap: true },
+            cell: ({ row }) => (
+              <button
+                type="button"
+                className="cursor-pointer font-medium text-slate-800 hover:text-primary-700 hover:underline"
+                onClick={() => setFeedbackDetail(row.original)}
+              >
+                {formatDate(row.original.tanggal)}
+              </button>
+            ),
+          }),
+          feedbackCol.accessor((row) => row.catatan ?? "", {
+            id: "catatan",
+            header: "Catatan",
+            meta: { width: "min-w-56", cellClassName: "whitespace-pre-line text-slate-700" },
+            cell: ({ row }) => orDash(row.original.catatan),
+          }),
+          feedbackCol.accessor((row) => row.jumlahPeserta, {
+            id: "peserta",
+            header: "Peserta",
+            meta: { align: "right", nowrap: true, cellClassName: "tabular-nums text-slate-700" },
+            cell: ({ getValue }) => `${formatNumber(getValue())} orang`,
+          }),
+          feedbackCol.accessor((row) => row.totalBiaya, {
+            id: "biaya",
+            header: "Biaya Feedback",
+            meta: { align: "right", nowrap: true, cellClassName: "font-medium text-slate-800 tabular-nums" },
+            cell: ({ getValue }) => formatRupiah(getValue()),
+          }),
+          actionsColumn<FeedbackAssessment>({
+            ariaLabel: (row) => `Aksi untuk feedback ${formatDate(row.tanggal)}`,
+            actions: (row) => [
+              { label: "Lihat Detail", icon: Eye, onClick: () => setFeedbackDetail(row) },
+              { label: "Ubah Feedback", icon: Pencil, onClick: () => setFeedbackForm(row) },
+              { label: "Hapus", icon: Trash2, variant: "danger" as const, onClick: () => askHapusFeedback(row) },
+            ],
+          }),
+        ]),
+      }),
+    [askHapusFeedback],
   );
 
   if (!data) {
@@ -141,6 +236,7 @@ function AssessmentDetailContent({ kegiatanId }: { kegiatanId: string }) {
   }
 
   const belumTerdaftar = data.peserta.filter((peserta) => !peserta.pegawaiId).length;
+  const belumFeedback = data.peserta.filter((peserta) => !peserta.feedback).length;
 
   return (
     <div className="space-y-5">
@@ -183,7 +279,7 @@ function AssessmentDetailContent({ kegiatanId }: { kegiatanId: string }) {
         <Card padding="roomy">
           <CardHeader title="Biaya" />
           <div className="mt-3">
-            <RincianBiaya totalBiaya={data.totalBiaya} jumlahPeserta={data.jumlahPeserta} />
+            <RincianBiaya data={data} />
           </div>
         </Card>
       </div>
@@ -201,7 +297,7 @@ function AssessmentDetailContent({ kegiatanId }: { kegiatanId: string }) {
               )}
             </span>
           }
-          description="Biaya assessment per orang."
+          description="Biaya assessment dan feedback per orang."
           action={
             <ButtonLink href={`${ASSESSMENT_PATH}/${kegiatanId}/peserta`} icon={Users}>
               Kelola Peserta & Biaya
@@ -212,6 +308,71 @@ function AssessmentDetailContent({ kegiatanId }: { kegiatanId: string }) {
           <DataTable config={config} data={data.peserta} />
         </div>
       </Card>
+
+      <Card padding="roomy">
+        <CardHeader
+          title={
+            <span className="flex flex-wrap items-center gap-2">
+              Feedback
+              <Badge tone="emerald">{formatNumber(data.feedbacks.length)} Kali</Badge>
+              {data.peserta.length > 0 && belumFeedback > 0 && (
+                <Badge tone="amber" variant="outline">
+                  {formatNumber(belumFeedback)} peserta belum
+                </Badge>
+              )}
+            </span>
+          }
+          description="Feedback hasil assessment bisa diberikan bertahap. Tiap peserta hanya mendapat satu feedback."
+          action={
+            <Button
+              icon={MessageSquarePlus}
+              disabled={belumFeedback === 0}
+              title={belumFeedback === 0 ? "Semua peserta sudah mendapat feedback" : undefined}
+              onClick={() => setFeedbackForm(null)}
+            >
+              Tambah Feedback
+            </Button>
+          }
+        />
+        <div className="mt-5">
+          <DataTable config={feedbackConfig} data={data.feedbacks} />
+        </div>
+      </Card>
+
+      {feedbackDetail && (
+        <FeedbackDetailModal
+          kegiatan={data}
+          feedback={feedbackDetail}
+          onClose={() => setFeedbackDetail(null)}
+          onEdit={() => {
+            setFeedbackForm(feedbackDetail);
+            setFeedbackDetail(null);
+          }}
+        />
+      )}
+
+      {feedbackForm !== undefined && (
+        <FeedbackFormModal
+          kegiatan={data}
+          feedback={feedbackForm}
+          onClose={() => setFeedbackForm(undefined)}
+          onSaved={() => {
+            setFeedbackForm(undefined);
+            refresh();
+          }}
+        />
+      )}
+
+      <ConfirmDialog
+        open={hapusFeedback.target !== null}
+        title={`Hapus feedback ${hapusFeedback.target ? formatDate(hapusFeedback.target.tanggal) : ""}?`}
+        description="Biaya feedback ini dikeluarkan dari total kegiatan dan pesertanya kembali bisa dipilih di feedback lain."
+        confirmLabel="Hapus"
+        variant="danger"
+        loading={hapusFeedback.deleting}
+        onConfirm={hapusFeedback.confirm}
+        onCancel={hapusFeedback.cancel}
+      />
     </div>
   );
 }

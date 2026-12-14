@@ -149,3 +149,52 @@ export interface CultureActivitySummary {
   total_learning_hours: number;
   unique_employees: number;
 }
+
+/** Query GET /culture-activities/consolidation */
+export interface CultureConsolidationQuery {
+  year: number;
+  /** 1–12; `month_to` >= `month_from`. Bulanan = keduanya sama. */
+  month_from: number;
+  month_to: number;
+  program_group?: CultureProgramGroup;
+}
+
+/**
+ * Angka satu baris konsolidasi, dihitung dari laporan entity yang lolos
+ * filter (bulan memakai `start_date` kegiatan).
+ */
+export interface CultureConsolidationFigures {
+  /** Kegiatan unik */
+  total_activities: number;
+  /** Banyaknya laporan entity */
+  total_reports: number;
+  /** Keikutsertaan: karyawan di daftar peserta seluruh laporan */
+  total_participants: number;
+  /** Karyawan unik di baris itu — tidak bisa dijumlahkan antarbaris */
+  unique_employees: number;
+  total_learning_hours: number;
+  total_cost: number;
+}
+
+/** GET /culture-activities/consolidation */
+export interface CultureConsolidation {
+  filters: {
+    year: number;
+    month_from: number;
+    month_to: number;
+    program_group: CultureProgramGroup | null;
+  };
+  totals: CultureConsolidationFigures;
+  /** Semua HO + Regional (tanpa laporan tetap muncul dengan 0), plus entity lain yang melapor */
+  by_entity: (CultureConsolidationFigures & {
+    entity: { id: number; name: string; type: EntityType };
+  })[];
+  /** Subtotal per kelompok — query terpisah supaya karyawan unik tidak terhitung ganda */
+  by_group: (CultureConsolidationFigures & {
+    program_group: { value: CultureProgramGroup; label: string };
+  })[];
+  /** Semua program tahun itu (tersaring kelompok), termasuk yang belum punya laporan */
+  by_program: (CultureConsolidationFigures & {
+    program: Pick<CultureProgramResource, "id" | "name" | "program_group">;
+  })[];
+}

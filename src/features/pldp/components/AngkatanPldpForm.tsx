@@ -31,6 +31,7 @@ import {
   requireSelection,
   requireText,
 } from "@/lib/validation";
+import { EntityPelaporField } from "@/features/laporan-psdm/components/EntityPelaporField";
 import { PilihKaryawanTable } from "@/features/laporan-psdm/components/PilihKaryawanTable";
 import { searchVendorOptions } from "@/features/penyelenggara-pelatihan/api/vendor";
 import { PESERTA_BELUM_TERDAFTAR_HREF } from "@/features/peserta-belum-terdaftar/model/peserta";
@@ -64,6 +65,7 @@ const FIELD_MAP = {
   batch_number: "nomor",
   sector: "bidang",
   vendor_id: "penyelenggaraId",
+  entity_id: "entityPelapor",
   location: "lokasi",
   pre_learning_start: "preMulai",
   pre_learning_end: "preSelesai",
@@ -503,6 +505,13 @@ export default function AngkatanPldpForm({
               onChange={(value) => setField("penyelenggaraId", value)}
             />
           </Field>
+
+          <EntityPelaporField
+            value={values.entityPelapor}
+            error={errors.entityPelapor}
+            disabled={saving}
+            onChange={(value) => setField("entityPelapor", value)}
+          />
         </div>
       </Card>
 

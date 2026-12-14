@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import ExcelJS from "exceljs";
 import { callBackend } from "@/lib/api-client";
-import { getPlacementRegional, levelBodLabel } from "@/features/pegawai/model/pegawai";
+import {
+  getPlacementRegional,
+  levelBodLabel,
+} from "@/features/pegawai/model/pegawai";
 import { toTraining } from "@/features/program-pelatihan/model/pelatihan";
 import { toAuthUser } from "@/types/auth";
 import type { EmployeeReferenceRow } from "@/types/api/employee";
@@ -45,7 +48,11 @@ export async function GET(request: NextRequest) {
   const trainingId = request.nextUrl.searchParams.get("training_id");
   if (!trainingId) {
     return NextResponse.json(
-      { success: false, message: "Parameter training_id wajib diisi.", data: null },
+      {
+        success: false,
+        message: "Parameter training_id wajib diisi.",
+        data: null,
+      },
       { status: 422 },
     );
   }
@@ -63,7 +70,9 @@ export async function GET(request: NextRequest) {
       `/trainings/${encodeURIComponent(trainingId)}`,
     );
     if (trainingRes.status !== 200) {
-      return NextResponse.json(trainingRes.body, { status: trainingRes.status });
+      return NextResponse.json(trainingRes.body, {
+        status: trainingRes.status,
+      });
     }
     const training = toTraining(trainingRes.body.data);
 
@@ -72,7 +81,9 @@ export async function GET(request: NextRequest) {
     const lastDataRow = headerRow + DATA_ROWS;
 
     // 2. Seluruh karyawan dalam cakupan user, satu panggilan, urut NIK -------
-    const res = await callBackend<ApiResponse<EmployeeReferenceRow[]>>("/employees/reference");
+    const res = await callBackend<ApiResponse<EmployeeReferenceRow[]>>(
+      "/employees/reference",
+    );
     if (res.status !== 200) {
       return NextResponse.json(res.body, { status: res.status });
     }
@@ -87,7 +98,9 @@ export async function GET(request: NextRequest) {
           ? {
               type: employee.entity_type,
               name: employee.entity_name,
-              parent: employee.parent_name ? { name: employee.parent_name } : null,
+              parent: employee.parent_name
+                ? { name: employee.parent_name }
+                : null,
             }
           : null,
       ),
@@ -99,12 +112,15 @@ export async function GET(request: NextRequest) {
     // 4. Label "Regional" & "Unit" di kepala template, sesuai role ------------
     let regionalLabel: string;
     let unitLabel: string;
-    if (user.role === "HO") {
+    if (user.isAdmin) {
+      regionalLabel = "Seluruh Regional";
+      unitLabel = "Seluruh Entity";
+    } else if (user.role === "HO") {
       regionalLabel = "Head Office";
       unitLabel = "Head Office";
     } else if (user.role === "REGIONAL") {
       regionalLabel = `Kantor ${user.officeName}`;
-      unitLabel = "Seluruh Unit";
+      unitLabel = `Kantor ${user.officeName}`;
     } else {
       regionalLabel = employees[0]?.parent_name ?? "-";
       unitLabel = user.officeName;
@@ -148,7 +164,7 @@ export async function GET(request: NextRequest) {
     const details: [string, string][] = [
       ["Nama Pelatihan", training.nama],
       ["Penyelenggara", training.penyelenggara ?? "-"],
-      ["Jenis Pengembangan SDM", training.jenisPsdmLabel],
+      ["Jenis Pengembangan", training.jenisPsdmLabel],
       ["Jenis Kompetensi", training.jenisKompetensiLabel],
       ["Bidang", training.bidangLabel],
       ["Regional", regionalLabel],
@@ -186,8 +202,16 @@ export async function GET(request: NextRequest) {
       const cell = header.getCell(index + 1);
       cell.value = column.header;
       cell.font = { bold: true };
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD1FAE5" } };
-      cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFD1FAE5" },
+      };
+      cell.alignment = {
+        vertical: "middle",
+        horizontal: "center",
+        wrapText: true,
+      };
       cell.border = THIN_BORDER;
     });
 
@@ -228,7 +252,13 @@ export async function GET(request: NextRequest) {
           type: "expression",
           priority: 1,
           formulae: [`AND($A${firstDataRow}<>"",$B${firstDataRow}="NIHIL")`],
-          style: { fill: { type: "pattern", pattern: "solid", bgColor: { argb: "FFFFC7CE" } } },
+          style: {
+            fill: {
+              type: "pattern",
+              pattern: "solid",
+              bgColor: { argb: "FFFFC7CE" },
+            },
+          },
         },
       ],
     });
@@ -244,7 +274,8 @@ export async function GET(request: NextRequest) {
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": 'attachment; filename="Template-Peserta-Pelatihan.xlsx"',
+        "Content-Disposition":
+          'attachment; filename="Template-Peserta-Pelatihan.xlsx"',
       },
     });
   } catch (error) {

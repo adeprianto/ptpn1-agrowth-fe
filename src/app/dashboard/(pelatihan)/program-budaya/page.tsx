@@ -1,5 +1,5 @@
-import { ProgramBudayaHub } from "@/features/program-budaya/components/ProgramBudayaHub";
+import { ProgramBudayaBeranda } from "@/features/program-budaya/components/ProgramBudayaBeranda";
 
 export default function ProgramBudayaPage() {
-  return <ProgramBudayaHub />;
+  return <ProgramBudayaBeranda />;
 }

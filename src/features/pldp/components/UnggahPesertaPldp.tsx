@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import FormFieldFile from "@/components/shared/FormFieldFile";
-import { Alert, Button, Spinner } from "@/components/ui";
+import { Alert, DownloadButton, Spinner } from "@/components/ui";
 import {
   downloadParticipantTemplate,
   importParticipantsFromExcel,
@@ -24,22 +24,9 @@ interface UnggahPesertaPldpProps {
  * ada di data karyawan) tidak ikut terhapus tanpa sengaja.
  */
 export function UnggahPesertaPldp({ onImport }: UnggahPesertaPldpProps) {
-  const [downloading, setDownloading] = useState(false);
   const [importing, setImporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastImport, setLastImport] = useState<ImportPesertaResult | null>(null);
-
-  async function handleDownloadTemplate() {
-    setDownloading(true);
-    setError(null);
-    try {
-      await downloadParticipantTemplate();
-    } catch (err) {
-      setError(`Gagal membuat template: ${(err as Error).message}`);
-    } finally {
-      setDownloading(false);
-    }
-  }
 
   async function handleFileSelect(file: File | null) {
     setError(null);
@@ -72,15 +59,13 @@ export function UnggahPesertaPldp({ onImport }: UnggahPesertaPldpProps) {
           </p>
         </div>
 
-        <Button
-          variant="outline"
+        <DownloadButton
           size="sm"
-          icon={Download}
-          loading={downloading}
-          onClick={handleDownloadTemplate}
+          onDownload={() => downloadParticipantTemplate()}
+          errorTitle="Template gagal diunduh"
         >
-          Unduh Template
-        </Button>
+          Unduh Template (.xlsx)
+        </DownloadButton>
       </div>
 
       <FormFieldFile onFileSelect={handleFileSelect} />

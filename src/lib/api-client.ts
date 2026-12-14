@@ -53,14 +53,17 @@ export function rejectCrossOrigin(request: NextRequest): NextResponse | null {
  *
  * Alamat pengunjung ikut diteruskan lewat X-Forwarded-For. Tanpa itu backend
  * hanya melihat alamat server ini, sehingga pembatas percobaan login tidak
- * bisa membedakan satu pengunjung dari yang lain. Backend hanya mempercayai
- * header ini dari alamat di TRUSTED_PROXIES-nya; nilainya sendiri diisi oleh
- * reverse proxy di depan aplikasi (atau oleh Next.js bila tidak ada).
+ * bisa membedakan satu pengunjung dari yang lain.
+ *
+ * Hanya alamat paling kanan yang diteruskan: itu yang ditambahkan reverse
+ * proxy (nginx), sedangkan alamat di kirinya bisa dikarang browser. Next.js
+ * hanya mengisi header ini kalau browser tidak mengirimnya, jadi port Next
+ * tidak boleh dibuka langsung ke pengguna (lihat README).
  */
 async function authHeaders(): Promise<Record<string, string>> {
     const token = (await cookies()).get(SESSION_COOKIE)?.value;
     const incoming = await headers();
-    const forwardedFor = incoming.get("x-forwarded-for");
+    const forwardedFor = incoming.get("x-forwarded-for")?.split(",").pop()?.trim();
     // browser pengunjung, supaya log keamanan backend tidak hanya mencatat "node"
     const userAgent = incoming.get("user-agent");
 

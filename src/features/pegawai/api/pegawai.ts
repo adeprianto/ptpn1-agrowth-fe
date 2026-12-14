@@ -36,6 +36,7 @@ export interface PegawaiFilters {
   jobGroupIds?: string[];
   jobFunctionIds?: string[];
   levelBod?: string[];
+  positionTitleIds?: string[];
   golonganPhdp?: string[];
   personGrade?: string[];
 }
@@ -69,6 +70,7 @@ export async function getEmployeeList(query: PegawaiQuery = {}, signal?: AbortSi
       job_group_id: query.jobGroupIds,
       job_function_id: query.jobFunctionIds,
       level_bod: query.levelBod,
+      position_title_id: query.positionTitleIds,
       golongan_phdp: query.golonganPhdp,
       person_grade: query.personGrade,
       sort: query.sort,
@@ -116,10 +118,12 @@ export async function getEmployeeSummary(signal?: AbortSignal) {
 /** GET /api/employees/filter-options — isi checklist di header kolom */
 export async function getEmployeeFilterOptions(
   signal?: AbortSignal,
+  /** Hanya pilihan dari pegawai entity ini (tabel karyawan di detail entity) */
+  entityId?: string,
 ): Promise<PegawaiFilterOptions> {
   const { data } = await apiGet<EmployeeFilterOptions>(
     "/api/employees/filter-options",
-    undefined,
+    { entity_id: entityId },
     signal,
   );
 

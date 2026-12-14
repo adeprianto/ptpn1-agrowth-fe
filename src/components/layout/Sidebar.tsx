@@ -34,9 +34,25 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const groups = navigationConfig
     .map((group) => ({
       ...group,
-      items: group.items.filter((item) => item.roles.includes(user.role)),
+      items: group.items.filter(
+        (item) =>
+          user.isAdmin || (!item.adminOnly && item.roles.includes(user.role)),
+      ),
     }))
     .filter((group) => group.items.length > 0);
+
+  // Semua halaman diawali /dashboard, jadi menu Dashboard hanya aktif di
+  // /dashboard itu sendiri; menu lain ikut aktif di sub-halamannya (mis.
+  // /dashboard/pegawai/123). Bila dua menu cocok (Anggaran RKAP dan
+  // Konsolidasi di bawahnya), yang href-nya paling panjang yang aktif.
+  const cocok = (href: string) =>
+    href === "/dashboard"
+      ? pathname === href
+      : pathname === href || pathname.startsWith(`${href}/`);
+  const activeHref = groups
+    .flatMap((group) => group.items.map((item) => item.href))
+    .filter(cocok)
+    .sort((a, b) => b.length - a.length)[0];
 
   return (
     <>
@@ -107,14 +123,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
 
               <div className="space-y-0.5">
                 {group.items.map((item) => {
-                  // Semua halaman diawali /dashboard, jadi menu Dashboard hanya
-                  // aktif di /dashboard itu sendiri; menu lain ikut aktif di
-                  // sub-halamannya (mis. /dashboard/pegawai/123).
-                  const isActive =
-                    item.href === "/dashboard"
-                      ? pathname === item.href
-                      : pathname === item.href ||
-                        pathname.startsWith(`${item.href}/`);
+                  const isActive = item.href === activeHref;
                   const Icon = item.icon;
 
                   return (
@@ -165,7 +174,9 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
         <div className="border-t border-slate-200 px-5 py-4">
           <p className="text-xs text-slate-500">Level Akses</p>
           <p className="text-sm font-medium text-slate-900">
-            {roleLabel[user.role]}
+            {user.isAdmin
+              ? `Admin . ${roleLabel[user.role]}`
+              : roleLabel[user.role]}
           </p>
           <p className="truncate text-xs text-slate-500">{user.officeName}</p>
         </div>

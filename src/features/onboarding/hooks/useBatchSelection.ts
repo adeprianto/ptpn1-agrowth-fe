@@ -19,7 +19,7 @@ function pickDefaultBatch(batches: BatchListItem[] | null): number | null {
 export function useBatchSelection(initialBatchId: number | null) {
   const router = useRouter();
   const pathname = usePathname();
-  const batches = useAsyncData(async () => (await getBatches()).data);
+  const batches = useAsyncData(async (signal) => (await getBatches(signal)).data);
   const [selected, setSelected] = useState<number | null>(initialBatchId);
 
   const list = batches.data ?? [];

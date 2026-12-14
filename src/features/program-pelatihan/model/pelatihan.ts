@@ -8,6 +8,7 @@ import {
   type TrainingPayload,
   type TrainingResource,
 } from "@/types/api/training";
+import type { BadgeTone } from "@/components/ui";
 import { toPesertaPerEntity, type PesertaPerEntity } from "@/features/organisasi/model/entity";
 
 export type {
@@ -26,6 +27,26 @@ export const BIDANG_LABEL = TRAINING_LEARNING_SECTOR_LABEL;
  */
 export function labelJenisPsdm(value: string): string {
   return (JENIS_PSDM_LABEL as Record<string, string>)[value] ?? value;
+}
+
+/** Warna badge jenis pengembangan SDM; dipakai tabel program & laporan supaya sama. */
+export const JENIS_PSDM_TONE: Record<TrainingHrDevelopmentType, BadgeTone> = {
+  bod_boc: "blue",
+  agrowallet: "emerald",
+  iht: "blue",
+  public_training: "violet",
+  kursus_jabatan: "violet",
+  benchmarking: "amber",
+  sertifikasi: "emerald",
+  workshop: "amber",
+  fgd_rakor: "violet",
+  sosialisasi: "blue",
+  webinar_seminar: "emerald",
+};
+
+/** Warna badge dari nilai mentah (mis. dari laporan); kosong/asing abu-abu. */
+export function jenisPsdmTone(value: string | null): BadgeTone {
+  return (value && (JENIS_PSDM_TONE as Record<string, BadgeTone>)[value]) || "slate";
 }
 
 /** Satu program pembelajaran dalam bentuk yang dipakai komponen. */

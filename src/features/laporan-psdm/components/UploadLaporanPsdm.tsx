@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, FileDown, FileUp, RotateCcw, Save, UserX } from "lucide-react";
+import { FileUp, RotateCcw, Save, UserX } from "lucide-react";
 import FormFieldFile from "@/components/shared/FormFieldFile";
-import { Alert, Badge, Button, ButtonLink, Modal, ModalActions, useToast } from "@/components/ui";
+import { Alert, Badge, Button, DownloadButton, ButtonLink, Modal, ModalActions, useToast } from "@/components/ui";
 import { formatDateRange, formatNumber, formatRupiah } from "@/lib/format";
 import { ApiError, type UploadProgress } from "@/lib/http-client";
 import type {
@@ -19,6 +19,7 @@ import {
   downloadUploadIssues,
   previewUpload,
 } from "../api/uploadLaporan";
+import { EntityPelaporField } from "./EntityPelaporField";
 import { UploadStages, type UploadStage, type UploadStep } from "./UploadStages";
 
 const COST_RULE_LABEL: Record<PsdmUploadCostRule, string> = {
@@ -55,17 +56,17 @@ interface UploadLaporanPsdmProps {
  */
 export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: UploadLaporanPsdmProps) {
   const toast = useToast();
-  const [downloading, setDownloading] = useState(false);
   const [open, setOpen] = useState(false);
 
   const [file, setFile] = useState<File | null>(null);
+  // Entity Pelapor seluruh laporan di file (hanya dipilih admin); "" = entity akun
+  const [entityPelapor, setEntityPelapor] = useState("");
   const [stage, setStage] = useState<UploadStage>("idle");
   const [failedStep, setFailedStep] = useState<UploadStep | null>(null);
   const [upload, setUpload] = useState<UploadProgress | null>(null);
   const [preview, setPreview] = useState<PsdmUploadPreviewResource | null>(null);
   const [result, setResult] = useState<PsdmUploadCommitResource | null>(null);
   const [error, setError] = useState<UploadError | null>(null);
-  const [exportingIssues, setExportingIssues] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
   const previewing = stage === "uploading" || stage === "checking";
@@ -83,17 +84,6 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [stage]);
-
-  async function handleDownload() {
-    setDownloading(true);
-    try {
-      await downloadTemplateUpload(kodeKategori);
-    } catch (err) {
-      toast.error("Template gagal diunduh", (err as Error).message);
-    } finally {
-      setDownloading(false);
-    }
-  }
 
   function reset() {
     setFile(null);
@@ -129,7 +119,7 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
     setPreview(null);
     setError(null);
     try {
-      const data = await previewUpload(file, kodeKategori, {
+      const data = await previewUpload(file, kodeKategori, entityPelapor, {
         signal: controller.signal,
         onUploadProgress: setUpload,
         onUploadComplete: () => {
@@ -205,18 +195,6 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
     }
   }
 
-  async function handleDownloadIssues() {
-    if (!preview) return;
-    setExportingIssues(true);
-    try {
-      await downloadUploadIssues(preview, kodeKategori);
-    } catch (err) {
-      toast.error("Daftar error gagal diunduh", (err as Error).message);
-    } finally {
-      setExportingIssues(false);
-    }
-  }
-
   // setelah gagal simpan, token pratinjau tidak dipakai lagi: ulangi lewat "Coba lagi" (periksa ulang)
   const canSave = Boolean(preview?.upload_token) && stage === "preview" && failedStep !== "save";
   const saveSummary = preview
@@ -228,9 +206,9 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" icon={Download} loading={downloading} onClick={handleDownload}>
-          Unduh template
-        </Button>
+        <DownloadButton onDownload={() => downloadTemplateUpload(kodeKategori)} errorTitle="Template gagal diunduh">
+          Unduh Template (.xlsx)
+        </DownloadButton>
         <Button icon={FileUp} onClick={() => setOpen(true)}>
           Upload laporan
         </Button>
@@ -299,8 +277,7 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
           ) : preview ? (
             <UploadPreview
               preview={preview}
-              onDownloadIssues={handleDownloadIssues}
-              downloadingIssues={exportingIssues}
+              onDownloadIssues={() => downloadUploadIssues(preview, kodeKategori)}
             />
           ) : (
             <>
@@ -310,6 +287,11 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
               </Alert>
               {/* file tidak bisa diganti selama unggah / pemeriksaan berjalan */}
               <fieldset disabled={previewing} className={previewing ? "pointer-events-none opacity-60" : undefined}>
+                <EntityPelaporField
+                  value={entityPelapor}
+                  onChange={setEntityPelapor}
+                  hint="Semua laporan di file ini menjadi milik entity ini."
+                />
                 <FormFieldFile onFileSelect={setFile} extensions={["xlsx", "xls"]} maxSizeMB={10} />
               </fieldset>
             </>
@@ -348,11 +330,9 @@ function UploadResult({ result, unregistered }: { result: PsdmUploadCommitResour
 function UploadPreview({
   preview,
   onDownloadIssues,
-  downloadingIssues,
 }: {
   preview: PsdmUploadPreviewResource;
-  onDownloadIssues: () => void;
-  downloadingIssues: boolean;
+  onDownloadIssues: () => Promise<void>;
 }) {
   const { summary } = preview;
   const selisih = summary.total_cost_system - summary.total_cost_file;
@@ -379,16 +359,11 @@ function UploadPreview({
       {summary.errors > 0 ? (
         <Alert tone="error" title={`${formatNumber(summary.errors)} error — perbaiki file lalu unggah ulang. Data belum bisa disimpan.`}>
           <IssueList issues={preview.errors} />
-          <Button
-            size="sm"
-            variant="outline"
-            icon={FileDown}
-            loading={downloadingIssues}
-            onClick={onDownloadIssues}
-            className="mt-2"
-          >
-            Unduh daftar error (.xlsx)
-          </Button>
+          <div className="mt-2">
+            <DownloadButton size="sm" onDownload={onDownloadIssues} errorTitle="Daftar error gagal diunduh">
+              Unduh Daftar Error (.xlsx)
+            </DownloadButton>
+          </div>
         </Alert>
       ) : (
         <Alert tone="success">

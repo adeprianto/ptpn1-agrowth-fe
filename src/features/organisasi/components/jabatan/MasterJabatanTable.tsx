@@ -38,6 +38,17 @@ const toOptions = (items: MasterItem[]): FilterOption[] => [
 
 const Empty = () => <span className="text-slate-300">-</span>;
 
+/** Nama job group/function, dengan padanan nama SAP-nya di bawah */
+const MasterName = ({ item }: { item: MasterItem | null }) =>
+  item ? (
+    <div>
+      <div>{item.nama}</div>
+      {item.namaSap && <div className="text-xs text-slate-400">SAP: {item.namaSap}</div>}
+    </div>
+  ) : (
+    <Empty />
+  );
+
 interface MasterJabatanTableOptions {
   jobGroups: MasterItem[];
   jobFunctions: MasterItem[];
@@ -110,13 +121,13 @@ export function createMasterPositionTableConfig({
         id: "job_group_id",
         header: "Job Group",
         meta: { label: "Job Group", filter: { options: toOptions(jobGroups) } },
-        cell: ({ row }) => row.original.jobGroup?.nama ?? <Empty />,
+        cell: ({ row }) => <MasterName item={row.original.jobGroup} />,
       }),
       col.accessor((row) => row.jobFunction?.nama ?? "", {
         id: "job_function_id",
         header: "Job Function",
         meta: { label: "Job Function", filter: { options: toOptions(jobFunctions) } },
-        cell: ({ row }) => row.original.jobFunction?.nama ?? <Empty />,
+        cell: ({ row }) => <MasterName item={row.original.jobFunction} />,
       }),
       actionsColumn<Jabatan>({
         ariaLabel: (row) => `Aksi untuk ${row.nama}`,

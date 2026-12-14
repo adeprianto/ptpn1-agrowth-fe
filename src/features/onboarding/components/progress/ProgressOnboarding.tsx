@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { DataTablePagination } from "@/components/shared/data-table";
@@ -26,7 +26,13 @@ interface ProgressOnboardingProps {
 export function ProgressOnboarding({ initialBatchId }: ProgressOnboardingProps) {
   const { batches, batchId, batch, selectBatch } = useBatchSelection(initialBatchId);
 
+  const [searchDraft, setSearchDraft] = useState("");
   const [search, setSearch] = useState("");
+  // jeda sebelum mencari, supaya tiap huruf tidak memanggil API (sama dengan kotak cari tabel)
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchDraft.trim()), 400);
+    return () => clearTimeout(timer);
+  }, [searchDraft]);
   const [lastPhase, setLastPhase] = useState<ScheduledPhase | "">("");
   const [regionalId, setRegionalId] = useState("");
   const [page, setPage] = useState(0);
@@ -40,22 +46,25 @@ export function ProgressOnboarding({ initialBatchId }: ProgressOnboardingProps) 
     setPage(0);
   }
 
-  const summary = useAsyncData(async () => (await getOnboardingSummary(batchId as number)).data, {
+  const summary = useAsyncData(async (signal) => (await getOnboardingSummary(batchId as number, signal)).data, {
     deps: [batchId],
     enabled: batchId !== null,
   });
-  const regionals = useAsyncData(async () => (await getRegionalOptions()).data);
+  const regionals = useAsyncData(async (signal) => (await getRegionalOptions(signal)).data);
   const progress = useAsyncData(
     // respons utuh: baris di `data`, total halaman di `meta`
-    () =>
-      getProgress({
-        batch_id: batchId as number,
-        search: search.trim() || undefined,
-        last_phase: lastPhase || undefined,
-        appointment_regional_id: regionalId ? Number(regionalId) : undefined,
-        page: page + 1,
-        per_page: pageSize,
-      }),
+    (signal) =>
+      getProgress(
+        {
+          batch_id: batchId as number,
+          search: search || undefined,
+          last_phase: lastPhase || undefined,
+          appointment_regional_id: regionalId ? Number(regionalId) : undefined,
+          page: page + 1,
+          per_page: pageSize,
+        },
+        signal,
+      ),
     { deps: [filterKey, page], enabled: batchId !== null },
   );
 
@@ -95,7 +104,7 @@ export function ProgressOnboarding({ initialBatchId }: ProgressOnboardingProps) 
       <div className="@container">
         <div className="grid grid-cols-1 gap-3 @xl:grid-cols-3 @6xl:flex @6xl:items-center">
           <div className="min-w-0 @6xl:w-72">
-            <SearchInput value={search} onValueChange={setSearch} placeholder="Cari nama CKP..." aria-label="Cari nama CKP" />
+            <SearchInput value={searchDraft} onValueChange={setSearchDraft} placeholder="Cari nama CKP..." aria-label="Cari nama CKP" />
           </div>
           <Select
             aria-label="Filter tahap terakhir"

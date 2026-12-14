@@ -29,9 +29,13 @@ import {
   getProgramBudayaList,
   getRingkasanBudaya,
 } from "../api/budaya";
-import type { KategoriKegiatan, KegiatanBudaya } from "../model/budaya";
-
-const HUB_PATH = "/dashboard/program-budaya";
+import {
+  breadcrumbProgramBudaya,
+  DAFTAR_PROGRAM_PATH,
+  type KategoriKegiatan,
+  type KegiatanBudaya,
+} from "../model/budaya";
+import { canManageHeadOffice } from "@/types/auth";
 
 /**
  * Daftar kegiatan satu program budaya (program dipilih di halaman hub):
@@ -40,7 +44,7 @@ const HUB_PATH = "/dashboard/program-budaya";
  */
 export function KegiatanBudayaList({ programId }: { programId: string }) {
   // aktivitas dibuat Head Office; Regional / Unit hanya mengisi laporannya
-  const isHo = useAuth().user.role === "HO";
+  const canManageHo = canManageHeadOffice(useAuth().user);
   const programs = useAsyncData(getProgramBudayaList);
   // Dihitung backend dari laporan entity dalam cakupan akun, supaya karyawan
   // yang ikut beberapa kegiatan tidak terhitung dua kali.
@@ -93,8 +97,7 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
     <div className="space-y-4">
       <Breadcrumb
         items={[
-          { label: "Dashboard", href: "/dashboard" },
-          { label: "Program Budaya", href: HUB_PATH },
+          ...breadcrumbProgramBudaya(canManageHo),
           { label: program?.nama ?? "Kegiatan" },
         ]}
       />
@@ -107,9 +110,10 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
             : undefined
         }
         action={
-          program && isHo && (
+          program &&
+          canManageHo && (
             <ButtonLink
-              href={`${HUB_PATH}/program/${programId}/create`}
+              href={`${DAFTAR_PROGRAM_PATH}/${programId}/create`}
               size="lg"
               icon={Plus}
             >
@@ -126,7 +130,7 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
       {tidakDitemukan ? (
         <Alert tone="warning" title="Program tidak ditemukan">
           Program budaya ini tidak ada atau sudah dihapus.{" "}
-          <ButtonLink href={HUB_PATH} variant="ghost" size="sm">
+          <ButtonLink href={DAFTAR_PROGRAM_PATH} variant="ghost" size="sm">
             Kembali ke daftar program
           </ButtonLink>
         </Alert>
@@ -181,8 +185,8 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
             tableState={tableState}
             loading={loading}
             startIndex={startIndex}
-            canEdit={isHo}
-            onDelete={isHo ? hapus.ask : undefined}
+            canEdit={canManageHo}
+            onDelete={canManageHo ? hapus.ask : undefined}
           />
         </>
       )}
@@ -194,8 +198,14 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
         impact={
           hapus.target
             ? [
-                { label: "Laporan entity", value: formatNumber(hapus.target.entityPelapor.length) },
-                { label: "Total biaya", value: formatRupiah(hapus.target.totalBiaya) },
+                {
+                  label: "Laporan entity",
+                  value: formatNumber(hapus.target.entityPelapor.length),
+                },
+                {
+                  label: "Total biaya",
+                  value: formatRupiah(hapus.target.totalBiaya),
+                },
               ]
             : undefined
         }

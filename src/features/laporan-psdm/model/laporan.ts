@@ -106,8 +106,14 @@ export interface Laporan {
   totalBiaya: number;
   /** Nama kategori biaya (kategori RKAP) laporan ini */
   kategoriBiaya: string;
+  /** Jenis pengembangan SDM programnya; selalu ikut program, bukan snapshot */
+  jenisPsdm: string | null;
   /** Jumlah peserta per HO / Regional */
   pesertaPerEntity: PesertaPerEntity;
+  /** Nama Entity Pelapor (pemilik laporan); kolomnya hanya tampil untuk admin */
+  entityPelapor: string | null;
+  /** false = laporan entity lain, terlihat karena karyawan akun ikut (hanya lihat) */
+  bisaDiubah: boolean;
 }
 
 /** Satu karyawan peserta beserta biaya perjalanan dinasnya. */
@@ -175,6 +181,8 @@ export interface LaporanFormValues {
   jamFormal: string;
   /** Id entity Head Office / Regional yang menanggung biaya; "" = belum dipilih */
   alokasiBiaya: string;
+  /** Id Entity Pelapor (hanya dipilih admin); "" = entity akun sendiri */
+  entityPelapor: string;
   jenisBiaya: JenisBiayaPelatihan;
   /** Per peserta: biaya SATU peserta. Per kegiatan: biaya seluruh kegiatan. */
   biayaPelatihan: string;
@@ -197,6 +205,7 @@ export const emptyLaporanForm: LaporanFormValues = {
   jamSocial: "",
   jamFormal: "",
   alokasiBiaya: "",
+  entityPelapor: "",
   jenisBiaya: "per_person",
   biayaPelatihan: "",
   peserta: [],
@@ -278,7 +287,10 @@ export function toTrainingRealization(resource: TrainingRealizationResource): La
     totalJam: resource.total_duration_learning_hours,
     totalBiaya: resource.total_cost,
     kategoriBiaya: resource.financing_category,
+    jenisPsdm: resource.hr_development_type,
     pesertaPerEntity: toPesertaPerEntity(resource.participants_per_entity),
+    entityPelapor: resource.entity?.name ?? null,
+    bisaDiubah: resource.can_edit,
   };
 }
 
@@ -385,6 +397,7 @@ export function toTrainingRealizationFormValues(
     jamFormal: perDay(pertama?.formal_learning_hours),
     alokasiBiaya:
       resource.cost_allocation_entity_id === null ? "" : String(resource.cost_allocation_entity_id),
+    entityPelapor: String(resource.entity_id),
     jenisBiaya,
     biayaPelatihan: biayaPelatihan === undefined ? "" : String(biayaPelatihan),
     peserta: details.map(toParticipant),
@@ -433,6 +446,8 @@ export function toTrainingRealizationPayload(
     learning_cost_type: form.jenisBiaya,
     // sudah dipastikan terisi oleh validasi form sebelum sampai ke sini
     cost_allocation_entity_id: Number(form.alokasiBiaya),
+    // diabaikan backend untuk non-admin
+    entity_id: form.entityPelapor ? Number(form.entityPelapor) : undefined,
     details: form.peserta.map((peserta, index) => ({
       employee_id: Number(peserta.pegawaiId),
       // yang disimpan backend adalah total jam selama pelatihan

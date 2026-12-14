@@ -15,6 +15,8 @@ import { levelBodLabel, type Pegawai } from "@/features/pegawai/model/pegawai";
 import type {
   AssessmentActivityPayload,
   AssessmentActivityResource,
+  AssessmentFeedbackPayload,
+  AssessmentFeedbackResource,
   AssessmentParticipantPayload,
   AssessmentParticipantResource,
   AssessmentSummary,
@@ -38,6 +40,16 @@ export interface PesertaAssessment {
   entityNama: string | null;
   regional: string | null;
   biaya: number;
+  feedback: { id: string; tanggal: string; biaya: number } | null;
+}
+
+export interface FeedbackAssessment {
+  id: string;
+  tanggal: string;
+  catatan: string | null;
+  jumlahPeserta: number;
+  totalBiaya: number;
+  peserta: { pesertaId: string; biaya: number }[];
 }
 
 export interface KegiatanAssessment {
@@ -52,18 +64,24 @@ export interface KegiatanAssessment {
   vendor: string | null;
   bebanEntity: string | null;
   jumlahPeserta: number;
-  /** Jumlah biaya assessment seluruh peserta */
+  biayaAssessment: number;
+  biayaFeedback: number;
+  /** biayaAssessment + biayaFeedback; ini yang masuk realisasi RKAP */
   totalBiaya: number;
 }
 
 export interface KegiatanAssessmentDetail extends KegiatanAssessment {
   peserta: PesertaAssessment[];
+  feedbacks: FeedbackAssessment[];
 }
 
-export function toPeserta(resource: AssessmentParticipantResource): PesertaAssessment {
+export function toPeserta(
+  resource: AssessmentParticipantResource,
+): PesertaAssessment {
   return {
     id: String(resource.id),
-    pegawaiId: resource.employee_id === null ? null : String(resource.employee_id),
+    pegawaiId:
+      resource.employee_id === null ? null : String(resource.employee_id),
     nik: resource.nik_sap,
     nama: resource.name,
     jabatan: resource.position_title_name,
@@ -72,10 +90,35 @@ export function toPeserta(resource: AssessmentParticipantResource): PesertaAsses
     entityNama: resource.entity?.name ?? null,
     regional: resource.regional_name,
     biaya: resource.assessment_cost,
+    feedback: resource.feedback
+      ? {
+          id: String(resource.feedback.id),
+          tanggal: resource.feedback.feedback_date,
+          biaya: resource.feedback.feedback_cost,
+        }
+      : null,
   };
 }
 
-export function toKegiatan(resource: AssessmentActivityResource): KegiatanAssessment {
+export function toFeedback(
+  resource: AssessmentFeedbackResource,
+): FeedbackAssessment {
+  return {
+    id: String(resource.id),
+    tanggal: resource.feedback_date,
+    catatan: resource.notes,
+    jumlahPeserta: resource.total_participants,
+    totalBiaya: resource.total_cost,
+    peserta: (resource.participants ?? []).map((row) => ({
+      pesertaId: String(row.assessment_participant_id),
+      biaya: row.feedback_cost,
+    })),
+  };
+}
+
+export function toKegiatan(
+  resource: AssessmentActivityResource,
+): KegiatanAssessment {
   return {
     id: String(resource.id),
     nama: resource.name,
@@ -88,14 +131,19 @@ export function toKegiatan(resource: AssessmentActivityResource): KegiatanAssess
     vendor: resource.vendor?.name ?? null,
     bebanEntity: resource.budget_entity?.name ?? null,
     jumlahPeserta: resource.total_participants,
+    biayaAssessment: resource.assessment_cost,
+    biayaFeedback: resource.feedback_cost,
     totalBiaya: resource.total_cost,
   };
 }
 
-export function toKegiatanDetail(resource: AssessmentActivityResource): KegiatanAssessmentDetail {
+export function toKegiatanDetail(
+  resource: AssessmentActivityResource,
+): KegiatanAssessmentDetail {
   return {
     ...toKegiatan(resource),
     peserta: (resource.participants ?? []).map(toPeserta),
+    feedbacks: (resource.feedbacks ?? []).map(toFeedback),
   };
 }
 
@@ -107,7 +155,13 @@ export interface RingkasanAssessment {
   jumlahKegiatan: number;
   jumlahPeserta: number;
   totalBiaya: number;
-  perBulan: { bulan: number; label: string; kegiatan: number; peserta: number; biaya: number }[];
+  perBulan: {
+    bulan: number;
+    label: string;
+    kegiatan: number;
+    peserta: number;
+    biaya: number;
+  }[];
 }
 
 export function toRingkasan(summary: AssessmentSummary): RingkasanAssessment {
@@ -132,10 +186,12 @@ export const BULAN_OPTIONS = BULAN_PANJANG.map((label, index) => ({
 }));
 
 /** Level jabatan 0 (BOD) – 7 (BOC), sama dengan enum BodLevel di backend. */
-export const LEVEL_BOD_OPTIONS: SelectOption[] = [0, 1, 2, 3, 4, 5, 6, 7].map((level) => ({
-  value: String(level),
-  label: levelBodLabel(level),
-}));
+export const LEVEL_BOD_OPTIONS: SelectOption[] = [0, 1, 2, 3, 4, 5, 6, 7].map(
+  (level) => ({
+    value: String(level),
+    label: levelBodLabel(level),
+  }),
+);
 
 /* -------------------------------------------------------------------------- */
 /* Form kegiatan                                                               */
@@ -149,7 +205,10 @@ export const LEVEL_BOD_OPTIONS: SelectOption[] = [0, 1, 2, 3, 4, 5, 6, 7].map((l
  */
 export type JenisBiayaAssessment = "per_peserta" | "per_kegiatan";
 
-export const JENIS_BIAYA_ASSESSMENT_OPTIONS: { value: JenisBiayaAssessment; label: string }[] = [
+export const JENIS_BIAYA_ASSESSMENT_OPTIONS: {
+  value: JenisBiayaAssessment;
+  label: string;
+}[] = [
   { value: "per_peserta", label: "Per Peserta" },
   { value: "per_kegiatan", label: "Per Kegiatan (dibagi rata)" },
 ];
@@ -160,7 +219,10 @@ export interface BiayaAssessment {
   nominal: string;
 }
 
-export const BIAYA_KOSONG: BiayaAssessment = { jenis: "per_peserta", nominal: "" };
+export const BIAYA_KOSONG: BiayaAssessment = {
+  jenis: "per_peserta",
+  nominal: "",
+};
 
 export interface KegiatanFormValues {
   nama: string;
@@ -187,7 +249,9 @@ export const emptyKegiatanForm: KegiatanFormValues = {
   biayaNominal: BIAYA_KOSONG.nominal,
 };
 
-export function toKegiatanFormValues(data: KegiatanAssessment): KegiatanFormValues {
+export function toKegiatanFormValues(
+  data: KegiatanAssessment,
+): KegiatanFormValues {
   return {
     nama: data.nama,
     vendorId: data.vendorId ?? "",
@@ -200,7 +264,9 @@ export function toKegiatanFormValues(data: KegiatanAssessment): KegiatanFormValu
   };
 }
 
-export function toKegiatanPayload(form: KegiatanFormValues): AssessmentActivityPayload {
+export function toKegiatanPayload(
+  form: KegiatanFormValues,
+): AssessmentActivityPayload {
   return {
     name: form.nama.trim(),
     vendor_id: form.vendorId ? Number(form.vendorId) : null,
@@ -317,18 +383,36 @@ export function barisManual(isian: IsianManual): BarisPeserta {
  * - per_kegiatan: nominal dibagi rata; sisa pembagian (rupiah) diberikan ke
  *                 baris teratas supaya jumlahnya tepat sama dengan nominal
  */
-export function biayaEfektif(baris: BarisPeserta[], biaya: BiayaAssessment): number[] {
+export function biayaEfektif(
+  baris: BarisPeserta[],
+  biaya: BiayaAssessment,
+): number[] {
+  return bagiBiaya(
+    baris.map((item) => angka(item.biayaAssessment)),
+    biaya,
+  );
+}
+
+export function bagiBiaya(
+  tersimpan: number[],
+  biaya: BiayaAssessment,
+): number[] {
   const nominal = angka(biaya.nominal);
 
   if (biaya.jenis === "per_peserta") {
-    return baris.map((item) => (biaya.nominal === "" ? angka(item.biayaAssessment) : nominal));
+    return tersimpan.map((value) => (biaya.nominal === "" ? value : nominal));
   }
 
-  return baris.map((_, index) => evenShare(nominal, baris.length, index));
+  return tersimpan.map((_, index) =>
+    evenShare(nominal, tersimpan.length, index),
+  );
 }
 
 /** Baris editor + biaya akhirnya -> satu peserta di body POST / PUT /{id}/participants. */
-export function toPesertaPayload(baris: BarisPeserta, biayaAkhir: number): AssessmentParticipantPayload {
+export function toPesertaPayload(
+  baris: BarisPeserta,
+  biayaAkhir: number,
+): AssessmentParticipantPayload {
   const biaya = { assessment_cost: biayaAkhir };
   const id = baris.id ? { id: Number(baris.id) } : {};
 
@@ -353,12 +437,20 @@ export function toPesertaPayload(baris: BarisPeserta, biayaAkhir: number): Asses
  * Tambahkan peserta baru (hasil impor Excel) ke daftar. Karyawan yang sudah
  * ada, atau NIK SAP yang sudah dipakai, tidak digandakan.
  */
-export function gabungkanPeserta(lama: BarisPeserta[], baru: BarisPeserta[]): BarisPeserta[] {
+export function gabungkanPeserta(
+  lama: BarisPeserta[],
+  baru: BarisPeserta[],
+): BarisPeserta[] {
   const pegawai = new Set(lama.map((item) => item.pegawaiId).filter(Boolean));
   const nik = new Set(lama.map((item) => item.nik).filter(Boolean));
 
   const tambahan = baru.filter((item) => {
-    if (item.pegawaiId ? pegawai.has(item.pegawaiId) : item.nik !== null && nik.has(item.nik)) return false;
+    if (
+      item.pegawaiId
+        ? pegawai.has(item.pegawaiId)
+        : item.nik !== null && nik.has(item.nik)
+    )
+      return false;
     if (item.pegawaiId) pegawai.add(item.pegawaiId);
     if (item.nik) nik.add(item.nik);
     return true;
@@ -377,5 +469,85 @@ export function biayaAwal(data: KegiatanAssessmentDetail): BiayaAssessment {
   return {
     jenis: "per_peserta",
     nominal: daftar.length === 1 && daftar[0] > 0 ? String(daftar[0]) : "",
+  };
+}
+
+export function pesertaBisaFeedback(
+  peserta: PesertaAssessment[],
+  feedbackId: string | null,
+): PesertaAssessment[] {
+  return peserta.filter(
+    (item) => item.feedback === null || item.feedback.id === feedbackId,
+  );
+}
+
+export interface FeedbackFormValues {
+  tanggal: string;
+  catatan: string;
+  pesertaIds: string[];
+  jenisBiaya: JenisBiayaAssessment;
+  biayaNominal: string;
+}
+
+export const emptyFeedbackForm: FeedbackFormValues = {
+  tanggal: "",
+  catatan: "",
+  pesertaIds: [],
+  jenisBiaya: BIAYA_KOSONG.jenis,
+  biayaNominal: BIAYA_KOSONG.nominal,
+};
+
+export function toFeedbackFormValues(
+  feedback: FeedbackAssessment,
+): FeedbackFormValues {
+  const daftar = [...new Set(feedback.peserta.map((item) => item.biaya))];
+  return {
+    tanggal: feedback.tanggal,
+    catatan: feedback.catatan ?? "",
+    pesertaIds: feedback.peserta.map((item) => item.pesertaId),
+    jenisBiaya: "per_peserta",
+    biayaNominal: daftar.length === 1 && daftar[0] > 0 ? String(daftar[0]) : "",
+  };
+}
+
+export function biayaFeedbackTersimpan(
+  feedback: FeedbackAssessment | null,
+): Map<string, number> {
+  return new Map(
+    (feedback?.peserta ?? []).map((item) => [item.pesertaId, item.biaya]),
+  );
+}
+
+export function rincianBiayaFeedback(
+  form: FeedbackFormValues,
+  peserta: PesertaAssessment[],
+  tersimpan: Map<string, number>,
+): { pesertaId: string; biaya: number }[] {
+  const dipilih = new Set(form.pesertaIds);
+  const ids = peserta
+    .filter((item) => dipilih.has(item.id))
+    .map((item) => item.id);
+  const biaya = bagiBiaya(
+    ids.map((id) => tersimpan.get(id) ?? 0),
+    { jenis: form.jenisBiaya, nominal: form.biayaNominal },
+  );
+
+  return ids.map((pesertaId, index) => ({ pesertaId, biaya: biaya[index] }));
+}
+
+export function toFeedbackPayload(
+  form: FeedbackFormValues,
+  peserta: PesertaAssessment[],
+  tersimpan: Map<string, number>,
+): AssessmentFeedbackPayload {
+  return {
+    feedback_date: form.tanggal,
+    notes: form.catatan.trim() || null,
+    participants: rincianBiayaFeedback(form, peserta, tersimpan).map(
+      (item) => ({
+        assessment_participant_id: Number(item.pesertaId),
+        feedback_cost: item.biaya,
+      }),
+    ),
   };
 }

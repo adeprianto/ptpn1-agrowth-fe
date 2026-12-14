@@ -50,7 +50,8 @@ export function rowNumberColumn<TRow extends RowData>(
     header,
     enableSorting: false,
     meta: { width: "w-16", nowrap: true, cellClassName: "text-slate-500" },
-    cell: ({ row }) => startIndex + row.index,
+    // posisi setelah sort/filter (bukan urutan data asli), jadi nomor tetap 1, 2, 3, ... dari atas
+    cell: ({ row }) => startIndex + row.getDisplayIndex(),
   });
 }
 

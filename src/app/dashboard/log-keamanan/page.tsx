@@ -1,5 +1,6 @@
-import { LogKeamananList } from "@/features/log-keamanan/LogKeamananList";
+import { redirect } from "next/navigation";
 
+// Log Keamanan sekarang tab "Keamanan" di System Log
 export default function LogKeamananPage() {
-  return <LogKeamananList />;
+  redirect("/dashboard/system-log?tab=keamanan");
 }

@@ -1,14 +1,28 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { ListOrdered, Pencil, Plus, UserCheck, Users, Wallet } from "lucide-react";
+import {
+  ListOrdered,
+  Pencil,
+  Plus,
+  UserCheck,
+  Users,
+  Wallet,
+} from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailPageState } from "@/components/shared/DetailPageState";
 import { KhususHeadOffice } from "@/components/shared/KhususHeadOffice";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
-import { Alert, Button, Card, CardHeader, EmptyState, useToast } from "@/components/ui";
+import {
+  Alert,
+  Button,
+  Card,
+  CardHeader,
+  EmptyState,
+  useToast,
+} from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { formatNumber, formatRupiah } from "@/lib/format";
@@ -16,7 +30,12 @@ import { FunnelPesertaChart } from "./FunnelPesertaChart";
 import { ProgramFormModal } from "./ProgramFormModal";
 import { TahapanFormModal } from "./TahapanFormModal";
 import { TahapanTable } from "./TahapanTable";
-import { deleteTahapan, getProgram, reorderTahapan, type HasilTahapan } from "../api/rekrutmen";
+import {
+  deleteTahapan,
+  getProgram,
+  reorderTahapan,
+  type HasilTahapan,
+} from "../api/rekrutmen";
 import {
   formatPersen,
   REKRUTMEN_PATH,
@@ -39,7 +58,9 @@ export function RekrutmenDetail({ programId }: { programId: string }) {
 
 function RekrutmenDetailContent({ programId }: { programId: string }) {
   const toast = useToast();
-  const query = useAsyncData((signal) => getProgram(programId, signal), { deps: [programId] });
+  const query = useAsyncData((signal) => getProgram(programId, signal), {
+    deps: [programId],
+  });
 
   // Setiap perubahan tahapan mengembalikan program terbaru. Hasilnya disimpan
   // di sini supaya halaman tidak dimuat ulang (dan berkedip) setelah simpan.
@@ -48,13 +69,17 @@ function RekrutmenDetailContent({ programId }: { programId: string }) {
 
   const [ubahProgram, setUbahProgram] = useState(false);
   /** null = modal tertutup; `tahapan: null` = tambah baru */
-  const [formTahapan, setFormTahapan] = useState<{ tahapan: TahapanRekrutmen | null } | null>(null);
+  const [formTahapan, setFormTahapan] = useState<{
+    tahapan: TahapanRekrutmen | null;
+  } | null>(null);
   const [mengurutkan, setMengurutkan] = useState(false);
 
   const terapkan = useCallback(
     ({ program, peringatan }: HasilTahapan) => {
       setTerbaru(program);
-      peringatan.forEach((pesan) => toast.warning("Periksa jumlah peserta", pesan));
+      peringatan.forEach((pesan) =>
+        toast.warning("Periksa jumlah peserta", pesan),
+      );
     },
     [toast],
   );
@@ -87,7 +112,10 @@ function RekrutmenDetailContent({ programId }: { programId: string }) {
     [tahapan, programId, terapkan, toast],
   );
 
-  const ubahTahapan = useCallback((row: TahapanRekrutmen) => setFormTahapan({ tahapan: row }), []);
+  const ubahTahapan = useCallback(
+    (row: TahapanRekrutmen) => setFormTahapan({ tahapan: row }),
+    [],
+  );
 
   if (!data) {
     return (
@@ -102,18 +130,27 @@ function RekrutmenDetailContent({ programId }: { programId: string }) {
 
   const melebihi = data.tahapan.filter((item) => item.melebihiSebelumnya);
   const tingkatLolos =
-    data.pesertaAwal && data.lolosAkhir !== null ? (data.lolosAkhir / data.pesertaAwal) * 100 : null;
+    data.pesertaAwal && data.lolosAkhir !== null
+      ? (data.lolosAkhir / data.pesertaAwal) * 100
+      : null;
 
   // tahapan tepat sebelum yang sedang diisi, untuk peringatan di form
   const sebelumnyaUntukForm = (() => {
     if (!formTahapan) return null;
-    if (!formTahapan.tahapan) return data.tahapan[data.tahapan.length - 1] ?? null;
-    const index = data.tahapan.findIndex((item) => item.id === formTahapan.tahapan?.id);
+    if (!formTahapan.tahapan)
+      return data.tahapan[data.tahapan.length - 1] ?? null;
+    const index = data.tahapan.findIndex(
+      (item) => item.id === formTahapan.tahapan?.id,
+    );
     return index > 0 ? data.tahapan[index - 1] : null;
   })();
 
   const tombolTambah = (
-    <Button icon={Plus} disabled={mengurutkan} onClick={() => setFormTahapan({ tahapan: null })}>
+    <Button
+      icon={Plus}
+      disabled={mengurutkan}
+      onClick={() => setFormTahapan({ tahapan: null })}
+    >
       Tambah Tahapan
     </Button>
   );
@@ -130,30 +167,62 @@ function RekrutmenDetailContent({ programId }: { programId: string }) {
 
       <PageHeader
         title={data.nama}
-        description={[`Tahun ${data.tahun}`, `Dibebankan ke ${data.bebanEntity ?? "Head Office"}`, data.keterangan]
+        description={[
+          `Tahun ${data.tahun}`,
+          `Bidang ${data.bidangLabel ?? "belum diisi"}`,
+          `Entitas tujuan ${data.entitas ?? "belum diisi"}`,
+          data.vendor ? `Vendor ${data.vendor}` : null,
+          `Dibebankan ke ${data.bebanEntity ?? "Head Office"}`,
+          data.keterangan,
+        ]
           .filter(Boolean)
           .join(" · ")}
         action={
-          <Button size="lg" variant="secondary" icon={Pencil} onClick={() => setUbahProgram(true)}>
+          <Button
+            size="lg"
+            variant="secondary"
+            icon={Pencil}
+            onClick={() => setUbahProgram(true)}
+          >
             Ubah Program
           </Button>
         }
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <SummaryStatCard label="Total Biaya" value={formatRupiah(data.totalBiaya)} icon={Wallet} />
-        <SummaryStatCard label="Tahapan" value={formatNumber(data.jumlahTahapan)} icon={ListOrdered} />
+        <SummaryStatCard
+          label="Total Biaya"
+          value={formatRupiah(data.totalBiaya)}
+          icon={Wallet}
+        />
+        <SummaryStatCard
+          label="Tahapan"
+          value={formatNumber(data.jumlahTahapan)}
+          icon={ListOrdered}
+        />
         <SummaryStatCard
           label="Peserta Awal"
-          value={data.pesertaAwal === null ? "-" : `${formatNumber(data.pesertaAwal)} Orang`}
+          value={
+            data.pesertaAwal === null
+              ? "-"
+              : `${formatNumber(data.pesertaAwal)} Orang`
+          }
           icon={Users}
           hint="Peserta tahapan pertama"
         />
         <SummaryStatCard
           label="Lolos Akhir"
-          value={data.lolosAkhir === null ? "-" : `${formatNumber(data.lolosAkhir)} Orang`}
+          value={
+            data.lolosAkhir === null
+              ? "-"
+              : `${formatNumber(data.lolosAkhir)} Orang`
+          }
           icon={UserCheck}
-          hint={tingkatLolos !== null ? `${formatPersen(tingkatLolos)} dari peserta awal` : "Peserta tahapan terakhir"}
+          hint={
+            tingkatLolos !== null
+              ? `${formatPersen(tingkatLolos)} dari peserta awal`
+              : "Peserta tahapan terakhir"
+          }
         />
       </div>
 
@@ -187,8 +256,10 @@ function RekrutmenDetailContent({ programId }: { programId: string }) {
 
             {melebihi.length > 0 && (
               <Alert tone="warning" className="mt-4">
-                Peserta tahap {melebihi.map((item) => `"${item.nama}"`).join(", ")} lebih banyak dari tahap
-                sebelumnya. Periksa kembali angkanya bila tidak disengaja.
+                Peserta tahap{" "}
+                {melebihi.map((item) => `"${item.nama}"`).join(", ")} lebih
+                banyak dari tahap sebelumnya. Periksa kembali angkanya bila
+                tidak disengaja.
               </Alert>
             )}
 
@@ -237,8 +308,14 @@ function RekrutmenDetailContent({ programId }: { programId: string }) {
         impact={
           hapusTahapan.target
             ? [
-                { label: "Peserta", value: formatNumber(hapusTahapan.target.peserta) },
-                { label: "Biaya", value: formatRupiah(hapusTahapan.target.biaya) },
+                {
+                  label: "Peserta",
+                  value: formatNumber(hapusTahapan.target.peserta),
+                },
+                {
+                  label: "Biaya",
+                  value: formatRupiah(hapusTahapan.target.biaya),
+                },
               ]
             : undefined
         }

@@ -82,9 +82,9 @@ function optionsFrom<T extends string>(
   }));
 }
 
-/** Info saat jenis PSDM (kategori pembelajaran) program diganti; laporan lama memakai snapshot-nya. */
+/** Info saat jenis PSDM (kategori pembelajaran) program diganti; laporan lama ikut berubah. */
 function pesanLaporanLama(jumlah: number): string {
-  return `${jumlah} laporan lama tetap memakai kategori pembelajaran sebelumnya.`;
+  return `Jenis pengembangan ${jumlah} laporan ikut diperbarui.`;
 }
 
 const JENIS_PSDM_OPTIONS = optionsFrom(JENIS_PSDM_LABEL);
@@ -151,7 +151,7 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
         form.penyelenggaraId,
         "Penyelenggara Pelatihan",
       ),
-      jenisPsdm: requireSelection(form.jenisPsdm, "Jenis Pengembangan SDM"),
+      jenisPsdm: requireSelection(form.jenisPsdm, "Jenis Pengembangan"),
       jenisKompetensi: requireSelection(
         form.jenisKompetensi,
         "Jenis Kompetensi",
@@ -275,7 +275,7 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field
-              label="Jenis Pengembangan SDM"
+              label="Jenis Pengembangan"
               required
               error={errors.jenisPsdm}
             >

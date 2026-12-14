@@ -23,6 +23,8 @@ export interface PelatihanQuery {
   tag?: string;
   /** Daftar centang — boleh lebih dari satu nilai */
   tags?: string[];
+  /** Id penyelenggara yang dicentang di filter kolom Penyelenggara */
+  penyelenggaraIds?: string[];
   jenisPsdm?: TrainingHrDevelopmentType[];
   /** Buang jenis ini, mis. Laporan PSDM tanpa Program Budaya */
   kecualiJenisPsdm?: TrainingHrDevelopmentType[];
@@ -31,6 +33,8 @@ export interface PelatihanQuery {
   status?: string[];
   /** Halaman PSDM per financing: hanya program yang punya laporan ber-financing ini (kode), dan jumlah laporan & peserta hanya dari laporan itu */
   kategoriRealisasi?: string;
+  /** Hanya program yang punya laporan (milik entity akun); dipakai halaman konsolidasi PSDM */
+  adaRealisasi?: boolean;
   /** Sertakan jumlah peserta laporan per HO / Regional */
   pesertaPerEntity?: boolean;
   sort?: string;
@@ -51,6 +55,7 @@ export async function getTrainingList(
       code: query.kode,
       name: query.nama,
       vendor: query.penyelenggara,
+      vendor_id: query.penyelenggaraIds,
       tag: query.tag,
       tags: query.tags,
       hr_development_type: query.jenisPsdm,
@@ -59,6 +64,7 @@ export async function getTrainingList(
       learning_sector: query.bidang,
       status: query.status,
       realization_category: query.kategoriRealisasi,
+      has_realizations: query.adaRealisasi ? 1 : undefined,
       with_participants_per_entity: query.pesertaPerEntity ? 1 : undefined,
       sort: query.sort,
       direction: query.direction,
@@ -100,6 +106,28 @@ export async function searchProgramLaporanOptions(
 export async function getTrainingTags(signal?: AbortSignal): Promise<string[]> {
   const { data } = await apiGet<string[]>("/api/trainings/tags", undefined, signal);
   return data;
+}
+
+/**
+ * GET /api/trainings/vendors — isi checklist filter kolom Penyelenggara: hanya
+ * penyelenggara program yang bisa tampil di halaman itu. Batasan halaman sama
+ * dengan `getTrainingList` (financing, ada laporan, jenis pengembangan).
+ */
+export async function getTrainingVendorOptions(
+  query: Pick<PelatihanQuery, "kategoriRealisasi" | "adaRealisasi" | "jenisPsdm" | "kecualiJenisPsdm"> = {},
+  signal?: AbortSignal,
+): Promise<{ value: string; label: string }[]> {
+  const { data } = await apiGet<{ id: number; name: string }[]>(
+    "/api/trainings/vendors",
+    {
+      realization_category: query.kategoriRealisasi,
+      has_realizations: query.adaRealisasi ? 1 : undefined,
+      hr_development_type: query.jenisPsdm,
+      exclude_hr_development_type: query.kecualiJenisPsdm,
+    },
+    signal,
+  );
+  return data.map((vendor) => ({ value: String(vendor.id), label: vendor.name }));
 }
 
 /**

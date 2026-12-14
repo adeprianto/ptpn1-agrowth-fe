@@ -144,7 +144,7 @@ interface CkpDetailProps {
 
 export function CkpDetail({ id }: CkpDetailProps) {
   const router = useRouter();
-  const query = useAsyncData(async () => (await getParticipant(id)).data, { deps: [id] });
+  const query = useAsyncData(async (signal) => (await getParticipant(id, signal)).data, { deps: [id] });
   const [editing, setEditing] = useState(false);
   // hasil simpan lokasi langsung dipakai, tanpa memuat ulang seluruh halaman
   const [saved, setSaved] = useState<ParticipantDetail | null>(null);

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import FormFieldFile from "@/components/shared/FormFieldFile";
-import { Alert, Button, Spinner } from "@/components/ui";
+import { Alert, DownloadButton, Spinner } from "@/components/ui";
 import { downloadFile } from "@/lib/download-file";
 import {
   biayaImporDipakai,
@@ -38,30 +38,10 @@ export function UnggahPesertaExcel({
   jenisBiayaTetap,
 }: UnggahPesertaExcelProps) {
   const perKegiatan = jenisBiayaTetap === "per_activity";
-  const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
 
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState<string | null>(null);
   const [lastImport, setLastImport] = useState<ImportResult | null>(null);
-
-  /** Unduh template Excel berisi data karyawan sesuai cakupan akun yang login. */
-  async function handleDownloadTemplate() {
-    if (!trainingId) return;
-    setDownloading(true);
-    setDownloadError(null);
-
-    try {
-      await downloadFile(
-        `/api/training-realizations/participants-template?training_id=${trainingId}`,
-        "Template-Peserta-Pelatihan.xlsx",
-      );
-    } catch (error) {
-      setDownloadError((error as Error).message);
-    } finally {
-      setDownloading(false);
-    }
-  }
 
   /** Baca file yang dipilih dan pakai hasilnya sebagai daftar peserta. */
   async function handleFileSelect(file: File | null) {
@@ -102,25 +82,23 @@ export function UnggahPesertaExcel({
           )}
         </div>
 
-        <Button
-          variant="outline"
+        <DownloadButton
           size="sm"
-          icon={Download}
-          loading={downloading}
+          onDownload={() =>
+            downloadFile(
+              `/api/training-realizations/participants-template?training_id=${trainingId}`,
+              "Template-Peserta-Pelatihan.xlsx",
+            )
+          }
+          errorTitle="Template gagal diunduh"
           // id pelatihan belum ada selama data laporan (mode ubah) masih dimuat
           disabled={!trainingId}
-          onClick={handleDownloadTemplate}
+          // data karyawan HO bisa puluhan ribu baris, jadi prosesnya bisa agak lama
+          loadingLabel="Menyiapkan template..."
         >
-          {/* data karyawan HO bisa puluhan ribu baris, jadi prosesnya bisa agak lama */}
-          {downloading ? "Menyiapkan template..." : "Unduh Template"}
-        </Button>
+          Unduh Template (.xlsx)
+        </DownloadButton>
       </div>
-
-      {downloadError && (
-        <Alert tone="error" onDismiss={() => setDownloadError(null)}>
-          Gagal mengunduh template: {downloadError}
-        </Alert>
-      )}
 
       <FormFieldFile onFileSelect={handleFileSelect} />
 

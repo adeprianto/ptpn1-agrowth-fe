@@ -86,7 +86,7 @@ export function CklCostPage({ initialBatchId }: CklCostPageProps) {
   const toast = useToast();
   const { batch, batchId, batchesError } = useBatchSelection(initialBatchId);
 
-  const query = useAsyncData(async () => (await getBatchCklCost(batchId as number)).data, {
+  const query = useAsyncData(async (signal) => (await getBatchCklCost(batchId as number, signal)).data, {
     deps: [batchId],
     enabled: batchId !== null,
   });

@@ -33,6 +33,8 @@ interface ToastItem extends ToastOptions {
   tone: ToastTone;
   title: string;
   description?: string;
+  /** Sedang beranimasi keluar; dibuang dari daftar setelah EXIT_MS */
+  leaving?: boolean;
 }
 
 type ShowToast = (title: string, description?: string, options?: ToastOptions) => void;
@@ -60,6 +62,9 @@ const DURATION: Record<ToastTone, number> = { success: 4000, info: 4000, error: 
 /** Toast lama dibuang supaya layar tidak penuh kalau aksi diulang-ulang. */
 const MAX_VISIBLE = 4;
 
+/** Lama toast memudar sambil menutup celahnya, sama dengan duration-150 di ToastProvider */
+const EXIT_MS = 150;
+
 const ToastContext = createContext<ToastApi | null>(null);
 
 const noopSubscribe = () => () => {};
@@ -81,7 +86,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const isClient = useIsClient();
 
   const dismiss = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((toast) => toast.id !== id));
+    setToasts((prev) => prev.map((toast) => (toast.id === id ? { ...toast, leaving: true } : toast)));
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(
+      () => setToasts((prev) => prev.filter((toast) => toast.id !== id)),
+      reduced ? 0 : EXIT_MS,
+    );
   }, []);
 
   const show = useCallback(
@@ -115,12 +125,25 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               // posisi: di atas modal (z-50) supaya tetap terlihat
               "pointer-events-none fixed inset-x-4 top-4 z-60",
               "sm:inset-x-auto sm:right-4 sm:w-96",
-              // tata letak
-              "flex flex-col gap-2",
+              // tata letak; jarak antar toast lewat pb-2 per item supaya ikut menyusut saat keluar
+              "flex flex-col",
             )}
           >
             {toasts.map((toast) => (
-              <ToastCard key={toast.id} toast={toast} onDismiss={dismiss} />
+              // grid 1fr → 0fr: tinggi menyusut, toast di bawahnya naik perlahan
+              <div
+                key={toast.id}
+                className={cn(
+                  "grid transition-[grid-template-rows,opacity,translate] duration-150 ease-in",
+                  "motion-reduce:transition-none",
+                  toast.leaving ? "grid-rows-[0fr] translate-x-4 opacity-0" : "grid-rows-[1fr]",
+                )}
+              >
+                {/* overflow-hidden hanya saat keluar, supaya bayangan kartu tidak terpotong */}
+                <div className={cn("min-h-0 pb-2", toast.leaving && "overflow-hidden")}>
+                  <ToastCard toast={toast} onDismiss={dismiss} />
+                </div>
+              </div>
             ))}
           </div>,
           document.body,
@@ -141,10 +164,10 @@ function ToastCard({
 
   // hitung mundur berhenti selama kursor di atas toast supaya sempat dibaca
   useEffect(() => {
-    if (paused) return;
+    if (paused || toast.leaving) return;
     const timer = window.setTimeout(() => onDismiss(toast.id), DURATION[toast.tone]);
     return () => window.clearTimeout(timer);
-  }, [paused, toast.id, toast.tone, onDismiss]);
+  }, [paused, toast.id, toast.tone, toast.leaving, onDismiss]);
 
   return (
     <div
@@ -154,7 +177,9 @@ function ToastCard({
       onMouseLeave={() => setPaused(false)}
       className={cn(
         // tata letak
-        "pointer-events-auto relative flex gap-3 overflow-hidden",
+        "relative flex gap-3 overflow-hidden",
+        // toast yang sedang keluar tidak bisa diklik lagi
+        !toast.leaving && "pointer-events-auto",
         // tampilan
         "rounded-xl border border-slate-200 bg-white py-3 pr-3 pl-4 shadow-lg",
         "animate-toast-in",

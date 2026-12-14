@@ -78,8 +78,8 @@ export interface TrainingRealizationResource {
   duration_days_mismatch: boolean;
   learning_hours_per_day: number;
   /**
-   * Snapshot kategori pembelajaran (jenis pengembangan SDM) program saat
-   * laporan dibuat; tidak ikut berubah kalau jenis program diedit.
+   * Jenis pengembangan SDM programnya; backend menyamakannya setiap kali
+   * jenis program diubah, jadi laporan lama ikut berubah.
    */
   hr_development_type: string | null;
   /** Nama financing laporan (teks), sama dengan `rkap_category.name` */
@@ -91,6 +91,14 @@ export interface TrainingRealizationResource {
   learning_cost_type: LearningCostType | null;
   /** true = biaya pelatihan dari upload hanya terisi sebagian ("Biaya perlu dicek") */
   cost_needs_review: boolean;
+  /** Entity Pelapor: pemilik laporan, satu-satunya yang boleh mengubahnya */
+  entity_id: number;
+  /**
+   * false = laporan entity lain yang terlihat karena karyawan akun ikut:
+   * hanya lihat, peserta & total sudah dibatasi ke karyawan akun
+   */
+  can_edit: boolean;
+  entity?: { id: number; code: string; name: string } | null;
   /** Head Office / Regional yang menanggung biaya; null pada data lama hasil impor Excel */
   cost_allocation_entity_id: number | null;
   cost_allocation: CostAllocationEntity | null;
@@ -101,6 +109,7 @@ export interface TrainingRealizationResource {
   details?: TrainingRealizationDetailResource[];
   /** Peserta per HO / Regional; hanya ikut di GET /training-realizations */
   participants_per_entity?: EntityParticipantCount[];
+  updated_at: string | null;
 }
 
 /** Satu peserta di body POST/PUT. Total jam & total biaya dihitung backend. */
@@ -142,9 +151,13 @@ export interface TrainingRealizationPayload {
   learning_hours_per_day: number;
   /** Cara biaya pelatihan diisi; `details.*.learning_cost` tetap per orang */
   learning_cost_type: LearningCostType;
+  /** Entity Pelapor; hanya dipakai backend untuk admin (non-admin dikunci ke entity akunnya) */
+  entity_id?: number;
   /** Wajib entity bertipe HEAD_OFFICE atau REGIONAL */
   cost_allocation_entity_id: number;
   details: TrainingRealizationDetailPayload[];
+  /** Hanya saat mengubah: updated_at laporan saat form dimuat; backend menolak 409 bila sudah diubah orang lain */
+  updated_at?: string | null;
 }
 
 /** Satu pilihan Alokasi Biaya — GET /training-realizations/cost-allocations */

@@ -61,7 +61,7 @@ interface PlacementModalProps {
  */
 export function PlacementModal({ open, onClose, detail, onSaved }: PlacementModalProps) {
   const toast = useToast();
-  const entities = useAsyncData(async () => (await getEntityOptions()).data);
+  const entities = useAsyncData(async (signal) => (await getEntityOptions(signal)).data);
   const [slots, setSlots] = useState<Partial<Record<SlotKey, Slot>> | null>(null);
   const [initial, setInitial] = useState<Partial<Record<SlotKey, Slot>> | null>(null);
   const [saving, setSaving] = useState(false);

@@ -23,6 +23,14 @@ npm run lint       # eslint
 npm run typecheck  # tsc --noEmit
 ```
 
+Di produksi, jalankan Next di belakang nginx dan jangan buka port Next ke
+pengguna. Tanpa nginx, browser bisa mengirim `X-Forwarded-For` palsu, lalu
+backend mencatat alamat IP palsu itu di log keamanan dan pembatas login per IP.
+
+```nginx
+proxy_set_header X-Forwarded-For $remote_addr;
+```
+
 ## Alur data
 
 Browser tidak pernah menembak backend Laravel langsung. Semua permintaan

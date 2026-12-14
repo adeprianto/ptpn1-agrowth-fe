@@ -6,37 +6,69 @@ import {
   createDataTableColumnHelper,
   DataTable,
   defineTableConfig,
+  filterList,
   numberColumn,
   titleColumn,
+  toFilterOptions,
   useServerDataTable,
   type TableConfig,
 } from "@/components/shared/data-table";
 import { Alert, Badge, Card, CardHeader } from "@/components/ui";
+import { useAsyncData } from "@/hooks/useAsyncData";
 import { getRegionalUnits } from "../../api/regional";
+import { getBusinessTypes, getOperationalCategories } from "../../api/masterData";
+import { withDistinctLabels, type MasterItem } from "../../model/masterData";
 import { commodityLabel, type Unit } from "../../model/unit";
 import { getUnitTypeDisplay } from "../unit/jenisUnit";
 
 const col = createDataTableColumnHelper<Unit>();
 
-/** Versi ringkas tabel unit untuk halaman detail regional. */
-export function createRegionalUnitTableConfig(): TableConfig<Unit> {
+interface RegionalUnitFilterOptions {
+  jenis: MasterItem[];
+  komoditas: MasterItem[];
+}
+
+/** Isi checklist Jenis & Komoditas (sumber sama dengan halaman Unit). */
+async function getRegionalUnitFilterOptions(
+  signal: AbortSignal,
+): Promise<RegionalUnitFilterOptions> {
+  const [categories, businessTypes] = await Promise.all([
+    getOperationalCategories(signal),
+    getBusinessTypes(signal),
+  ]);
+
+  return {
+    // kategori operasional ditampilkan dengan label UI-nya (Kebun / Pabrik)
+    jenis: categories.map((item) => ({ ...item, nama: getUnitTypeDisplay(item).label })),
+    komoditas: withDistinctLabels(businessTypes),
+  };
+}
+
+/**
+ * Versi ringkas tabel unit untuk halaman detail regional. Id kolom = nama
+ * parameter sort/filter di backend (RegionalController@units).
+ */
+export function createRegionalUnitTableConfig(
+  options: RegionalUnitFilterOptions | null = null,
+): TableConfig<Unit> {
   return defineTableConfig<Unit>({
     getRowId: (row) => row.id,
     density: "compact",
     defaultPageSize: 6,
     showToolbar: false,
     tableClassName: "min-w-130",
-    emptyMessage: "Belum ada unit di bawah regional ini.",
+    emptyMessage: "Tidak ada unit yang cocok dengan filter.",
     columns: col.columns([
       titleColumn<Unit>({
-        id: "nama",
+        id: "name",
         header: "Nama Unit",
         value: (row) => row.nama,
         subtitle: (row) => row.kode,
       }),
       col.display({
-        id: "jenis",
+        id: "operational_category_id",
         header: "Jenis",
+        meta: { label: "Jenis", filter: { options: toFilterOptions(options?.jenis) } },
         cell: ({ row }) =>
           row.original.jenis.length === 0 ? (
             <span className="text-slate-300">-</span>
@@ -59,9 +91,15 @@ export function createRegionalUnitTableConfig(): TableConfig<Unit> {
         value: (row) => row.jumlahKaryawan,
       }),
       col.accessor(commodityLabel, {
-        id: "komoditas",
+        id: "business_type_id",
         header: "Komoditas",
-        meta: { cellClassName: "text-slate-600" },
+        // satu unit bisa punya beberapa komoditas, jadi backend tidak mengurutkannya
+        enableSorting: false,
+        meta: {
+          label: "Komoditas",
+          filter: { options: toFilterOptions(options?.komoditas) },
+          cellClassName: "text-slate-600",
+        },
       }),
       col.display({
         id: "aksi",
@@ -87,13 +125,25 @@ interface RegionalUnitStructureTableProps {
 export function RegionalUnitStructureTable({
   regionalId,
 }: RegionalUnitStructureTableProps) {
-  const config = useMemo(() => createRegionalUnitTableConfig(), []);
+  const { data: options } = useAsyncData(getRegionalUnitFilterOptions);
+  const config = useMemo(() => createRegionalUnitTableConfig(options), [options]);
 
   const { tableState, rows, total, loading, error } = useServerDataTable<Unit>({
     defaultPageSize: 6,
     deps: [regionalId],
-    fetcher: ({ page, perPage }, signal) =>
-      getRegionalUnits(regionalId, { page, perPage }, signal).then((res) => ({
+    fetcher: ({ filters, sort, direction, page, perPage }, signal) =>
+      getRegionalUnits(
+        regionalId,
+        {
+          jenisIds: filterList(filters.operational_category_id),
+          komoditasIds: filterList(filters.business_type_id),
+          sort,
+          direction,
+          page,
+          perPage,
+        },
+        signal,
+      ).then((res) => ({
         rows: res.rows,
         total: res.meta?.total ?? res.rows.length,
       })),

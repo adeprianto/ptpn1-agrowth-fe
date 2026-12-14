@@ -14,7 +14,10 @@ import {
   toLaporanEntityPayload,
   toProgram,
   toProgramPayload,
+  toKonsolidasiBudaya,
+  type FilterKonsolidasiBudaya,
   type KategoriKegiatan,
+  type KonsolidasiBudaya,
   type KegiatanBudayaDetail,
   type KegiatanFormValues,
   type LaporanEntity,
@@ -22,24 +25,45 @@ import {
   type ProgramBudaya,
   type ProgramFormValues,
 } from "../model/budaya";
+import {
+  buatKonsolidasiDummy,
+  jedaDummy,
+} from "../model/konsolidasiBudayaDummy";
 
 /** GET /api/culture-programs — program semua tahun, tahun terbaru dulu lalu urut id */
-export async function getProgramBudayaList(signal?: AbortSignal): Promise<ProgramBudaya[]> {
-  const { data } = await apiGet<CultureProgramResource[]>("/api/culture-programs", undefined, signal);
+export async function getProgramBudayaList(
+  signal?: AbortSignal,
+): Promise<ProgramBudaya[]> {
+  const { data } = await apiGet<CultureProgramResource[]>(
+    "/api/culture-programs",
+    undefined,
+    signal,
+  );
 
   return data.map(toProgram);
 }
 
 /** POST /api/culture-programs — hanya akun Head Office */
-export async function createProgram(form: ProgramFormValues): Promise<ProgramBudaya> {
-  const { data } = await apiPost<CultureProgramResource>("/api/culture-programs", toProgramPayload(form));
+export async function createProgram(
+  form: ProgramFormValues,
+): Promise<ProgramBudaya> {
+  const { data } = await apiPost<CultureProgramResource>(
+    "/api/culture-programs",
+    toProgramPayload(form),
+  );
 
   return toProgram(data);
 }
 
 /** PUT /api/culture-programs/{id} — hanya akun Head Office */
-export async function updateProgram(id: string, form: ProgramFormValues): Promise<ProgramBudaya> {
-  const { data } = await apiPut<CultureProgramResource>(`/api/culture-programs/${id}`, toProgramPayload(form));
+export async function updateProgram(
+  id: string,
+  form: ProgramFormValues,
+): Promise<ProgramBudaya> {
+  const { data } = await apiPut<CultureProgramResource>(
+    `/api/culture-programs/${id}`,
+    toProgramPayload(form),
+  );
 
   return toProgram(data);
 }
@@ -64,7 +88,10 @@ export interface KegiatanQuery {
  * GET /api/culture-activities — kegiatan yang punya laporan dari entity dalam
  * cakupan akun, ditambah kegiatan yang belum punya laporan sama sekali.
  */
-export async function getKegiatanList(query: KegiatanQuery = {}, signal?: AbortSignal) {
+export async function getKegiatanList(
+  query: KegiatanQuery = {},
+  signal?: AbortSignal,
+) {
   const { data, meta } = await apiGet<CultureActivityResource[]>(
     "/api/culture-activities",
     {
@@ -114,7 +141,10 @@ export async function getRingkasanBudaya(
 }
 
 /** GET /api/culture-activities/{id} — lengkap dengan laporan entity dan pesertanya */
-export async function getKegiatan(id: string, signal?: AbortSignal): Promise<KegiatanBudayaDetail> {
+export async function getKegiatan(
+  id: string,
+  signal?: AbortSignal,
+): Promise<KegiatanBudayaDetail> {
   const { data } = await apiGet<CultureActivityResource>(
     `/api/culture-activities/${id}`,
     undefined,
@@ -125,7 +155,10 @@ export async function getKegiatan(id: string, signal?: AbortSignal): Promise<Keg
 }
 
 /** POST /api/culture-activities */
-export async function createKegiatan(form: KegiatanFormValues, hariEfektif: number) {
+export async function createKegiatan(
+  form: KegiatanFormValues,
+  hariEfektif: number,
+) {
   const { data } = await apiPost<CultureActivityResource>(
     "/api/culture-activities",
     toKegiatanPayload(form, hariEfektif),
@@ -135,7 +168,11 @@ export async function createKegiatan(form: KegiatanFormValues, hariEfektif: numb
 }
 
 /** PUT /api/culture-activities/{id} */
-export async function updateKegiatan(id: string, form: KegiatanFormValues, hariEfektif: number) {
+export async function updateKegiatan(
+  id: string,
+  form: KegiatanFormValues,
+  hariEfektif: number,
+) {
   const { data } = await apiPut<CultureActivityResource>(
     `/api/culture-activities/${id}`,
     toKegiatanPayload(form, hariEfektif),
@@ -183,8 +220,13 @@ export async function updateLaporanEntity(
 }
 
 /** DELETE /api/culture-activities/{id}/entity-reports/{laporanId} — pesertanya ikut terhapus */
-export async function deleteLaporanEntity(kegiatanId: string, laporanId: string) {
-  await apiDelete(`/api/culture-activities/${kegiatanId}/entity-reports/${laporanId}`);
+export async function deleteLaporanEntity(
+  kegiatanId: string,
+  laporanId: string,
+) {
+  await apiDelete(
+    `/api/culture-activities/${kegiatanId}/entity-reports/${laporanId}`,
+  );
 }
 
 /**
@@ -218,10 +260,20 @@ export interface EntityPelapor {
  * dalam cakupannya (GET /api/entities sudah dibatasi backend). Akun Unit
  * mendapat daftar kosong — laporan budaya hanya di tingkat HO / Regional.
  */
-export async function getEntityPelapor(signal?: AbortSignal): Promise<EntityPelapor[]> {
+export async function getEntityPelapor(
+  signal?: AbortSignal,
+): Promise<EntityPelapor[]> {
   const [headOffice, regionals] = await Promise.all([
-    apiGet<EntityResource[]>("/api/entities", { type: "HEAD_OFFICE", per_page: 100 }, signal),
-    apiGet<EntityResource[]>("/api/entities", { type: "REGIONAL", per_page: 100 }, signal),
+    apiGet<EntityResource[]>(
+      "/api/entities",
+      { type: "HEAD_OFFICE", per_page: 100 },
+      signal,
+    ),
+    apiGet<EntityResource[]>(
+      "/api/entities",
+      { type: "REGIONAL", per_page: 100 },
+      signal,
+    ),
   ]);
 
   return [...headOffice.data, ...regionals.data].map((entity) => ({
@@ -229,4 +281,25 @@ export async function getEntityPelapor(signal?: AbortSignal): Promise<EntityPela
     nama: entity.name,
     tipe: entity.type,
   }));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Konsolidasi (khusus Head Office / admin)                                    */
+/* -------------------------------------------------------------------------- */
+
+
+/**
+ * Rangkuman laporan semua entity untuk Head Office.
+ *
+ * shortcut: Fase 1 memakai data dummy; Fase 2 ganti ke
+ * apiGet("/api/culture-activities/consolidation") lalu hapus konsolidasiBudayaDummy.ts.
+ */
+export async function getKonsolidasiBudaya(
+  filter: FilterKonsolidasiBudaya,
+  signal?: AbortSignal,
+): Promise<KonsolidasiBudaya> {
+  const programs = await getProgramBudayaList(signal);
+  await jedaDummy(400, signal);
+
+  return toKonsolidasiBudaya(buatKonsolidasiDummy(filter, programs));
 }
