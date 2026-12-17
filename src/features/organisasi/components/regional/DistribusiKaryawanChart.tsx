@@ -12,14 +12,14 @@ interface DistribusiDatum {
 // belum ada daftar job_family resmi. Nanti diganti hasil GET
 // /api/v1/organisasi/regional/{id}/distribusi-karyawan
 const data: DistribusiDatum[] = [
-  { name: "[Posisi Jabatan]", value: 18, color: "#EC4899" },
-  { name: "[Posisi Jabatan]", value: 14, color: "#F97316" },
-  { name: "[Posisi Jabatan]", value: 20, color: "#10B981" },
-  { name: "[Posisi Jabatan]", value: 10, color: "#06B6D4" },
-  { name: "[Posisi Jabatan]", value: 12, color: "#3B82F6" },
-  { name: "[Posisi Jabatan]", value: 9, color: "#8B5CF6" },
-  { name: "[Posisi Jabatan]", value: 11, color: "#EF4444" },
-  { name: "[Posisi Jabatan]", value: 6, color: "#EAB308" },
+  { name: "[Posisi Jabatan]", value: 18, color: "#004f3b" },
+  { name: "[Posisi Jabatan]", value: 14, color: "#006045" },
+  { name: "[Posisi Jabatan]", value: 20, color: "#007a55" },
+  { name: "[Posisi Jabatan]", value: 10, color: "#009966" },
+  { name: "[Posisi Jabatan]", value: 12, color: "#00bc7d" },
+  { name: "[Posisi Jabatan]", value: 9, color: "#00d492" },
+  { name: "[Posisi Jabatan]", value: 11, color: "#5ee9b5" },
+  { name: "[Posisi Jabatan]", value: 6, color: "#a4f4cf" },
 ];
 
 export function DistribusiKaryawanChart() {

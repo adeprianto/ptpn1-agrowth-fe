@@ -1,13 +1,5 @@
-"use client";
-
-import { useState, type ReactNode } from "react";
-import { MoreVertical } from "lucide-react";
+import type { ReactNode } from "react";
 import { cn } from "cn";
-
-export interface DashboardCardMenuItem {
-  label: string;
-  onClick?: () => void;
-}
 
 interface DashboardCardProps {
   title: string;
@@ -15,12 +7,6 @@ interface DashboardCardProps {
   children: ReactNode;
   /** Tambahan class, mis. "lg:col-span-2" untuk atur lebar di grid */
   className?: string;
-  /**
-   * Aksi menu titik-tiga. Hanya item yang punya `onClick` yang tampil; tanpa
-   * item seperti itu tombol menunya tidak dirender sama sekali, supaya tidak
-   * ada menu yang terlihat bisa diklik padahal tidak melakukan apa-apa.
-   */
-  menuItems?: DashboardCardMenuItem[];
   /** Kontrol tambahan di kanan judul, mis. dropdown filter */
   headerAction?: ReactNode;
 }
@@ -30,12 +16,8 @@ export function DashboardCard({
   subtitle,
   children,
   className = "",
-  menuItems = [],
   headerAction,
 }: DashboardCardProps) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const actions = menuItems.filter((item) => item.onClick);
-
   return (
     <div
       className={cn(
@@ -52,43 +34,9 @@ export function DashboardCard({
           )}
         </div>
 
-        <div className="relative flex shrink-0 items-center gap-2">
-          {headerAction}
-          {actions.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-600"
-              aria-label="Menu kartu"
-            >
-              <MoreVertical className="h-4 w-4" />
-            </button>
-          )}
-
-          {menuOpen && actions.length > 0 && (
-            <>
-              <div
-                className="fixed inset-0 z-10"
-                onClick={() => setMenuOpen(false)}
-              />
-              <div className="absolute right-0 top-full z-20 mt-1 w-40 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
-                {actions.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => {
-                      item.onClick?.();
-                      setMenuOpen(false);
-                    }}
-                    className="block w-full rounded-lg px-3 py-1.5 text-left text-xs text-slate-600 hover:bg-slate-50"
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
+        {headerAction && (
+          <div className="flex shrink-0 items-center gap-2">{headerAction}</div>
+        )}
       </div>
 
       {children}

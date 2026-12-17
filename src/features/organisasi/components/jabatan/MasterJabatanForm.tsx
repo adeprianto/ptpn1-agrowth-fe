@@ -111,7 +111,7 @@ export function MasterJabatanForm({ mode, jabatanId }: MasterJabatanFormProps) {
       title={isEdit ? "Edit Jabatan" : "Tambah Jabatan Baru"}
       description={
         isEdit && jumlahPegawai > 0
-          ? `Jabatan ini dipegang ${jumlahPegawai} pegawai — perubahan langsung berlaku untuk mereka.`
+          ? `Jabatan ini dipegang ${jumlahPegawai} pegawai. Perubahan langsung berlaku untuk mereka.`
           : "Lengkapi kode, nama, level BOD, job group, dan job function jabatan"
       }
       backHref={LIST_HREF}

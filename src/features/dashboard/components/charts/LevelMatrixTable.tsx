@@ -3,14 +3,14 @@
 import { useState } from "react";
 import { ConsolidationPanel } from "./ConsolidationPanel";
 import { HeatMatrixTable, matrixSelectClass } from "./HeatMatrixTable";
+import { formatNumber } from "@/lib/format";
+import { formatPercent } from "./format";
 import {
   ENTITIES,
   ENTITY_SCOPE_OPTIONS,
   LEVELS,
   LEVEL_COLORS,
   PESERTA_SERIES,
-  formatNumber,
-  formatPercent,
   jamPerRegional,
   labelScope,
   levelKey,

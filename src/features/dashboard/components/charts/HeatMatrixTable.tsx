@@ -2,7 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
-import { formatNumber, formatPercent } from "./dashboardDummyData";
+import { formatNumber } from "@/lib/format";
+import { formatPercent } from "./format";
 
 type Mode = "nilai" | "persen";
 
@@ -191,7 +192,7 @@ export function HeatMatrixTable({
             {largest && (
               <li>
                 Contoh: angka terbesar {formatNumber(largest.value)} {unit} ada di{" "}
-                {largest.row.label} — {largest.column.label}.
+                {largest.row.label} ({largest.column.label}).
               </li>
             )}
           </ul>
@@ -207,8 +208,8 @@ export function HeatMatrixTable({
             </li>
             {largest && (
               <li>
-                Contoh: {formatPercent(percentOfAll(largest.value))} di {largest.row.label} —{" "}
-                {largest.column.label} berarti {formatPercent(percentOfAll(largest.value))} dari
+                Contoh: {formatPercent(percentOfAll(largest.value))} di {largest.row.label} ({largest.column.label}){" "}
+                berarti {formatPercent(percentOfAll(largest.value))} dari
                 seluruh {measure} berasal dari {largest.row.label} di {largest.column.label}.
               </li>
             )}
@@ -229,7 +230,7 @@ export function HeatMatrixTable({
             }}
           />
           <span>{mode === "nilai" ? "banyak" : `porsi besar (${formatPercent(percentOfAll(max))})`}</span>
-          <span className="text-slate-500">— kolom & baris Total tidak diberi warna.</span>
+          <span className="text-slate-500">(kolom & baris Total tidak diberi warna)</span>
         </div>
       </div>
     </div>

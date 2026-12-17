@@ -61,6 +61,7 @@ export function DetailUnit({ id }: DetailUnitProps) {
       <Breadcrumb
         items={[
           { label: "Dashboard", href: "/dashboard" },
+          { label: "Organisasi", href: "/dashboard/organisasi" },
           { label: "Unit", href: "/dashboard/organisasi/unit" },
           { label: unit.nama },
         ]}

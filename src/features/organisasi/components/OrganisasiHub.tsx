@@ -26,12 +26,13 @@ interface HubCardData extends HubCardProps {
   roles?: Role[];
 }
 
+/** undefined = masih dimuat, null = gagal dimuat */
 interface HubStats {
-  karyawanHo?: number;
-  regional?: number;
-  unit?: number;
-  jabatan?: number;
-  departemen?: number;
+  karyawanHo?: number | null;
+  regional?: number | null;
+  unit?: number | null;
+  jabatan?: number | null;
+  departemen?: number | null;
 }
 
 export function OrganisasiHub() {
@@ -42,6 +43,9 @@ export function OrganisasiHub() {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    const failed = (patch: HubStats) => () => {
+      if (!signal.aborted) setStats((prev) => ({ ...prev, ...patch }));
+    };
 
     // tiap sumber dipasang terpisah supaya satu yang gagal tidak
     // menghilangkan angka kartu lain
@@ -53,7 +57,7 @@ export function OrganisasiHub() {
           unit: s.totalUnit,
         })),
       )
-      .catch(() => {});
+      .catch(failed({ regional: null, unit: null }));
 
     // Head Office hanya bisa diakses akun HO
     if (canManageHo) {
@@ -61,22 +65,27 @@ export function OrganisasiHub() {
         .then((ho) =>
           setStats((prev) => ({ ...prev, karyawanHo: ho.jumlahKaryawan })),
         )
-        .catch(() => {});
+        .catch(failed({ karyawanHo: null }));
     }
 
     getPositionTitleCount(signal)
       .then((total) => setStats((prev) => ({ ...prev, jabatan: total })))
-      .catch(() => {});
+      .catch(failed({ jabatan: null }));
 
     getDepartmentCount(signal)
       .then((total) => setStats((prev) => ({ ...prev, departemen: total })))
-      .catch(() => {});
+      .catch(failed({ departemen: null }));
 
     return () => controller.abort();
   }, [canManageHo]);
 
-  const stat = (value: number | undefined, suffix: string) =>
-    value === undefined ? "…" : `${formatNumber(value)} ${suffix}`;
+  // stat null = HubCard menampilkan skeleton memuat
+  const stat = (value: number | null | undefined, suffix: string) =>
+    value === undefined
+      ? null
+      : value === null
+        ? "Gagal dimuat"
+        : `${formatNumber(value)} ${suffix}`;
 
   const hubCards: HubCardData[] = [
     {

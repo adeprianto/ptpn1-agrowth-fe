@@ -117,7 +117,7 @@ export function AnalitikChart({ rows, metric, onBarClick }: AnalitikChartProps) 
             strokeDasharray="3 3"
             vertical={horizontal}
             horizontal={!horizontal}
-            stroke="#8C8C8C"
+            stroke="#e2e8f0"
           />
 
           {horizontal ? (

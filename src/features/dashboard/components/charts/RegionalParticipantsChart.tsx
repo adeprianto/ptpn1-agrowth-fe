@@ -17,6 +17,8 @@ import {
 import { ConsolidationPanel } from "./ConsolidationPanel";
 import { SerapanBadge, capaianTone } from "./overTarget";
 import { DIMMED_OPACITY, highlightTick } from "./overTargetBarShape";
+import { formatNumber } from "@/lib/format";
+import { formatPercent, percentOf } from "./format";
 import {
   KARPEL_LEVELS,
   KARPIM_LEVELS,
@@ -24,8 +26,6 @@ import {
   LEVEL_COLORS,
   formatEntityName as entityName,
   formatEntityShort as formatRegionalLabel,
-  formatNumber,
-  formatPercent,
   levelKey,
   levelLabel,
   pesertaPerRegional as data,
@@ -192,8 +192,6 @@ function EntityLevelDetail({
   judul,
   onReset,
 }: EntityLevelDetailProps) {
-  const share = (value: number, total: number) =>
-    total > 0 ? (value / total) * 100 : 0;
   const sumOf = (values: Record<LevelKey, number>) =>
     LEVELS.reduce((sum, level) => sum + values[levelKey(level)], 0);
   const range = (levels: readonly (typeof LEVELS)[number][]) =>
@@ -201,14 +199,14 @@ function EntityLevelDetail({
 
   const totalKaryawan = sumOf(datum.karyawan);
   const totalTarget = sumOf(datum.targetPeserta);
-  const capaianTotal = share(datum.total, totalTarget);
+  const capaianTotal = percentOf(datum.total, totalTarget);
 
   return (
     <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
           <h4 className="text-sm font-semibold text-slate-800">
-            Rincian Peserta — {judul}
+            Rincian Peserta: {judul}
           </h4>
           <p className="mt-0.5 text-[11px] text-slate-500">
             {onReset ? (
@@ -254,7 +252,7 @@ function EntityLevelDetail({
           const terlatih = datum[key];
           const target = datum.targetPeserta[key];
           const karyawanLevel = datum.karyawan[key];
-          const capaian = share(terlatih, target);
+          const capaian = percentOf(terlatih, target);
           const tone = capaianTone(capaian);
           return (
             <div
@@ -294,7 +292,7 @@ function EntityLevelDetail({
               <dl className="mt-2 space-y-1.5 border-t border-slate-100 pt-2 text-[11px] leading-snug text-slate-500">
                 <div>
                   <dt className="inline font-bold text-slate-800">
-                    {formatPercent(share(terlatih, totalKaryawan))}
+                    {formatPercent(percentOf(terlatih, totalKaryawan))}
                   </dt>{" "}
                   <dd className="inline">
                     karyawan {levelLabel(level)} yang terlatih dari seluruh
@@ -303,7 +301,7 @@ function EntityLevelDetail({
                 </div>
                 <div>
                   <dt className="inline font-bold text-slate-800">
-                    {formatPercent(share(terlatih, karyawanLevel))}
+                    {formatPercent(percentOf(terlatih, karyawanLevel))}
                   </dt>{" "}
                   <dd className="inline">
                     karyawan {levelLabel(level)} yang terlatih dari seluruh
@@ -383,7 +381,7 @@ export function RegionalParticipantsChart() {
               <CartesianGrid
                 strokeDasharray="3 3"
                 vertical={false}
-                stroke="#8C8C8C"
+                stroke="#e2e8f0"
               />
               <XAxis
                 dataKey="regional"

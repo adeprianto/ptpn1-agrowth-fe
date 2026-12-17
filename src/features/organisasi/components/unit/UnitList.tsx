@@ -11,7 +11,7 @@ import {
   filterText,
   useServerDataTable,
 } from "@/components/shared/data-table";
-import { Alert, ButtonLink } from "@/components/ui";
+import { ButtonLink } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useAuth } from "@/hooks/useAuth";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
@@ -157,13 +157,13 @@ export function UnitList() {
         />
       </div>
 
-      {error && <Alert tone="error">Gagal memuat data unit: {error}</Alert>}
-
       <UnitTable
         rows={rows}
         rowCount={total}
         tableState={tableState}
         loading={loading}
+        error={error}
+        onRetry={refresh}
         startIndex={startIndex}
         regionalOptions={options?.regional}
         jenisOptions={options?.jenis}

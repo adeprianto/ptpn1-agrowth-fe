@@ -2,12 +2,9 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import {
-  formatCompact,
-  formatPercent,
-  formatRupiah,
-  type KategoriRkap,
-} from "./dashboardDummyData";
+import { formatRupiah } from "@/lib/format";
+import { formatCompact, formatPercent } from "./format";
+import { type KategoriRkap } from "./dashboardDummyData";
 import { OVER_COLOR, OverBadge, OverTargetNotice } from "./overTarget";
 
 // Tinggi baris dikunci supaya area scroll pas menampilkan VISIBLE_ITEMS baris.
@@ -15,7 +12,7 @@ import { OVER_COLOR, OverBadge, OverTargetNotice } from "./overTarget";
 const ITEM_HEIGHT = 56;
 const VISIBLE_ITEMS = 7;
 
-const BAR_COLOR = "#009966"; // Biaya = hijau (primary-600)
+const BAR_COLOR = "#007a55"; // Biaya = hijau realisasi (primary-700), sama dengan BIAYA_SERIES
 
 const usage = (item: Pick<KategoriRkap, "anggaran" | "realisasi">) =>
   item.anggaran > 0 ? (item.realisasi / item.anggaran) * 100 : 0;

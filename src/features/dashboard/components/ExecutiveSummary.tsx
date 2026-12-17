@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import { BudgetBreakdown } from "./BudgetBreakdown";
 import { MiniTable, Stacked } from "./MiniTable";
 import { CapaianValue, capaian } from "./charts/overTarget";
+import { formatNumber, formatRupiah } from "@/lib/format";
+import { formatMiliar, formatPercent, percentOf } from "./charts/format";
 import {
   BULAN_BERJALAN,
   LEVELS,
@@ -9,10 +11,6 @@ import {
   PESERTA_SERIES,
   TAHUN_ANGGARAN,
   formatEntityName,
-  formatMiliar,
-  formatNumber,
-  formatPercent,
-  formatRupiah,
   jamPerBidang,
   jamPerRegional,
   levelKey,
@@ -23,15 +21,12 @@ import {
   type Level,
 } from "./charts/dashboardDummyData";
 
-// hijau merek (primary-600) pada angka utama layar: serapan RKAP
-const GAUGE_COLOR = "#009966";
+// hijau realisasi biaya (primary-700), sama dengan BIAYA_SERIES
+const GAUGE_COLOR = "#007a55";
 const JAM_COLOR = "#d09600"; // Jam = emas (secondary-500)
 
 const sumBy = <T,>(items: T[], value: (item: T) => number) =>
   items.reduce((sum, item) => sum + value(item), 0);
-
-const share = (value: number, total: number) =>
-  total > 0 ? (value / total) * 100 : 0;
 
 const formatDecimal = (value: number, digits: number) =>
   value.toLocaleString("id-ID", {
@@ -127,7 +122,7 @@ function BudgetSummaryCard() {
 
   return (
     <SummaryCard eyebrow="Keuangan RKAP" title="Konsolidasi Biaya Pengembangan">
-      <NeedleGauge percent={share(realisasi, anggaran)} />
+      <NeedleGauge percent={percentOf(realisasi, anggaran)} />
 
       <div className="mt-4 grid grid-cols-1 gap-3 rounded-lg bg-slate-50 p-3 @[16rem]:grid-cols-2">
         <div>
@@ -201,7 +196,7 @@ function ParticipantSummaryCard() {
     .sort((a, b) => b.value - a.value)
     .slice(0, 2)
     .sort((a, b) => a.level - b.level);
-  const dominanShare = share(
+  const dominanShare = percentOf(
     sumBy(dominan, (item) => item.value),
     total,
   );
@@ -221,7 +216,7 @@ function ParticipantSummaryCard() {
           <div
             key={segment.name}
             style={{
-              width: `${share(segment.value, total)}%`,
+              width: `${percentOf(segment.value, total)}%`,
               backgroundColor: segment.color,
             }}
           />
@@ -235,7 +230,7 @@ function ParticipantSummaryCard() {
               style={{ backgroundColor: segment.color }}
             />
             {segment.name}: {formatNumber(segment.value)} (
-            {formatPercent(share(segment.value, total))})
+            {formatPercent(percentOf(segment.value, total))})
           </span>
         ))}
       </div>
@@ -259,7 +254,7 @@ function ParticipantSummaryCard() {
                 <Stacked
                   key="peserta"
                   main={formatNumber(value)}
-                  sub={formatPercent(share(value, total))}
+                  sub={formatPercent(percentOf(value, total))}
                 />,
                 <Stacked
                   key="rkap"
@@ -349,7 +344,7 @@ function TrainingHourSummaryCard() {
         <div
           className="h-full rounded-full"
           style={{
-            width: `${Math.min(share(realisasi, target), 100)}%`,
+            width: `${Math.min(percentOf(realisasi, target), 100)}%`,
             backgroundColor: JAM_COLOR,
           }}
         />
@@ -357,7 +352,7 @@ function TrainingHourSummaryCard() {
       <div className="mt-1.5 flex justify-between text-[11px] text-slate-500">
         <span>0 Jam</span>
         <span className="font-medium text-slate-600">
-          {formatPercent(share(realisasi, target))} RKAP tercapai
+          {formatPercent(percentOf(realisasi, target))} RKAP tercapai
         </span>
         <span>{formatNumber(target)} Jam</span>
       </div>
@@ -477,7 +472,7 @@ function TrainingHourSummaryCard() {
         <span className="text-slate-500">Bidang pembelajaran dominan</span>
         <span className="text-right font-semibold text-slate-700">
           {bidangDominan.bidang} ({formatNumber(bidangDominan.realisasi)} jam ·{" "}
-          {formatPercent(share(bidangDominan.realisasi, realisasi))})
+          {formatPercent(percentOf(bidangDominan.realisasi, realisasi))})
         </span>
       </div>
     </SummaryCard>

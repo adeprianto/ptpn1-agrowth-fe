@@ -174,6 +174,8 @@ interface UnitTableProps extends UnitTableOptions {
   rowCount: number;
   tableState: DataTableState;
   loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export function UnitTable({
@@ -181,6 +183,8 @@ export function UnitTable({
   rowCount,
   tableState,
   loading = false,
+  error,
+  onRetry,
   ...options
 }: UnitTableProps) {
   const config = useMemo(
@@ -203,6 +207,8 @@ export function UnitTable({
       rowCount={rowCount}
       tableState={tableState}
       loading={loading}
+      error={error}
+      onRetry={onRetry}
     />
   );
 }

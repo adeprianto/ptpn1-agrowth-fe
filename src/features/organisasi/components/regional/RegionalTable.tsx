@@ -97,6 +97,8 @@ interface RegionalTableProps extends RegionalTableOptions {
   rowCount: number;
   tableState: DataTableState;
   loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export function RegionalTable({
@@ -104,6 +106,8 @@ export function RegionalTable({
   rowCount,
   tableState,
   loading = false,
+  error,
+  onRetry,
   startIndex,
   onEdit,
   onDelete,
@@ -120,6 +124,8 @@ export function RegionalTable({
       rowCount={rowCount}
       tableState={tableState}
       loading={loading}
+      error={error}
+      onRetry={onRetry}
     />
   );
 }

@@ -5,7 +5,7 @@ import { Clock, MousePointerClick, Users, Wallet } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
-import { Alert, Card, DownloadButton, EmptyState, Spinner, useToast } from "@/components/ui";
+import { Alert, Card, DownloadButton, EmptyState, Spinner } from "@/components/ui";
 import { DashboardCard } from "@/features/dashboard/components/DashboardCard";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatDate } from "@/lib/format";
@@ -37,8 +37,6 @@ function defaultPeriod() {
 }
 
 export function AnalitikPengembangan() {
-  const toast = useToast();
-
   const [metric, setMetric] = useState<MetricKey>("biaya");
   const [groupBy, setGroupBy] = useState<DimensionKey>(DEFAULT_GROUP_BY);
   // urutan = jejak drill-down, ditampilkan sebagai chip berurutan
@@ -138,17 +136,6 @@ export function AnalitikPengembangan() {
 
   const exportExcel = () => exportAnalitikExcel({ rows, total, metric, groupLabel, keterangan });
 
-  // menu kartu tidak punya status memuat seperti DownloadButton, jadi cukup toast
-  async function handleMenuExport() {
-    if (rows.length === 0) return;
-    try {
-      await exportExcel();
-      toast.success("File berhasil diunduh", "Cek folder Unduhan di browser.");
-    } catch (caught) {
-      toast.error("Analitik gagal diunduh", (caught as Error).message);
-    }
-  }
-
   return (
     <div className="space-y-4">
       <Breadcrumb
@@ -229,7 +216,6 @@ export function AnalitikPengembangan() {
       <DashboardCard
         title={effectiveGroupBy ? `${metricLabel} per ${groupLabel}` : metricLabel}
         subtitle={keterangan}
-        menuItems={[{ label: "Unduh Analitik (.xlsx)", onClick: handleMenuExport }]}
         headerAction={
           canDrill && rows.length > 0 ? (
             <span className="hidden items-center gap-1.5 rounded-full bg-slate-50 px-2.5 py-1 text-xs text-slate-500 sm:flex">
@@ -245,9 +231,16 @@ export function AnalitikPengembangan() {
             description="Hapus atau lebarkan salah satu filter untuk melihat perbandingan."
           />
         ) : !result ? (
-          <div className="flex h-72 items-center justify-center">
-            <Spinner />
-          </div>
+          error ? (
+            <EmptyState
+              title="Chart belum bisa ditampilkan"
+              description="Data analitik gagal dimuat. Ubah filter atau muat ulang halaman."
+            />
+          ) : (
+            <div className="flex h-72 items-center justify-center">
+              <Spinner />
+            </div>
+          )
         ) : rows.length === 0 ? (
           <EmptyState
             title="Tidak ada data"

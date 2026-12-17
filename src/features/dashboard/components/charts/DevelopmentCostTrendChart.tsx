@@ -2,7 +2,8 @@
 
 import { BreakdownPanel } from "./BreakdownPanel";
 import { TrendChart } from "./TrendChart";
-import { BIAYA_SERIES, formatRupiah } from "./dashboardDummyData";
+import { formatRupiah } from "@/lib/format";
+import { BIAYA_SERIES } from "./dashboardDummyData";
 import {
   ENTITY_OPTIONS,
   addMonthlyCost,

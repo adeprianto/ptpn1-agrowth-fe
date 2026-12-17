@@ -7,12 +7,12 @@ import { TRAINING_LEARNING_SECTOR_LABEL } from "@/types/api/training";
 import {
   ENTITIES,
   LEVELS,
-  formatCompact,
   formatEntityName,
   kategoriKonsolidasi,
   kategoriLabel,
   levelLabel,
 } from "@/features/dashboard/components/charts/dashboardDummyData";
+import { formatCompact } from "@/features/dashboard/components/charts/format";
 
 /** Nilai ringkas untuk label batang & sumbu, mis. "37,4 M" */
 export { formatCompact };

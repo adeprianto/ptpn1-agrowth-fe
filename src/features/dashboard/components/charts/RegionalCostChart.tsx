@@ -13,13 +13,13 @@ import {
   YAxis,
   type BarShapeProps,
 } from "recharts";
+import { formatRupiah } from "@/lib/format";
 import type { ChartTooltipProps } from "./chartTooltip";
+import { formatCompact, formatPercent } from "./format";
 import {
   BIAYA_SERIES,
   biayaPerRegional as data,
-  formatCompact,
   formatEntityName,
-  formatPercent,
   type BiayaRegionalDatum,
 } from "./dashboardDummyData";
 import {
@@ -38,10 +38,6 @@ import { BreakdownPanel } from "./BreakdownPanel";
 const COLORS = {
   target: BIAYA_SERIES.target.color,
   realisasi: BIAYA_SERIES.realisasi.color,
-};
-
-const formatValue = (value: number) => {
-  return `Rp ${value.toLocaleString("id-ID")}`;
 };
 
 const formatRegionalLabel = (value: string) => {
@@ -156,7 +152,7 @@ function CustomTooltip({ active, payload, label }: ChartTooltipProps) {
             </div>
 
             <span className="font-medium text-slate-800">
-              {formatValue(item.value ?? 0)}
+              {formatRupiah(item.value ?? 0)}
             </span>
           </div>
         ))}
@@ -244,7 +240,7 @@ export function RegionalCostChart() {
             <CartesianGrid
               strokeDasharray="3 3"
               vertical={false}
-              stroke="#8C8C8C"
+              stroke="#e2e8f0"
             />
 
             <XAxis
@@ -261,7 +257,7 @@ export function RegionalCostChart() {
               tickLine={false}
               tick={{
                 fontSize: 11,
-                fill: "slate-600",
+                fill: "#475569",
               }}
               tickFormatter={formatAxisTick}
             />

@@ -1,13 +1,13 @@
 "use client";
 
 import { TrendChart, type TrendSeriesStyle } from "./TrendChart";
+import { formatNumber } from "@/lib/format";
 import {
   ENTITY_SCOPE_OPTIONS,
   KARPEL_LEVELS,
   KARPIM_LEVELS,
   PESERTA_SERIES,
   addLevelTrend,
-  formatNumber,
   jamTrenPerEntity,
   levelKey,
   pesertaTrenPerEntity,

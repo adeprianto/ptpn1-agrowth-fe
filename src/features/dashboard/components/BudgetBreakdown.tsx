@@ -3,12 +3,11 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { MiniTable, type MiniTableRow } from "./MiniTable";
+import { formatRupiah } from "@/lib/format";
+import { formatCompact, formatPercent } from "./charts/format";
 import {
   biayaPerRegional,
-  formatCompact,
   formatEntityName,
-  formatPercent,
-  formatRupiah,
   kategoriKonsolidasi,
 } from "./charts/dashboardDummyData";
 import {

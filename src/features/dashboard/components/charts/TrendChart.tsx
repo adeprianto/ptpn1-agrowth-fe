@@ -14,7 +14,8 @@ import {
   type DotItemDotProps,
   type LabelProps,
 } from "recharts";
-import { formatCompact, type TrendPoint } from "./dashboardDummyData";
+import { formatCompact } from "./format";
+import { type TrendPoint } from "./dashboardDummyData";
 import {
   ChartLegend,
   OVER_COLOR,
@@ -350,7 +351,7 @@ export function TrendChart<T extends TrendPoint, E extends string>({
             <CartesianGrid
               strokeDasharray="3 3"
               vertical={false}
-              stroke="#8C8C8C"
+              stroke="#e2e8f0"
             />
             <XAxis
               dataKey="bulan"

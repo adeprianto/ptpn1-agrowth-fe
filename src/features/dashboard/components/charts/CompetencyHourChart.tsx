@@ -2,11 +2,9 @@
 
 import { ConsolidationPanel } from "./ConsolidationPanel";
 import { TargetRealisasiChart } from "./TargetRealisasiChart";
-import {
-  formatNumber,
-  formatPercent,
-  jamPerBidang as data,
-} from "./dashboardDummyData";
+import { formatNumber } from "@/lib/format";
+import { formatPercent } from "./format";
+import { jamPerBidang as data } from "./dashboardDummyData";
 import { capaian, isOverTarget } from "./overTarget";
 
 const COLORS = { target: "#fdda9e", realisasi: "#d09600" }; // Jam = emas (secondary)

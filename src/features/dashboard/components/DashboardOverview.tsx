@@ -3,11 +3,6 @@ import { DashboardHeading } from "./DashboardHeading";
 import { DashboardSection } from "./DashboardSection";
 import { DashboardCard } from "./DashboardCard";
 import { ExecutiveSummary } from "./ExecutiveSummary";
-import {
-  CostSummaryTiles,
-  ParticipantSummaryTiles,
-  TrainingHourSummaryTiles,
-} from "./SectionSummaryTiles";
 import { BudgetCategoryPanel } from "./BudgetCategoryPanel";
 import { RegionalCostChart } from "./charts/RegionalCostChart";
 import { DevelopmentCostTrendChart } from "./charts/DevelopmentCostTrendChart";
@@ -30,14 +25,9 @@ export function DashboardOverview() {
   return (
     <div className="space-y-10">
       <DashboardHeading
-        eyebrow="PTPN 1 · Dashboard Eksekutif"
         systemName="Sistem Pengembangan SDM"
-        description="Ringkasan eksekutif status pengajuan dan pelaksanaan pelatihan karyawan di seluruh wilayah kerja PTPN 1."
-        chips={[
-          `Tahun Anggaran ${TAHUN_ANGGARAN}`,
-          `${ENTITIES.length} Entitas · HO & Regional`,
-          "Biaya · Peserta · Jam Pembelajaran",
-        ]}
+        description="Ringkasan eksekutif biaya, peserta, dan jam pembelajaran pengembangan SDM di seluruh wilayah kerja PTPN 1."
+        meta={`Tahun Anggaran ${TAHUN_ANGGARAN} · ${ENTITIES.length} entitas (HO & Regional)`}
       />
 
       <DataContohNotice bagian="Seluruh angka dan grafik di dashboard ini" />
@@ -57,8 +47,6 @@ export function DashboardOverview() {
         title="Realisasi Biaya Pengembangan SDM"
         description="Rincian realisasi biaya pengembangan SDM berdasarkan regional, tren bulanan, dan kategori RKAP."
       >
-        <CostSummaryTiles />
-
         <DashboardCard
           title="Biaya Pengembangan SDM Per-Region"
           subtitle="Menampilkan perbandingan total biaya yang dialokasikan"
@@ -82,8 +70,6 @@ export function DashboardOverview() {
         title="Cakupan & Demografi Peserta"
         description="Pemetaan sebaran peserta berdasarkan level jabatan BOD per regional serta perbandingan klasifikasi Karpim dan Karpel."
       >
-        <ParticipantSummaryTiles />
-
         <DashboardCard
           title="Peserta Per-Regional"
           subtitle="Perbandingan peserta Karpim dan Karpel di tiap regional"
@@ -119,8 +105,6 @@ export function DashboardOverview() {
         title="Efektivitas & Realisasi Jam Pembelajaran"
         description="Komparasi pemenuhan RKAP jam pembelajaran SDM per level BOD di regional."
       >
-        <TrainingHourSummaryTiles />
-
         <DashboardCard
           title="Jam Pembelajaran"
           subtitle="RKAP dan realisasi jam pembelajaran antar regional"

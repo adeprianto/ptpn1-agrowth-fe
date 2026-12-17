@@ -2,11 +2,11 @@
 
 import { ConsolidationPanel } from "./ConsolidationPanel";
 import { TargetRealisasiChart } from "./TargetRealisasiChart";
+import { formatNumber } from "@/lib/format";
+import { formatPercent } from "./format";
 import {
   formatEntityName,
   formatEntityShort,
-  formatNumber,
-  formatPercent,
   jamPerRegional as data,
 } from "./dashboardDummyData";
 import { capaian, isOverTarget } from "./overTarget";

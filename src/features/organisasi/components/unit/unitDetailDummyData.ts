@@ -94,14 +94,14 @@ const unitDetailById: Record<string, UnitDetailDummy> = {
       { bulan: "Des", rencana: 630, realisasi: 390 },
     ],
     distribusiKaryawan: [
-      { name: "[Posisi Jabatan]", value: 20, color: "#EC4899" },
-      { name: "[Posisi Jabatan]", value: 16, color: "#F97316" },
-      { name: "[Posisi Jabatan]", value: 22, color: "#10B981" },
-      { name: "[Posisi Jabatan]", value: 9, color: "#06B6D4" },
-      { name: "[Posisi Jabatan]", value: 13, color: "#3B82F6" },
-      { name: "[Posisi Jabatan]", value: 8, color: "#8B5CF6" },
-      { name: "[Posisi Jabatan]", value: 10, color: "#EF4444" },
-      { name: "[Posisi Jabatan]", value: 7, color: "#EAB308" },
+      { name: "[Posisi Jabatan]", value: 20, color: "#004f3b" },
+      { name: "[Posisi Jabatan]", value: 16, color: "#006045" },
+      { name: "[Posisi Jabatan]", value: 22, color: "#007a55" },
+      { name: "[Posisi Jabatan]", value: 9, color: "#009966" },
+      { name: "[Posisi Jabatan]", value: 13, color: "#00bc7d" },
+      { name: "[Posisi Jabatan]", value: 8, color: "#00d492" },
+      { name: "[Posisi Jabatan]", value: 10, color: "#5ee9b5" },
+      { name: "[Posisi Jabatan]", value: 7, color: "#a4f4cf" },
     ],
     riwayatPengajuan: [
       {

@@ -13,6 +13,8 @@ import {
 } from "recharts";
 import type { ChartTooltipProps } from "./chartTooltip";
 import { ConsolidationPanel } from "./ConsolidationPanel";
+import { formatNumber } from "@/lib/format";
+import { formatPercent } from "./format";
 import {
   KARPEL_LEVELS,
   KARPIM_LEVELS,
@@ -20,8 +22,6 @@ import {
   levelLabel,
   formatEntityName,
   formatEntityShort,
-  formatNumber,
-  formatPercent,
   pesertaPerRegional as data,
 } from "./dashboardDummyData";
 
@@ -113,7 +113,7 @@ export function ParticipantTypeChart() {
             <CartesianGrid
               strokeDasharray="3 3"
               vertical={false}
-              stroke="#8C8C8C"
+              stroke="#e2e8f0"
             />
             <XAxis
               dataKey="regional"

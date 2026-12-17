@@ -23,7 +23,11 @@ export function ListStrukturDepartemen() {
   const [pilihanEntity, setPilihanEntity] = useState("");
 
   const expansion = useTreeExpansion();
-  const { data: entityOptions } = useAsyncData(getEntityOptions);
+  const {
+    data: entityOptions,
+    loading: entityLoading,
+    error: entityError,
+  } = useAsyncData(getEntityOptions);
 
   // selama user belum memilih, entity pertama dipakai sebagai pilihan awal
   const entityId = pilihanEntity || (entityOptions?.[0]?.id ?? "");
@@ -90,12 +94,16 @@ export function ListStrukturDepartemen() {
 
 
       <TreeExplorer
-        loading={loading || !entityId}
-        error={error}
+        loading={loading || entityLoading}
+        error={error ?? entityError}
         empty={roots.length === 0}
         loadingLabel="Memuat struktur departemen..."
         errorLabel="Gagal memuat struktur departemen"
-        emptyLabel="Belum ada departemen untuk entity ini."
+        emptyLabel={
+          entityId
+            ? "Belum ada departemen untuk entity ini."
+            : "Tidak ada entity yang bisa dipilih untuk akun ini."
+        }
       >
         {roots.map((node) => (
           <DepartemenTreeRow
@@ -111,7 +119,7 @@ export function ListStrukturDepartemen() {
       <ConfirmDialog
         open={hapus.target !== null}
         title={`Hapus ${hapus.target?.nama}?`}
-        description="Departemen yang masih punya sub-departemen tidak bisa dihapus — hapus atau pindahkan anaknya dulu."
+        description="Departemen yang masih punya sub-departemen tidak bisa dihapus. Hapus atau pindahkan anaknya dulu."
         confirmLabel="Hapus"
         variant="danger"
         loading={hapus.deleting}

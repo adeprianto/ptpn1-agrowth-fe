@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
+import { formatRupiah } from "@/lib/format";
 import type { BreakdownItem } from "./dashboardDummyData";
 import {
   OVER_COLOR,
@@ -12,8 +13,6 @@ import {
   capaian,
   isOverTarget,
 } from "./overTarget";
-
-const formatRupiah = (value: number) => `Rp ${value.toLocaleString("id-ID")}`;
 
 type Amounts = { anggaran: number; realisasi: number };
 
@@ -62,18 +61,26 @@ function BreakdownRow({
       }`}
       style={over ? { backgroundColor: `${OVER_COLOR}0f` } : undefined}
       onClick={toggle?.onToggle}
-      aria-expanded={toggle?.open}
     >
       <td className={`py-2 pr-3 ${indent ? "pl-9" : "pl-3"}`}>
         <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          {toggle && (
-            <ChevronDown
-              className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform ${
-                toggle.open ? "" : "-rotate-90"
-              }`}
-            />
+          {toggle ? (
+            // tanpa onClick sendiri: klik/Enter merambat ke onClick baris
+            <button
+              type="button"
+              aria-expanded={toggle.open}
+              className="flex items-center gap-2 rounded text-left"
+            >
+              <ChevronDown
+                className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform ${
+                  toggle.open ? "" : "-rotate-90"
+                }`}
+              />
+              {label}
+            </button>
+          ) : (
+            label
           )}
-          {label}
           {toggle && (
             <span className="font-normal text-slate-500">
               ({toggle.count} sub-kategori)
@@ -154,7 +161,7 @@ export function BreakdownPanel({ title, items, onClose }: BreakdownPanelProps) {
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <h4 className="text-sm font-semibold text-slate-800">
-            Rincian Anggaran & Realisasi — {title}
+            Rincian Anggaran & Realisasi: {title}
           </h4>
           <p className="mt-0.5 text-[11px] text-slate-500">
             {items.length} kategori RKAP

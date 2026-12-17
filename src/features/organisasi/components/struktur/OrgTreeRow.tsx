@@ -77,11 +77,19 @@ export function OrgTreeRow({ node, level, expansion, query }: OrgTreeRowProps) {
         onClick={() => hasChildren && expansion.toggle(node.id)}
       >
         {hasChildren ? (
-          isOpen ? (
-            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-          ) : (
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-          )
+          // tanpa onClick sendiri: klik/Enter merambat ke onClick baris di atas
+          <button
+            type="button"
+            className="shrink-0 rounded"
+            aria-label={`${isOpen ? "Ciutkan" : "Perluas"} ${node.nama}`}
+            aria-expanded={isOpen}
+          >
+            {isOpen ? (
+              <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
+            ) : (
+              <ChevronRight className="h-3.5 w-3.5 text-slate-500" />
+            )}
+          </button>
         ) : (
           <span className="w-3.5 shrink-0" />
         )}
@@ -129,7 +137,7 @@ export function OrgTreeRow({ node, level, expansion, query }: OrgTreeRowProps) {
             <Link
               href={href}
               onClick={(event) => event.stopPropagation()}
-              className="text-xs font-medium text-primary-700 opacity-0 hover:underline group-hover:opacity-100 focus:opacity-100"
+              className="text-xs font-medium text-primary-700 opacity-0 hover:underline group-hover:opacity-100 focus:opacity-100 pointer-coarse:opacity-100"
             >
               Detail
             </Link>

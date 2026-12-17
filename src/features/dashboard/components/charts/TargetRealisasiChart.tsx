@@ -11,7 +11,8 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatNumber, formatPercent } from "./dashboardDummyData";
+import { formatNumber } from "@/lib/format";
+import { formatPercent } from "./format";
 import {
   ChartLegend,
   OVER_COLOR,
@@ -156,7 +157,7 @@ export function TargetRealisasiChart<T extends Datum>({
               <CartesianGrid
                 strokeDasharray="3 3"
                 vertical={false}
-                stroke="#8C8C8C"
+                stroke="#e2e8f0"
               />
               <XAxis
                 dataKey={categoryKey as string}

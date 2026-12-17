@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { filterText, useServerDataTable } from "@/components/shared/data-table";
-import { Alert, Button } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useAuth } from "@/hooks/useAuth";
@@ -136,13 +136,13 @@ export function RegionalList() {
         />
       </div>
 
-      {error && <Alert tone="error">Gagal memuat data regional: {error}</Alert>}
-
       <RegionalTable
         rows={rows}
         rowCount={total}
         tableState={tableState}
         loading={loading}
+        error={error}
+        onRetry={refresh}
         startIndex={startIndex}
         onEdit={canManage ? openForm : undefined}
         onDelete={canManage ? hapus.ask : undefined}

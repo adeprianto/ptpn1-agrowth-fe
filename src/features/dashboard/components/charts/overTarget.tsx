@@ -1,5 +1,5 @@
 import { AlertTriangle } from "lucide-react";
-import { formatPercent } from "./dashboardDummyData";
+import { formatPercent, percentOf } from "./format";
 
 /** Satu warna penanda "melebihi target/anggaran" untuk seluruh dashboard */
 export const OVER_COLOR = "#c2410c"; // orange-700: lolos kontras 4,5:1 sebagai teks
@@ -8,7 +8,7 @@ export const isOverTarget = (realisasi: number, target: number) =>
   target > 0 && realisasi > target;
 
 export const capaian = (realisasi: number, target: number) =>
-  target > 0 ? (realisasi / target) * 100 : 0;
+  percentOf(realisasi, target);
 
 /** Label kecil "Melebihi" di samping angka */
 export function OverBadge({ label = "Melebihi" }: { label?: string }) {

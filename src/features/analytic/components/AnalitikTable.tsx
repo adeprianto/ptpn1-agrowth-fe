@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { cn } from "cn";
 import { ColumnHeader, TABLE_HEAD_CLASS, type SortState } from "@/components/shared/data-table";
-import { formatPercent } from "@/features/dashboard/components/charts/dashboardDummyData";
+import { formatPercent } from "@/features/dashboard/components/charts/format";
 import {
   METRICS,
   formatMetric,
@@ -93,7 +93,16 @@ export function AnalitikTable({ rows, total, metric, groupLabel, onRowClick }: A
                   onRowClick && "cursor-pointer hover:bg-slate-50",
                 )}
               >
-                <td className="px-4 py-3 font-medium text-slate-700">{row.label}</td>
+                <td className="px-4 py-3 font-medium text-slate-700">
+                  {onRowClick ? (
+                    // tanpa onClick sendiri: klik/Enter merambat ke onClick baris
+                    <button type="button" className="rounded text-left">
+                      {row.label}
+                    </button>
+                  ) : (
+                    row.label
+                  )}
+                </td>
                 {METRICS.map((m) => (
                   <td key={m.key} className={valueClass(m.key)}>
                     {formatMetric(m.key, row[m.key])}
