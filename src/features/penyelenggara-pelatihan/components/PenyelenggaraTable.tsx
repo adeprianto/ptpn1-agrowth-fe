@@ -18,6 +18,7 @@ import {
   PENYELENGGARA_TIPE_LABEL,
   PENYELENGGARA_TIPE_SHORT,
   PENYELENGGARA_TIPE_TONE,
+  hrefWebsite,
   type Penyelenggara,
   type PenyelenggaraTipe,
 } from "../model/penyelenggara";
@@ -54,7 +55,6 @@ export function createVendorTableConfig({
           row.picNama
             ? `PIC: ${row.picNama}${row.picJabatan ? ` · ${row.picJabatan}` : "" }`
             : null,
-        search: { placeholder: "Cari nama penyelenggara..." },
       }),
       col.accessor((row) => row.tipe ?? "", {
         id: "classification",
@@ -66,7 +66,7 @@ export function createVendorTableConfig({
               {PENYELENGGARA_TIPE_SHORT[row.original.tipe]}
             </Badge>
           ) : (
-            <span className="text-slate-300">-</span>
+            <span className="text-slate-500">-</span>
           ),
       }),
       col.accessor((row) => row.telepon ?? "", {
@@ -85,23 +85,25 @@ export function createVendorTableConfig({
       col.accessor((row) => row.kota ?? "", {
         id: "city",
         header: "Kota",
-        meta: { search: { placeholder: "Cari kota..." } },
-        cell: ({ row }) => (
-          <>
-            <p className="text-slate-700">{orDash(row.original.kota)}</p>
-            {row.original.website && (
-              <a
-                href={row.original.website}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-1 text-xs text-primary-700 hover:underline"
-              >
-                <Globe className="h-3 w-3" />
-                Website
-              </a>
-            )}
-          </>
-        ),
+        cell: ({ row }) => {
+          const website = hrefWebsite(row.original.website);
+          return (
+            <>
+              <p className="text-slate-700">{orDash(row.original.kota)}</p>
+              {website && (
+                <a
+                  href={website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1 text-xs text-primary-700 hover:underline"
+                >
+                  <Globe aria-hidden className="h-3 w-3" />
+                  Website
+                </a>
+              )}
+            </>
+          );
+        },
       }),
       actionsColumn<Penyelenggara>({
         ariaLabel: (row) => `Aksi untuk ${row.nama}`,

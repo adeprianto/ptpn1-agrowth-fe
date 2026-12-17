@@ -81,7 +81,7 @@ export function toVendor(resource: VendorResource): Penyelenggara {
   };
 }
 
-/** Input kosong dikirim sebagai null — kolomnya nullable di backend. */
+/** Input kosong dikirim sebagai null karena kolomnya nullable di backend. */
 const orNull = (value: string) => {
   const trimmed = value.trim();
   return trimmed === "" ? null : trimmed;
@@ -120,4 +120,17 @@ export function toVendorInput(row: Penyelenggara): PenyelenggaraInput {
     picJabatan: row.picJabatan ?? "",
     aktif: row.aktif,
   };
+}
+
+/**
+ * Href tautan website penyelenggara. Isian bebas, jadi "www.lpp.co.id" diberi
+ * https:// (tanpa itu tautannya membuka halaman di aplikasi ini), dan skema
+ * berbahaya seperti javascript: tidak dijadikan tautan.
+ */
+export function hrefWebsite(raw: string | null): string | null {
+  const url = raw?.trim();
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  if (/^(javascript|data|vbscript):/i.test(url)) return null;
+  return `https://${url.replace(/^\/+/, "")}`;
 }

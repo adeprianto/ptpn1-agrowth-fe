@@ -20,7 +20,7 @@ export function downloadTemplateProgram(): Promise<void> {
   return downloadFile("/api/trainings/upload/template", `template-upload-program-pembelajaran-${tanggal}.xlsx`);
 }
 
-/** POST /api/trainings/upload/preview — baca + validasi, tanpa menyimpan */
+/** POST /api/trainings/upload/preview: baca + validasi, tanpa menyimpan */
 export async function previewUploadProgram(
   file: File,
   callbacks?: UploadCallbacks,
@@ -50,7 +50,7 @@ export class CommitProgramError extends Error {
   }
 }
 
-/** POST /api/trainings/upload/commit — simpan hasil pratinjau dalam satu transaksi */
+/** POST /api/trainings/upload/commit: simpan hasil pratinjau dalam satu transaksi */
 export async function commitUploadProgram(token: string): Promise<TrainingUploadCommitResource> {
   try {
     const { data } = await apiPost<TrainingUploadCommitResource>("/api/trainings/upload/commit", {

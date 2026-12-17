@@ -10,8 +10,7 @@ import {
   useServerDataTable,
   type FilterOption,
 } from "@/components/shared/data-table";
-import { ButtonLink } from "@/components/ui";
-import { formatNumber } from "@/lib/format";
+import { Alert, ButtonLink } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import type {
@@ -31,6 +30,7 @@ import type { Pelatihan } from "../model/pelatihan";
 
 // identitas tetap selama pilihan belum dimuat, supaya kolom tabel tidak dibangun ulang
 const EMPTY_OPTIONS: FilterOption[] = [];
+const EMPTY_TAGS: string[] = [];
 
 export default function PelatihanList() {
   const { tableState, rows, total, loading, error, refresh, startIndex } =
@@ -41,11 +41,8 @@ export default function PelatihanList() {
             // id kolom di tabel = nama parameter cari/filter/sort di backend
             // kotak cari utama: kode, nama, atau tag
             search,
-            kode: filterText(filters.code),
-            nama: filterText(filters.name),
             penyelenggara: filterText(filters.vendor),
             penyelenggaraIds: filterList(filters.vendor),
-            tag: filterText(filters.tags),
             tags: filterList(filters.tags),
             jenisPsdm: filterList(filters.hr_development_type) as
               | TrainingHrDevelopmentType[]
@@ -75,7 +72,7 @@ export default function PelatihanList() {
   const vendors = useAsyncData((signal) => getTrainingVendorOptions({}, signal));
 
   // Gagal menghapus (mis. 409 karena pelatihan sudah punya data realisasi)
-  // tidak menyegarkan tabel — alasannya muncul sebagai toast gagal.
+  // tidak menyegarkan tabel: alasannya muncul sebagai toast gagal.
   const hapus = useDeleteConfirm<Pelatihan>({
     onDelete: (row) => deleteTraining(row.id),
     onSuccess: () => {
@@ -99,7 +96,7 @@ export default function PelatihanList() {
 
       <PageHeader
         title="Program Pembelajaran"
-        description="Seluruh data program pembelajaran PTPN 1 di semua regional dan unit. Tambah satu program lewat form, atau tambah dan perbarui banyak program sekaligus dari Excel"
+        description="Daftar program yang dipilih saat membuat laporan realisasi. Tambah satu program lewat form, atau tambah dan perbarui banyak program sekaligus dari Excel."
         action={
           <div className="flex flex-wrap gap-2">
             {/* program baru & perubahan program dari Excel */}
@@ -111,11 +108,17 @@ export default function PelatihanList() {
               }}
             />
             <ButtonLink href="/dashboard/program-pelatihan/create" size="lg" icon={Plus}>
-              Program Pembelajaran
+              Tambah Program
             </ButtonLink>
           </div>
         }
       />
+
+      {(tags.error || vendors.error) && (
+        <Alert tone="error">
+          Pilihan filter {tags.error ? "Tag" : "Penyelenggara"} gagal dimuat: {tags.error ?? vendors.error}
+        </Alert>
+      )}
 
       <PelatihanTable
         rows={rows}
@@ -125,7 +128,7 @@ export default function PelatihanList() {
         error={error}
         onRetry={refresh}
         startIndex={startIndex}
-        tagOptions={tags.data ?? []}
+        tagOptions={tags.data ?? EMPTY_TAGS}
         vendorOptions={vendors.data ?? EMPTY_OPTIONS}
         onDelete={hapus.ask}
       />
@@ -133,16 +136,8 @@ export default function PelatihanList() {
       <ConfirmDialog
         open={hapus.target !== null}
         title={`Hapus ${hapus.target?.nama}?`}
-        description={
-          hapus.target && hapus.target.jumlahRealisasi > 0
-            ? "Program ini sudah punya laporan realisasi, jadi penghapusannya akan ditolak. Hapus laporannya dulu."
-            : "Program yang sudah punya laporan realisasi tidak bisa dihapus."
-        }
-        impact={
-          hapus.target
-            ? [{ label: "Laporan realisasi", value: formatNumber(hapus.target.jumlahRealisasi) }]
-            : undefined
-        }
+        // program yang sudah punya laporan realisasi tidak bisa sampai ke sini: aksinya mati di tabel
+        description="Program dan tag-nya dihapus permanen. Program yang sudah dipakai laporan realisasi tidak bisa dihapus."
         confirmLabel="Hapus"
         variant="danger"
         loading={hapus.deleting}

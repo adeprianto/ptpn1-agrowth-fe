@@ -146,17 +146,17 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
           }`,
     errorMessage: "Program gagal disimpan",
     validate: (form) => ({
-      nama: requireText(form.nama, "Nama Pelatihan"),
+      nama: requireText(form.nama, "Nama Program"),
       penyelenggaraId: requireSelection(
         form.penyelenggaraId,
-        "Penyelenggara Pelatihan",
+        "Penyelenggara",
       ),
       jenisPsdm: requireSelection(form.jenisPsdm, "Jenis Pengembangan"),
       jenisKompetensi: requireSelection(
         form.jenisKompetensi,
         "Jenis Kompetensi",
       ),
-      bidang: requireSelection(form.bidang, "Bidang Pelatihan"),
+      bidang: requireSelection(form.bidang, "Bidang"),
     }),
     onSubmit: async (form) => {
       const input: PelatihanInput = {
@@ -200,17 +200,17 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
           ? "Edit Program Pembelajaran"
           : "Tambah Program Pembelajaran Baru"
       }
-      description="Lengkapi Data Program Pembelajaran"
+      description="Lengkapi data program pembelajaran"
       backHref="/dashboard/program-pelatihan"
       loading={detail.loading}
-      loadingLabel="Memuat data pelatihan..."
+      loadingLabel="Memuat data program..."
       error={formError ?? detail.error}
       saving={saving}
-      submitLabel={isEdit ? "Simpan Perubahan" : "Simpan Pelatihan"}
+      submitLabel={isEdit ? "Simpan Perubahan" : "Simpan Program"}
       onSubmit={() => submit(values)}
     >
       <Card padding="roomy">
-        <CardHeader title="Data Pelatihan" />
+        <CardHeader title="Data Program" />
 
         <div className="mt-5 space-y-5">
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
@@ -245,7 +245,7 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
               />
             </Field>
 
-            <Field label="Nama Pelatihan" required error={errors.nama}>
+            <Field label="Nama Program" required error={errors.nama}>
               <Input
                 value={values.nama}
                 invalid={Boolean(errors.nama)}
@@ -257,7 +257,7 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
           </div>
 
           <Field
-            label="Penyelenggara Pelatihan"
+            label="Penyelenggara"
             required
             error={errors.penyelenggaraId}
           >
@@ -292,7 +292,7 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
             </Field>
 
             <Field
-              label="Jenis Kompetensi Pelatihan"
+              label="Jenis Kompetensi"
               required
               error={errors.jenisKompetensi}
             >
@@ -311,7 +311,7 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
               />
             </Field>
 
-            <Field label="Bidang Pelatihan" required error={errors.bidang}>
+            <Field label="Bidang" required error={errors.bidang}>
               <Select
                 value={values.bidang}
                 invalid={Boolean(errors.bidang)}
@@ -326,9 +326,9 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
           </div>
 
           <Field
-            label="Tag Pelatihan"
+            label="Tag"
             error={errors.tags}
-            hint="Ketik satu kata lalu tekan spasi — kata itu langsung jadi tag."
+            hint="Ketik satu kata lalu tekan spasi; kata itu langsung jadi tag."
           >
             <TagInput
               value={values.tags}
@@ -339,12 +339,12 @@ export function PelatihanForm({ mode, trainingId }: PelatihanFormProps) {
             />
           </Field>
 
-          <Field label="Deskripsi Pelatihan" error={errors.deskripsi}>
+          <Field label="Deskripsi" error={errors.deskripsi}>
             <Textarea
               value={values.deskripsi}
               invalid={Boolean(errors.deskripsi)}
               disabled={saving}
-              placeholder="Deskripsi mengenai pelatihan"
+              placeholder="Tujuan dan isi singkat program"
               onChange={(event) => setField("deskripsi", event.target.value)}
             />
           </Field>

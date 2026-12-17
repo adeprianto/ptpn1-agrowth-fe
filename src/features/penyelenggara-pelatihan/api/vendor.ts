@@ -14,7 +14,7 @@ export interface PenyelenggaraQuery {
   nama?: string;
   kota?: string;
   telepon?: string;
-  /** Daftar centang — boleh lebih dari satu nilai */
+  /** Daftar centang, boleh lebih dari satu nilai */
   tipe?: VendorType[];
   status?: string[];
   isLpp?: boolean;

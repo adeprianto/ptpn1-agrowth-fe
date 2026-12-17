@@ -20,7 +20,7 @@ import {
   ButtonLink,
   TagChipList,
 } from "@/components/ui";
-import { orDash } from "@/lib/format";
+import { formatNumber, orDash } from "@/lib/format";
 import {
   BIDANG_LABEL,
   JENIS_KOMPETENSI_LABEL,
@@ -77,7 +77,6 @@ export function createTrainingTableConfig({
         header: "Kode",
         meta: {
           sticky: true,
-          search: { placeholder: "Cari kode..." },
           nowrap: true,
           cellClassName: "font-medium tabular-nums text-slate-900",
         },
@@ -85,10 +84,9 @@ export function createTrainingTableConfig({
       }),
       titleColumn<Pelatihan>({
         id: "name",
-        header: "Nama Pelatihan",
+        header: "Nama Program",
         value: (row) => row.nama,
         subtitle: (row) => row.deskripsi,
-        search: { placeholder: "Cari nama pelatihan..." },
         meta: { sticky: true, width: "min-w-64" },
       }),
       col.accessor((row) => row.penyelenggara ?? "", {
@@ -116,7 +114,7 @@ export function createTrainingTableConfig({
               {row.original.jenisPsdmLabel}
             </Badge>
           ) : (
-            <span className="text-slate-300">-</span>
+            <span className="text-slate-500">-</span>
           ),
       }),
       col.accessor((row) => row.jenisKompetensiLabel, {
@@ -145,7 +143,6 @@ export function createTrainingTableConfig({
         enableSorting: false,
         meta: {
           label: "Tag",
-          search: { placeholder: "Cari tag..." },
           filter: { options: toValueOptions(tagOptions) },
           width: "min-w-48",
         },
@@ -170,9 +167,14 @@ export function createTrainingTableConfig({
           ...(onDelete
             ? [
                 {
-                  label: "Hapus",
+                  // backend menolak hapus program yang sudah dipakai laporan; alasannya ditulis di labelnya
+                  label:
+                    row.jumlahRealisasi > 0
+                      ? `Hapus (sudah dipakai ${formatNumber(row.jumlahRealisasi)} laporan)`
+                      : "Hapus",
                   icon: Trash2,
                   variant: "danger" as const,
+                  disabled: row.jumlahRealisasi > 0,
                   onClick: () => onDelete(row),
                 },
               ]

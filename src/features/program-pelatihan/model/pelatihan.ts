@@ -116,7 +116,7 @@ export function toTraining(resource: TrainingResource): Pelatihan {
   };
 }
 
-/** Input kosong dikirim sebagai null — kolomnya nullable di backend. */
+/** Input kosong dikirim sebagai null karena kolomnya nullable di backend. */
 const orNull = (value: string) => {
   const trimmed = value.trim();
   return trimmed === "" ? null : trimmed;

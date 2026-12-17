@@ -1,4 +1,11 @@
-import type { ReactNode } from "react";
+import {
+  Fragment,
+  cloneElement,
+  isValidElement,
+  useId,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { cn } from "cn";
 
 interface FieldProps {
@@ -30,17 +37,29 @@ export function Field({
   children,
   className,
 }: FieldProps) {
+  const autoId = useId();
+  // Satu kontrol tanpa id (Input, Select, Textarea, dll.) diberi id otomatis supaya
+  // labelnya terhubung tanpa pemanggil mengisi htmlFor. Lebih dari satu kontrol
+  // dibiarkan: satu id untuk dua elemen akan menjadi id ganda.
+  const tunggal =
+    isValidElement<{ id?: string }>(children) &&
+    children.type !== Fragment &&
+    !children.props.id
+      ? (children as ReactElement<{ id?: string }>)
+      : null;
+  const pakaiAutoId = !htmlFor && tunggal !== null;
+
   return (
     // `data-field-error` dipakai useFormSubmit untuk menggulir ke isian yang salah
     <div className={className} data-field-error={error ? true : undefined}>
       <label
-        htmlFor={htmlFor}
+        htmlFor={htmlFor ?? (pakaiAutoId ? autoId : undefined)}
         className="mb-1.5 block text-sm font-medium text-slate-700"
       >
         {label}
         {required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
-      {children}
+      {pakaiAutoId && tunggal ? cloneElement(tunggal, { id: autoId }) : children}
       {hint && !error && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
       {error && <p className="mt-1 text-xs text-rose-600">{error}</p>}
     </div>

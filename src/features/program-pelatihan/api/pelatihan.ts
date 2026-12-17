@@ -21,7 +21,7 @@ export interface PelatihanQuery {
   nama?: string;
   penyelenggara?: string;
   tag?: string;
-  /** Daftar centang — boleh lebih dari satu nilai */
+  /** Daftar centang, boleh lebih dari satu nilai */
   tags?: string[];
   /** Id penyelenggara yang dicentang di filter kolom Penyelenggara */
   penyelenggaraIds?: string[];
@@ -102,14 +102,14 @@ export async function searchProgramLaporanOptions(
   }));
 }
 
-/** GET /api/trainings/tags — isi checklist filter kolom Tag */
+/** GET /api/trainings/tags: isi checklist filter kolom Tag */
 export async function getTrainingTags(signal?: AbortSignal): Promise<string[]> {
   const { data } = await apiGet<string[]>("/api/trainings/tags", undefined, signal);
   return data;
 }
 
 /**
- * GET /api/trainings/vendors — isi checklist filter kolom Penyelenggara: hanya
+ * GET /api/trainings/vendors: isi checklist filter kolom Penyelenggara, hanya
  * penyelenggara program yang bisa tampil di halaman itu. Batasan halaman sama
  * dengan `getTrainingList` (financing, ada laporan, jenis pengembangan).
  */
@@ -131,7 +131,7 @@ export async function getTrainingVendorOptions(
 }
 
 /**
- * GET /api/trainings/next-code — kode yang akan dipakai program baru, mis.
+ * GET /api/trainings/next-code: kode yang akan dipakai program baru, mis.
  * "SERT-HC-294". Hanya pratinjau: backend membuat ulang kodenya saat
  * menyimpan, jadi dua orang yang menyimpan bersamaan tidak bentrok.
  */

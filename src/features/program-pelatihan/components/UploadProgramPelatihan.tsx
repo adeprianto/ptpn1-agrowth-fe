@@ -311,7 +311,7 @@ function UploadPreview({
       {summary.errors > 0 ? (
         <Alert
           tone="error"
-          title={`${formatNumber(summary.errors)} error — perbaiki file lalu unggah ulang. Data belum bisa disimpan.`}
+          title={`${formatNumber(summary.errors)} error. Perbaiki file lalu unggah ulang. Data belum bisa disimpan.`}
         >
           <IssueList issues={preview.errors} />
           <div className="mt-2">
@@ -379,7 +379,7 @@ function UploadPreview({
                     </p>
                   </td>
                   <td className="px-3 py-2">
-                    {program.tags.length > 0 ? <TagChipList tags={program.tags} /> : <span className="text-slate-300">-</span>}
+                    {program.tags.length > 0 ? <TagChipList tags={program.tags} /> : <span className="text-slate-500">-</span>}
                   </td>
                 </tr>
               ))}

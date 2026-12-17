@@ -138,15 +138,15 @@ export function PenyelenggaraForm({ mode, vendorId }: PenyelenggaraFormProps) {
       variant="plain"
       breadcrumb={[
         { label: "Dashboard", href: "/dashboard" },
-        { label: "Data Penyelenggara", href: "/dashboard/penyelenggara-pelatihan" },
+        { label: "Penyelenggara", href: "/dashboard/penyelenggara-pelatihan" },
         { label: isEdit ? "Edit Penyelenggara" : "Tambah Penyelenggara" },
       ]}
       title={
         isEdit
-          ? "Edit Penyelenggara Pelatihan"
-          : "Tambah Penyelenggara Pelatihan Baru"
+          ? "Edit Penyelenggara"
+          : "Tambah Penyelenggara Baru"
       }
-      description="Lengkapi Identitas Penyelenggara Pelatihan"
+      description="Lengkapi identitas dan kontak penyelenggara"
       backHref="/dashboard/penyelenggara-pelatihan"
       loading={detail.loading}
       loadingLabel="Memuat data penyelenggara..."
@@ -159,7 +159,7 @@ export function PenyelenggaraForm({ mode, vendorId }: PenyelenggaraFormProps) {
         <CardHeader title="Informasi Penyelenggara" />
 
         <div className="mt-5 space-y-5">
-          {textField("nama", "Nama Penyelenggara", "Cth. PT. MarkPlus Indonesia", "text", true)}
+          {textField("nama", "Nama Penyelenggara", "Cth. PT Contoh Pelatihan Indonesia", "text", true)}
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field label="Jenis Penyelenggara" required error={errors.tipe} className="sm:col-span-2">
@@ -175,10 +175,10 @@ export function PenyelenggaraForm({ mode, vendorId }: PenyelenggaraFormProps) {
               />
             </Field>
 
-            {textField("telepon", "Nomor Telpon", "0812-xxxx-xxxx")}
-            {textField("email", "E-Mail", "markpxxxx@gmxx.com", "email")}
+            {textField("telepon", "Nomor Telepon", "0812-xxxx-xxxx")}
+            {textField("email", "E-Mail", "Cth. info@contoh.co.id", "email")}
             {textField("kota", "Kota", "Cth. Jakarta")}
-            {textField("website", "Website", "https://markplus.com")}
+            {textField("website", "Website", "Cth. https://contoh.co.id")}
           </div>
 
           <Field label="Alamat" error={errors.alamat}>
@@ -200,8 +200,8 @@ export function PenyelenggaraForm({ mode, vendorId }: PenyelenggaraFormProps) {
           {textField("picNama", "Nama PIC", "Cth. Budi Santoso")}
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            {textField("picTelepon", "Nomor Telpon PIC", "0812-xxxx-xxxx")}
-            {textField("picEmail", "E-Mail PIC", "markpxxxx@gmxx.com", "email")}
+            {textField("picTelepon", "Nomor Telepon PIC", "0812-xxxx-xxxx")}
+            {textField("picEmail", "E-Mail PIC", "Cth. info@contoh.co.id", "email")}
           </div>
 
           {textField("picJabatan", "Jabatan PIC", "Cth. Sales and Marketing")}

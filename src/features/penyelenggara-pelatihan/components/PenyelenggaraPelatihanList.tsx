@@ -24,8 +24,6 @@ export default function PenyelenggaraPelatihanList() {
             // id kolom di tabel = nama parameter sort/filter di backend
             // kotak cari utama: nama, kota, atau email
             search,
-            nama: filterText(filters.name),
-            kota: filterText(filters.city),
             telepon: filterText(filters.phone),
             tipe: filterList(filters.classification) as
               | PenyelenggaraTipe[]
@@ -43,7 +41,7 @@ export default function PenyelenggaraPelatihanList() {
     });
 
   // Gagal menghapus (mis. 409 karena masih dipakai program pembelajaran) tidak
-  // menyegarkan tabel — alasannya muncul sebagai toast gagal.
+  // menyegarkan tabel: alasannya muncul sebagai toast gagal.
   const hapus = useDeleteConfirm<Penyelenggara>({
     onDelete: (row) => deleteVendor(row.id),
     onSuccess: refresh,
@@ -62,7 +60,7 @@ export default function PenyelenggaraPelatihanList() {
 
       <PageHeader
         title="Penyelenggara"
-        description="Seluruh data penyelenggara pelatihan PTPN 1 di semua regional dan unit"
+        description="Lembaga dan vendor yang menyelenggarakan program pembelajaran. Dipilih saat menambah program."
         action={
           <ButtonLink href="/dashboard/penyelenggara-pelatihan/create" size="lg" icon={Plus}>
             Tambah Penyelenggara
