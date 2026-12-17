@@ -11,7 +11,6 @@ import { createKompetensi, getKompetensi, getRumpunList, updateKompetensi } from
 import {
   emptyKompetensiForm,
   LEVEL_KOMPETENSI,
-  LEVEL_TONE,
   toKompetensiFormValues,
   type KompetensiFormValues,
 } from "../model/kompetensi";
@@ -38,9 +37,9 @@ interface KompetensiFormProps {
 
 /**
  * Form tambah/ubah kompetensi:
- * 1. Informasi Kompetensi — rumpun, kode, nama, definisi
- * 2. Skill & Knowledge    — daftar butir (+ spesialisasi opsional)
- * 3. Level Kompetensi     — uraian perilaku level 1–6
+ * 1. Informasi Kompetensi: rumpun, kode, nama, definisi
+ * 2. Skill & Knowledge: daftar butir (+ spesialisasi opsional)
+ * 3. Level Kompetensi: uraian perilaku level 1–6
  */
 export function KompetensiForm({ kompetensiId }: KompetensiFormProps) {
   const router = useRouter();
@@ -193,7 +192,7 @@ export function KompetensiForm({ kompetensiId }: KompetensiFormProps) {
           <Field
             label={`Spesialisasi (${values.spesialisasi.length})`}
             error={errors.spesialisasi}
-            hint="Opsional — hanya dipakai sebagian rumpun, mis. GCG atau Risk Management"
+            hint="Opsional. Hanya dipakai sebagian rumpun, mis. GCG atau Risk Management"
           >
             <TagInput
               splitOn="line"
@@ -215,13 +214,13 @@ export function KompetensiForm({ kompetensiId }: KompetensiFormProps) {
           description="Uraikan perilaku yang diharapkan di tiap level, dari Dasar sampai Otoritas Strategis"
         />
 
-        {errors.uraianLevel && <p className="mt-3 text-xs text-rose-500">{errors.uraianLevel}</p>}
+        {errors.uraianLevel && <p className="mt-3 text-xs text-rose-600">{errors.uraianLevel}</p>}
 
         <div className="mt-5 space-y-4">
           {LEVEL_KOMPETENSI.map(({ level, label }, index) => (
             <div key={level} className="grid grid-cols-1 gap-2 sm:grid-cols-[11rem_1fr] sm:gap-4">
               <div className="pt-1">
-                <Badge tone={LEVEL_TONE[level]}>Level {level}</Badge>
+                <Badge tone="slate">Level {level}</Badge>
                 <p className="mt-1.5 text-sm font-semibold text-slate-800">{label}</p>
               </div>
               <Textarea

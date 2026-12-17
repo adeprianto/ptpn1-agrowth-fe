@@ -6,7 +6,6 @@
  * uraian perilaku untuk 6 level. Nantinya tiap jabatan menautkan beberapa
  * kompetensi beserta level yang dibutuhkan (tabel position_title_competencies).
  */
-import type { BadgeTone } from "@/components/ui";
 import type {
   CompetencyGroupResource,
   CompetencyPayload,
@@ -22,16 +21,6 @@ export const LEVEL_KOMPETENSI = [
   { level: 5, label: "Ahli" },
   { level: 6, label: "Otoritas Strategis" },
 ] as const;
-
-/** Warna badge level, makin tinggi makin pekat. */
-export const LEVEL_TONE: Record<number, BadgeTone> = {
-  1: "slate",
-  2: "blue",
-  3: "emerald",
-  4: "violet",
-  5: "amber",
-  6: "rose",
-};
 
 export interface RumpunKompetensi {
   id: string;
@@ -56,8 +45,6 @@ export interface Kompetensi {
   /** Nama asli bahasa Inggris */
   namaEn: string | null;
   definisi: string | null;
-  jumlahSkill: number;
-  jumlahKnowledge: number;
 }
 
 export interface KompetensiDetail extends Kompetensi {
@@ -85,8 +72,6 @@ export function toKompetensi(resource: CompetencyResource): Kompetensi {
     nama: resource.name,
     namaEn: resource.name_en,
     definisi: resource.definition,
-    jumlahSkill: resource.skills_count ?? resource.skills?.length ?? 0,
-    jumlahKnowledge: resource.knowledge_count ?? resource.knowledge?.length ?? 0,
   };
 }
 

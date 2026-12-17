@@ -5,17 +5,19 @@ import { Pencil } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { DetailPageState } from "@/components/shared/DetailPageState";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Badge, ButtonLink, Card, CardHeader, Field, StaticValue, TagChipList } from "@/components/ui";
+import { Badge, ButtonLink, Card, CardHeader, StaticValue, TagChipList } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { getKompetensi } from "../api/kompetensi";
-import { LEVEL_TONE } from "../model/kompetensi";
 
-/** Satu isian hanya-baca: label di atas, nilai di bawah. */
-function Info({ label, children }: { label: string; children: ReactNode }) {
+/** Satu nilai hanya-baca di dalam `<dl>`: tampilannya sama dengan label isian form. */
+function Info({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <Field label={label}>
-      <StaticValue>{children}</StaticValue>
-    </Field>
+    <div className={className}>
+      <dt className="mb-1.5 text-sm font-medium text-slate-700">{label}</dt>
+      <dd>
+        <StaticValue>{children}</StaticValue>
+      </dd>
+    </div>
   );
 }
 
@@ -70,14 +72,14 @@ export function KompetensiDetailView({ kompetensiId }: { kompetensiId: string })
 
           <Card padding="roomy">
             <CardHeader title="Informasi Kompetensi" />
-            <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <dl className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
               <Info label="Kode">{data.kode}</Info>
               <Info label="Rumpun">{data.rumpun}</Info>
               <Info label="Nama (English)">{data.namaEn ?? "-"}</Info>
-              <div className="sm:col-span-3">
-                <Info label="Definisi">{data.definisi ?? "-"}</Info>
-              </div>
-            </div>
+              <Info label="Definisi" className="sm:col-span-3">
+                {data.definisi ?? "-"}
+              </Info>
+            </dl>
           </Card>
 
           <Card padding="roomy">
@@ -101,7 +103,7 @@ export function KompetensiDetailView({ kompetensiId }: { kompetensiId: string })
                   className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 p-4 sm:grid-cols-[11rem_1fr] sm:gap-4"
                 >
                   <div>
-                    <Badge tone={LEVEL_TONE[row.level]}>Level {row.level}</Badge>
+                    <Badge tone="slate">Level {row.level}</Badge>
                     <p className="mt-1.5 text-sm font-semibold text-slate-800">{row.label}</p>
                   </div>
                   <p className="text-sm leading-relaxed text-slate-600">

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "cn";
 
 interface SummaryStatCardProps {
@@ -17,6 +18,8 @@ interface SummaryStatCardProps {
   onClick?: () => void;
   /** Baris tambahan di bawah hint, mis. perbandingan dengan tahun lalu */
   footer?: ReactNode;
+  /** Ganti nilai dengan skeleton, supaya "sedang dimuat" tidak terbaca sebagai "kosong" */
+  loading?: boolean;
 }
 
 /**
@@ -31,6 +34,7 @@ export function SummaryStatCard({
   highlighted = false,
   onClick,
   footer,
+  loading = false,
 }: SummaryStatCardProps) {
   const className = cn(
     // tampilan
@@ -64,7 +68,14 @@ export function SummaryStatCard({
         />
         <span className="truncate">{label}</span>
       </p>
-      <p className="mt-1.5 text-2xl font-semibold tabular-nums">{value}</p>
+      {loading ? (
+        <div role="status" className="mt-1.5 flex h-8 items-center">
+          <Skeleton className="h-6 w-20" />
+          <span className="sr-only">Memuat {label}</span>
+        </div>
+      ) : (
+        <p className="mt-1.5 text-2xl font-semibold tabular-nums">{value}</p>
+      )}
       {hint && (
         <p
           className={cn(

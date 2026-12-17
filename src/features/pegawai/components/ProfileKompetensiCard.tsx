@@ -33,6 +33,40 @@ function getTargetStatus(row: CompetencyRow): {
   return { tone: "rose", label: "Di Bawah Target" };
 }
 
+/** Pecah label per kata jadi baris pendek supaya label di sisi kiri/kanan radar tidak terpotong di layar sempit. */
+function wrapLabel(text: string, maxChars = 14): string[] {
+  return text.split(" ").reduce<string[]>((lines, word) => {
+    const last = lines[lines.length - 1];
+    if (last && `${last} ${word}`.length <= maxChars) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+    return lines;
+  }, []);
+}
+
+function RadarTick({
+  x,
+  y,
+  textAnchor,
+  payload,
+}: {
+  x?: number | string;
+  y?: number | string;
+  textAnchor?: "start" | "middle" | "end" | "inherit";
+  payload?: { value?: string | number };
+}) {
+  const lines = wrapLabel(String(payload?.value ?? ""));
+  return (
+    <text x={x} y={y} textAnchor={textAnchor} fontSize={11} fill="#64748b">
+      {lines.map((line, index) => (
+        // baris pertama digeser ke atas supaya blok teks tetap di tengah titik label
+        <tspan key={index} x={x} dy={index === 0 ? `${-(lines.length - 1) * 0.55}em` : "1.1em"}>
+          {line}
+        </tspan>
+      ))}
+    </text>
+  );
+}
+
 interface RadarTooltipPayload {
   aspek: string;
   levelSaatIni: number;
@@ -112,12 +146,10 @@ export function ProfilKompetensiCard({
       </p>
 
       <ResponsiveContainer width="100%" height={300}>
-        <RadarChart data={radarData} outerRadius="70%">
+        {/* margin kiri-kanan hanya mengecilkan radar saat kartu sempit; di desktop tinggi 300px yang membatasi */}
+        <RadarChart data={radarData} outerRadius="70%" margin={{ left: 40, right: 40 }}>
           <PolarGrid stroke="#e2e8f0" />
-          <PolarAngleAxis
-            dataKey="aspek"
-            tick={{ fontSize: 11, fill: "#64748b" }}
-          />
+          <PolarAngleAxis dataKey="aspek" tick={<RadarTick />} />
           <PolarRadiusAxis
             domain={[0, maxLevelValue]}
             tick={false}

@@ -139,7 +139,7 @@ export default function FormFieldFile({
         </button>
       </div>
 
-      {error && <p className="text-center text-sm font-medium text-rose-500">{error}</p>}
+      {error && <p className="text-center text-sm font-medium text-rose-600">{error}</p>}
 
       {file && (
         <div className="flex items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3">

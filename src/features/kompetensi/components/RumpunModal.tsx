@@ -11,6 +11,8 @@ import type { RumpunKompetensi } from "../model/kompetensi";
 interface RumpunModalProps {
   open: boolean;
   rumpun: RumpunKompetensi[];
+  /** Pesan gagal memuat daftar rumpun di halaman induk */
+  loadError?: string | null;
   onClose: () => void;
   /** Dipanggil setelah rumpun ditambah, diubah, atau dihapus */
   onChanged: () => void;
@@ -19,15 +21,24 @@ interface RumpunModalProps {
 /**
  * Kelola rumpun kompetensi langsung dari halaman daftar: tambah, ganti nama
  * (di tempat), dan hapus. Rumpun yang masih berisi kompetensi tidak bisa
- * dihapus — tombolnya mati dan backend juga menolak.
+ * dihapus: tombolnya mati dan backend juga menolak.
  */
-export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalProps) {
+export function RumpunModal({ open, rumpun, loadError = null, onClose, onChanged }: RumpunModalProps) {
   const toast = useToast();
   const [namaBaru, setNamaBaru] = useState("");
   const [editId, setEditId] = useState<string | null>(null);
   const [editNama, setEditNama] = useState("");
+  const [hapusId, setHapusId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // modal tetap terpasang setelah ditutup, jadi sisa error/mode ubah dibuang di sini
+  function tutup() {
+    setError(null);
+    setEditId(null);
+    setHapusId(null);
+    onClose();
+  }
 
   /** Jalankan satu aksi; pesan 422/409 dari backend ditampilkan di atas daftar. */
   async function run(action: () => Promise<void>, success: string) {
@@ -66,13 +77,13 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
   return (
     <Modal
       open={open}
-      onClose={onClose}
+      onClose={tutup}
       size="lg"
       title="Kelola Rumpun Kompetensi"
       description="Rumpun mengelompokkan kompetensi, mis. Plantation & Agronomy atau Human Capital."
       footer={
         <ModalActions>
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={tutup}>
             Tutup
           </Button>
         </ModalActions>
@@ -100,10 +111,33 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
           </Button>
         </form>
 
+        <p className="text-xs text-slate-500">Rumpun hanya bisa dihapus setelah tidak berisi kompetensi.</p>
+
         <ul className="max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
           {rumpun.map((item) => (
             <li key={item.id} className="flex items-center gap-3 px-4 py-2.5">
-              {editId === item.id ? (
+              {hapusId === item.id ? (
+                <>
+                  <p className="min-w-0 flex-1 text-sm text-slate-800">
+                    Hapus <span className="font-medium">{item.nama}</span>?
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (await run(() => deleteRumpun(item.id), `Rumpun "${item.nama}" berhasil dihapus`)) {
+                        setHapusId(null);
+                      }
+                    }}
+                  >
+                    Hapus
+                  </Button>
+                  <Button size="sm" variant="secondary" disabled={busy} onClick={() => setHapusId(null)}>
+                    Batal
+                  </Button>
+                </>
+              ) : editId === item.id ? (
                 <form
                   className="flex flex-1 items-center gap-2"
                   onSubmit={(event) => {
@@ -122,7 +156,7 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
                     type="submit"
                     aria-label="Simpan nama rumpun"
                     disabled={busy}
-                    className="rounded-lg p-2 text-primary-700 hover:bg-primary-50"
+                    className="inline-flex items-center justify-center rounded-lg p-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-primary-700 hover:bg-primary-50"
                   >
                     <Check className="h-4 w-4" />
                   </button>
@@ -131,7 +165,7 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
                     aria-label="Batal ubah nama"
                     disabled={busy}
                     onClick={() => setEditId(null)}
-                    className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+                    className="inline-flex items-center justify-center rounded-lg p-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-slate-500 hover:bg-slate-100"
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -147,10 +181,11 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
                     aria-label={`Ubah nama ${item.nama}`}
                     disabled={busy}
                     onClick={() => {
+                      setHapusId(null);
                       setEditId(item.id);
                       setEditNama(item.nama);
                     }}
-                    className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                    className="inline-flex items-center justify-center rounded-lg p-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
@@ -159,8 +194,11 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
                     aria-label={`Hapus ${item.nama}`}
                     title={item.jumlahKompetensi > 0 ? "Rumpun yang masih berisi kompetensi tidak bisa dihapus" : undefined}
                     disabled={busy || item.jumlahKompetensi > 0}
-                    onClick={() => void run(() => deleteRumpun(item.id), `Rumpun "${item.nama}" berhasil dihapus`)}
-                    className="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+                    onClick={() => {
+                      setEditId(null);
+                      setHapusId(item.id);
+                    }}
+                    className="inline-flex items-center justify-center rounded-lg p-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-slate-500 hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -169,7 +207,9 @@ export function RumpunModal({ open, rumpun, onClose, onChanged }: RumpunModalPro
             </li>
           ))}
           {rumpun.length === 0 && (
-            <li className="px-4 py-6 text-center text-sm text-slate-500">Belum ada rumpun.</li>
+            <li className="px-4 py-6 text-center text-sm text-slate-500">
+              {loadError ? `Daftar rumpun gagal dimuat: ${loadError}` : "Belum ada rumpun."}
+            </li>
           )}
         </ul>
       </div>

@@ -12,7 +12,6 @@ import {
   DataTable,
   defineTableConfig,
   filterList,
-  filterText,
   linkColumn,
   rowNumberColumn,
   useServerDataTable,
@@ -25,8 +24,6 @@ import { formatNumber } from "@/lib/format";
 import { RumpunModal } from "./RumpunModal";
 import { deleteKompetensi, getKompetensiList, getRumpunList } from "../api/kompetensi";
 import type { Kompetensi } from "../model/kompetensi";
-
-/** Jeda mengetik sebelum pencarian dikirim ke backend. */
 
 const col = createDataTableColumnHelper<Kompetensi>();
 
@@ -42,7 +39,6 @@ function buildColumns(startIndex: number, rumpunOptions: FilterOption[], onDelet
       header: "Kode",
       meta: {
         sticky: true,
-        search: { placeholder: "Cari kode..." },
         nowrap: true,
         cellClassName: "font-mono text-xs text-slate-700",
       },
@@ -53,7 +49,6 @@ function buildColumns(startIndex: number, rumpunOptions: FilterOption[], onDelet
       value: (row) => row.nama,
       subtitle: (row) => row.namaEn,
       href: (row) => `/dashboard/kompetensi/${row.id}`,
-      search: { placeholder: "Cari nama kompetensi..." },
       meta: { sticky: true, width: "min-w-64" },
     }),
     col.accessor("rumpun", {
@@ -92,8 +87,6 @@ export function KompetensiList() {
           {
             // kotak cari utama: kode, nama, definisi, skill, atau knowledge
             search,
-            kode: filterText(filters.code),
-            nama: filterText(filters.name),
             rumpunId: filterList(filters.competency_group_id),
             sort,
             direction,
@@ -103,7 +96,6 @@ export function KompetensiList() {
           signal,
         ).then((res) => ({ rows: res.rows, total: res.meta?.total ?? res.rows.length })),
     });
-
 
   const hapus = useDeleteConfirm<Kompetensi>({
     onDelete: (row) => deleteKompetensi(row.id),
@@ -160,16 +152,17 @@ export function KompetensiList() {
           label="Rumpun Kompetensi"
           value={rumpun.data ? formatNumber(daftarRumpun.length) : "-"}
           icon={Layers}
+          loading={rumpun.loading}
         />
         <SummaryStatCard
           label="Total Kompetensi"
           value={rumpun.data ? formatNumber(totalKompetensi) : "-"}
           icon={Target}
+          loading={rumpun.loading}
         />
       </div>
 
       {rumpun.error && <Alert tone="error">Gagal memuat rumpun: {rumpun.error}</Alert>}
-
 
       <DataTable
         config={config}
@@ -206,6 +199,7 @@ export function KompetensiList() {
       <RumpunModal
         open={kelolaRumpun}
         rumpun={daftarRumpun}
+        loadError={rumpun.error}
         onClose={() => setKelolaRumpun(false)}
         onChanged={() => {
           rumpun.refresh();
