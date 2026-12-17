@@ -236,7 +236,7 @@ function BarisEntity({
             )}
           </>
         ) : (
-          <span className="text-slate-300">–</span>
+          <span className="text-slate-500">–</span>
         )}
       </td>
       <td className="px-3 py-1.5">
@@ -246,6 +246,7 @@ function BarisEntity({
             variant="ghost"
             size="sm"
             icon={Eye}
+            aria-label={`Lihat / ubah anggaran ${entity.name}`}
           >
             Lihat / ubah
           </ButtonLink>
@@ -254,6 +255,7 @@ function BarisEntity({
               variant="ghost"
               size="sm"
               icon={LockOpen}
+              aria-label={`Buka ulang pengisian ${entity.name}`}
               onClick={() => onBukaUlang(entity)}
             >
               Buka ulang
@@ -264,6 +266,7 @@ function BarisEntity({
               variant="ghost"
               size="sm"
               icon={Undo2}
+              aria-label={`Cabut perpanjangan ${entity.name}`}
               onClick={() => onCabut(entity)}
             >
               Cabut
@@ -318,14 +321,15 @@ function StatusPeriode({
           : null;
 
   return (
-    <div
-      title={
-        item.period_status === "EXTENDED" ? item.extension?.reason : undefined
-      }
-    >
+    <div>
       <Badge tone={tone}>{label}</Badge>
       {keterangan && (
         <span className="mt-1 block text-xs text-slate-500">{keterangan}</span>
+      )}
+      {item.period_status === "EXTENDED" && item.extension?.reason && (
+        <span className="mt-0.5 block max-w-56 text-xs text-slate-500">
+          Alasan: {item.extension.reason}
+        </span>
       )}
     </div>
   );

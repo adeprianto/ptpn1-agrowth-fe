@@ -190,20 +190,17 @@ function KonsolidasiIsi() {
         periode={tampil?.periode ?? null}
         error={error}
         onChanged={muatUlang}
+        onCabut={setDicabut}
       />
 
       {/* Ringkasan ---------------------------------------------------------- */}
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4",
-          loading && !summary && "opacity-60",
-        )}
-      >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryStatCard
           label={`Total Konsolidasi ${tahun}`}
           value={summary ? formatRupiah(summary.totals.all) : "-"}
           hint="Semua entity, LPP + Non-LPP"
           icon={Wallet}
+          loading={loading && !summary}
           footer={perbandingan(
             summary?.totals.all ?? null,
             summary?.previous_totals.all ?? null,
@@ -214,6 +211,7 @@ function KonsolidasiIsi() {
           value={summary ? formatRupiah(summary.totals.lpp) : "-"}
           hint="Penyelenggara LPP"
           icon={Landmark}
+          loading={loading && !summary}
           footer={perbandingan(
             summary?.totals.lpp ?? null,
             summary?.previous_totals.lpp ?? null,
@@ -224,6 +222,7 @@ function KonsolidasiIsi() {
           value={summary ? formatRupiah(summary.totals.non_lpp) : "-"}
           hint="Non-LPP atau tanpa penyelenggara"
           icon={Banknote}
+          loading={loading && !summary}
           footer={perbandingan(
             summary?.totals.non_lpp ?? null,
             summary?.previous_totals.non_lpp ?? null,
@@ -242,6 +241,7 @@ function KonsolidasiIsi() {
               : undefined
           }
           icon={ClipboardCheck}
+          loading={loading && !summary}
         />
       </div>
 

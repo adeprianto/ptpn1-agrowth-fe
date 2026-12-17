@@ -97,7 +97,6 @@ export default function RealisasiRkap() {
       ? (penanggungOptions[0]?.label ?? user.officeName)
       : user.officeName;
 
-
   const kelompok = (["PSDM", "NON_PSDM"] as RkapGroup[]).map((group) => ({
     group,
     rows: data?.categories.filter((kategori) => kategori.group === group) ?? [],
@@ -189,30 +188,34 @@ export default function RealisasiRkap() {
         <p className="mb-2 text-sm font-medium text-slate-500">
           {namaPenanggung} · {namaPeriode}
         </p>
-        <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4", loading && "opacity-60")}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <SummaryStatCard
             label="Total Realisasi Biaya"
             value={totals ? formatRupiah(totals.realized) : "-"}
             hint={totals?.budget ? `dari anggaran ${formatRupiah(totals.budget)}` : undefined}
             icon={Wallet}
+            loading={loading}
           />
           <SummaryStatCard
             label="Total Jam Pembelajaran"
             value={totals ? `${formatNumber(totals.learning_hours)} Jam` : "-"}
             hint="Jam-orang seluruh keikutsertaan"
             icon={Clock}
+            loading={loading}
           />
           <SummaryStatCard
             label="Total Keikutsertaan"
             value={totals ? `${formatNumber(totals.participations)} Peserta` : "-"}
             hint="Dihitung setiap kali ikut kegiatan"
             icon={Users}
+            loading={loading}
           />
           <SummaryStatCard
             label="Karyawan Terlibat"
             value={totals ? `${formatNumber(totals.unique_employees)} Orang` : "-"}
             hint="Satu orang dihitung sekali"
             icon={UserCheck}
+            loading={loading}
           />
         </div>
       </div>

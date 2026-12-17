@@ -2,22 +2,13 @@
 
 import { useState } from "react";
 import { CalendarClock, Pencil, Undo2 } from "lucide-react";
-import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  CardHeader,
-  Skeleton,
-  useToast,
-} from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Skeleton } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import type {
+  RkapBudgetEntity,
   RkapBudgetExtension,
   RkapBudgetPeriod,
 } from "@/types/api/rkap-budget";
-import { hapusPerpanjangan } from "../api/anggaranApi";
 import { STATUS_PERIODE, formatWaktu } from "../model/anggaran";
 import { PeriodeModal } from "./PeriodeModal";
 import { PerpanjanganModal } from "./PerpanjanganModal";
@@ -26,9 +17,12 @@ interface PeriodePengisianCardProps {
   tahun: number;
   /** null selama memuat */
   periode: RkapBudgetPeriod | null;
+  /** Pesan error-nya sudah ditampilkan halaman; di sini hanya menghentikan skeleton */
   error?: string | null;
   /** Dipanggil setelah periode / perpanjangan berubah, supaya halaman memuat ulang */
   onChanged: () => void;
+  /** Konfirmasi cabut ditangani halaman, sama dengan tombol Cabut di tabel per entity */
+  onCabut: (entity: RkapBudgetEntity) => void;
 }
 
 /**
@@ -41,12 +35,10 @@ export function PeriodePengisianCard({
   periode,
   error,
   onChanged,
+  onCabut,
 }: PeriodePengisianCardProps) {
-  const toast = useToast();
   const [aturPeriode, setAturPeriode] = useState(false);
   const [diubah, setDiubah] = useState<RkapBudgetExtension | null>(null);
-  const [dicabut, setDicabut] = useState<RkapBudgetExtension | null>(null);
-  const [mencabut, setMencabut] = useState(false);
 
   const status = periode ? STATUS_PERIODE[periode.status] : null;
 
@@ -54,22 +46,6 @@ export function PeriodePengisianCard({
     setAturPeriode(false);
     setDiubah(null);
     onChanged();
-  }
-
-  async function cabut() {
-    if (!dicabut) return;
-    setMencabut(true);
-
-    try {
-      await hapusPerpanjangan(tahun, dicabut.entity.id);
-      toast.success(`Perpanjangan ${dicabut.entity.name} dicabut`);
-      setDicabut(null);
-      onChanged();
-    } catch (caught) {
-      toast.error("Gagal mencabut perpanjangan", (caught as Error).message);
-    } finally {
-      setMencabut(false);
-    }
   }
 
   return (
@@ -96,8 +72,8 @@ export function PeriodePengisianCard({
       />
 
       <div className="mt-4">
-        {error && (
-          <Alert tone="error">Gagal memuat periode pengisian: {error}</Alert>
+        {!periode && error && (
+          <p className="text-sm text-slate-500">Periode pengisian belum bisa ditampilkan.</p>
         )}
         {!periode && !error && <Skeleton className="h-24 rounded-xl" />}
 
@@ -164,6 +140,7 @@ export function PeriodePengisianCard({
                           variant="ghost"
                           size="sm"
                           icon={Pencil}
+                          aria-label={`Ubah perpanjangan ${item.entity.name}`}
                           onClick={() => setDiubah(item)}
                         >
                           Ubah
@@ -172,7 +149,8 @@ export function PeriodePengisianCard({
                           variant="ghost"
                           size="sm"
                           icon={Undo2}
-                          onClick={() => setDicabut(item)}
+                          aria-label={`Cabut perpanjangan ${item.entity.name}`}
+                          onClick={() => onCabut(item.entity)}
                         >
                           Cabut
                         </Button>
@@ -200,18 +178,6 @@ export function PeriodePengisianCard({
         perpanjangan={diubah}
         onClose={() => setDiubah(null)}
         onSaved={selesai}
-      />
-
-      <ConfirmDialog
-        open={dicabut !== null}
-        title={`Cabut perpanjangan ${dicabut?.entity.name ?? ""}?`}
-        description={`${dicabut?.entity.name ?? "Regional"} tidak bisa lagi mengubah anggaran ${tahun} kecuali periode pengisian masih dibuka.`}
-        confirmLabel="Cabut"
-        cancelLabel="Batal"
-        variant="danger"
-        loading={mencabut}
-        onConfirm={cabut}
-        onCancel={() => setDicabut(null)}
       />
     </Card>
   );

@@ -70,7 +70,7 @@ function lembarKey(sheet: RkapBudgetSheet | null): string {
 /**
  * Halaman Anggaran RKAP: isian anggaran LPP dan Non-LPP per kategori RKAP ×
  * bulan untuk Head Office dan Regional. Total setahun = jumlah 12 bulan;
- * nantinya (Fase 2) dipakai sebagai kolom Anggaran / Sisa di Realisasi RKAP.
+ * dipakai sebagai kolom Anggaran / Sisa di Realisasi RKAP.
  *
  * Akses: admin (HO) memilih entity mana pun dan bisa mengubah kapan saja;
  * Regional hanya miliknya sendiri dan hanya selama periode pengisian atau
@@ -272,7 +272,7 @@ function AnggaranRkapIsi() {
 
       <PageHeader
         title="Anggaran RKAP"
-        description="Anggaran LPP dan Non-LPP per bulan untuk setiap kategori RKAP. Total setahun adalah jumlah 12 bulan, dan nantinya dikurangi realisasi di halaman Realisasi RKAP."
+        description="Anggaran LPP dan Non-LPP per bulan untuk setiap kategori RKAP. Total setahun adalah jumlah 12 bulan, dan menjadi kolom Anggaran dan Sisa Anggaran di halaman Realisasi RKAP."
         action={
           sheet &&
           editable && (
@@ -364,12 +364,7 @@ function AnggaranRkapIsi() {
       )}
 
       {/* Ringkasan ---------------------------------------------------------- */}
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-4 sm:grid-cols-3",
-          loading && !sheet && "opacity-60",
-        )}
-      >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <SummaryStatCard
           label={`Total Anggaran ${filter.tahun}`}
           value={total ? formatRupiah(total.all) : "-"}
@@ -379,6 +374,7 @@ function AnggaranRkapIsi() {
               : "Gabungan LPP dan Non-LPP"
           }
           icon={Wallet}
+          loading={loading && !sheet}
           footer={perbandingan(
             total?.all ?? null,
             sheet?.previous.totals.all ?? null,
@@ -389,6 +385,7 @@ function AnggaranRkapIsi() {
           value={total ? formatRupiah(total.lpp) : "-"}
           hint={terisi ? `${terisi.lpp}/${selPerJenis} sel terisi` : undefined}
           icon={Landmark}
+          loading={loading && !sheet}
           footer={perbandingan(
             total?.lpp ?? null,
             sheet?.previous.totals.lpp ?? null,
@@ -401,6 +398,7 @@ function AnggaranRkapIsi() {
             terisi ? `${terisi.nonLpp}/${selPerJenis} sel terisi` : undefined
           }
           icon={Banknote}
+          loading={loading && !sheet}
           footer={perbandingan(
             total?.nonLpp ?? null,
             sheet?.previous.totals.non_lpp ?? null,
@@ -427,28 +425,30 @@ function AnggaranRkapIsi() {
         />
         <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <TabBar tabs={tabs} value={jenis} onChange={setJenis} />
-          <label
-            className={cn(
-              "flex items-center gap-2 text-sm",
-              adaDataLalu
-                ? "cursor-pointer text-slate-700"
-                : "cursor-not-allowed text-slate-400",
+          <div className="flex flex-col gap-1 lg:items-end">
+            <label
+              className={cn(
+                "flex items-center gap-2 text-sm",
+                adaDataLalu
+                  ? "cursor-pointer text-slate-700"
+                  : "cursor-not-allowed text-slate-400",
+              )}
+            >
+              <input
+                type="checkbox"
+                className="h-4 w-4 cursor-pointer rounded accent-primary-600 disabled:cursor-not-allowed"
+                checked={bandingkan}
+                disabled={!adaDataLalu}
+                onChange={(event) => setBandingkanAktif(event.target.checked)}
+              />
+              Bandingkan dengan anggaran {tahunLalu}
+            </label>
+            {sheet && !adaDataLalu && (
+              <p className="text-xs text-slate-500">
+                Belum ada anggaran {tahunLalu} untuk dibandingkan.
+              </p>
             )}
-            title={
-              sheet && !adaDataLalu
-                ? `Belum ada anggaran ${tahunLalu} untuk dibandingkan`
-                : undefined
-            }
-          >
-            <input
-              type="checkbox"
-              className="h-4 w-4 cursor-pointer rounded accent-primary-600 disabled:cursor-not-allowed"
-              checked={bandingkan}
-              disabled={!adaDataLalu}
-              onChange={(event) => setBandingkanAktif(event.target.checked)}
-            />
-            Bandingkan dengan anggaran {tahunLalu}
-          </label>
+          </div>
         </div>
         {jenis === "all" ? (
           <p className="mt-3 text-xs text-slate-500">

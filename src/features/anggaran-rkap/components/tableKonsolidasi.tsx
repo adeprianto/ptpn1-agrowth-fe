@@ -17,7 +17,7 @@ export const NUM_CELL = "whitespace-nowrap px-3 py-2.5 text-right tabular-nums";
 
 export function Angka({ value }: { value: number | null }) {
   return value === null ? (
-    <span className="text-slate-300">-</span>
+    <span className="text-slate-500">-</span>
   ) : (
     <>{formatNumber(value)}</>
   );
@@ -33,7 +33,7 @@ export function SelisihCell({
   if (perbandingan.status === "kosong") {
     return (
       <td className={cn(NUM_CELL, className)}>
-        <span className="text-slate-300">-</span>
+        <span className="text-slate-500">-</span>
       </td>
     );
   }
