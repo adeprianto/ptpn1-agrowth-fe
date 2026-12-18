@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
@@ -45,9 +45,17 @@ interface LaporanDetailProps {
 }
 
 export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
-  const laporan = useAsyncData((signal) => getTrainingRealizationDetail(laporanId, signal), {
+  const query = useAsyncData((signal) => getTrainingRealizationDetail(laporanId, signal), {
     deps: [laporanId],
   });
+  // Saat dimuat ulang setelah "Simpan Peserta", data lama (laporan yang sama) tetap
+  // tampil supaya halaman tidak kosong sejenak dan posisi gulir tidak hilang.
+  const [terakhir, setTerakhir] = useState({ id: laporanId, data: query.data });
+  if (query.data && query.data !== terakhir.data) setTerakhir({ id: laporanId, data: query.data });
+  const laporan = {
+    ...query,
+    data: query.data ?? (query.loading && terakhir.id === laporanId ? terakhir.data : null),
+  };
 
   const trainingId = laporan.data?.trainingId;
   const pelatihan = useAsyncData((signal) => getTraining(trainingId as string, signal), {
@@ -193,12 +201,8 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
           {/* 5. Peserta & biaya riil */}
           <Card padding="roomy">
             <CardHeader
-              title={
-                <span className="flex items-center gap-2">
-                  Informasi Peserta & Alokasi Biaya Riil
-                  <Badge tone="emerald">{formatNumber(form.peserta.length)} Peserta</Badge>
-                </span>
-              }
+              title="Informasi Peserta & Alokasi Biaya Riil"
+              action={<Badge tone="emerald">{formatNumber(form.peserta.length)} Peserta</Badge>}
             />
             <div className="mt-5">
               <PesertaBiayaTable

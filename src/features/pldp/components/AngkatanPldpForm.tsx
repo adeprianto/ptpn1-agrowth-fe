@@ -222,7 +222,7 @@ export default function AngkatanPldpForm({
       ? "Pilih bidang dulu, nomor angkatan terisi otomatis"
       : saran
         ? saran.terakhir === null
-          ? "Belum ada angkatan sebelumnya — dimulai dari 1"
+          ? "Belum ada angkatan sebelumnya, jadi dimulai dari 1"
           : `Angkatan terakhir: ${saran.terakhir}. Terisi otomatis, tetap bisa diubah.`
         : undefined;
 
@@ -392,7 +392,7 @@ export default function AngkatanPldpForm({
   const programOptions =
     programs.data?.map((program) => ({
       value: program.id,
-      label: `${program.kode} — ${program.nama}`,
+      label: `${program.kode} · ${program.nama}`,
     })) ?? [];
 
   return (
@@ -738,6 +738,7 @@ export default function AngkatanPldpForm({
           title={
             <span className="flex items-center gap-2">
               Pilih Peserta
+              {/* spasi: tanpa ini nama heading menempel jadi "Peserta2 Dipilih" */}{" "}
               <Badge tone="emerald">{jumlahPeserta} Dipilih</Badge>
             </span>
           }
@@ -779,11 +780,11 @@ export default function AngkatanPldpForm({
         <CardHeader
           title={
             <span className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-slate-500" />
+              <Users aria-hidden className="h-5 w-5 text-slate-500" />
               Daftar Peserta Angkatan
-              <Badge tone="emerald">{jumlahPeserta} Peserta</Badge>
             </span>
           }
+          action={<Badge tone="emerald">{jumlahPeserta} Peserta</Badge>}
           description="Jabatan dan penempatan yang tampil adalah posisi peserta saat ini"
         />
 

@@ -142,6 +142,12 @@ export default function PldpList() {
       {programs.error && (
         <Alert tone="error">Gagal memuat program: {programs.error}</Alert>
       )}
+      {ringkasanData.error && (
+        <Alert tone="error">Gagal memuat ringkasan: {ringkasanData.error}</Alert>
+      )}
+      {options.error && (
+        <Alert tone="error">Gagal memuat pilihan filter: {options.error}</Alert>
+      )}
 
       <div className="overflow-x-auto">
         <TabBar
@@ -164,6 +170,7 @@ export default function PldpList() {
             label="Jumlah Angkatan"
             value={ringkasan ? formatNumber(ringkasan.jumlahAngkatan) : "-"}
             icon={Layers}
+            loading={ringkasanData.loading}
           />
           <SummaryStatCard
             label="Total Keikutsertaan"
@@ -172,8 +179,9 @@ export default function PldpList() {
                 ? `${formatNumber(ringkasan.jumlahPeserta)} Peserta`
                 : "-"
             }
-            // hint="Dihitung setiap kali ikut angkatan"
+            hint="Dihitung setiap kali ikut angkatan"
             icon={Users}
+            loading={ringkasanData.loading}
           />
           <SummaryStatCard
             label="Karyawan Terlibat"
@@ -182,24 +190,26 @@ export default function PldpList() {
                 ? `${formatNumber(ringkasan.jumlahKaryawan)} Orang`
                 : "-"
             }
-            // hint="Satu orang dihitung sekali"
+            hint="Satu orang dihitung sekali"
             icon={UserCheck}
+            loading={ringkasanData.loading}
           />
           <SummaryStatCard
             label="Total Biaya Program"
             value={ringkasan ? formatRupiah(ringkasan.totalBiaya) : "-"}
             icon={Wallet}
+            loading={ringkasanData.loading}
           />
         </div>
       </div>
-
-      {error && <Alert tone="error">Gagal memuat data angkatan: {error}</Alert>}
 
       <AngkatanPldpTable
         rows={rows}
         rowCount={total}
         tableState={tableState}
         loading={loading}
+        error={error}
+        onRetry={refresh}
         startIndex={startIndex}
         options={options.data}
         onDelete={hapus.ask}

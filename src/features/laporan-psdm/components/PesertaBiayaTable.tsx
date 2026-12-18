@@ -37,7 +37,12 @@ interface PesertaBiayaTableProps {
   disabled?: boolean;
   /** Hanya tampil (halaman detail): biaya berupa teks dan tanpa tombol hapus */
   readOnly?: boolean;
+  /** Biaya pelatihan per orang belum final (dibagi ulang backend saat disimpan): ditandai "±" */
+  biayaPerkiraan?: boolean;
 }
+
+/** Tanda "±" di depan nominal untuk biaya yang belum final */
+const kiraan = (aktif: boolean, teks: string) => (aktif ? `± ${teks}` : teks);
 
 /**
  * Tabel peserta terpilih beserta rincian biayanya. Biaya perjalanan dinas
@@ -55,6 +60,7 @@ export function PesertaBiayaTable({
   onRemove,
   disabled = false,
   readOnly = false,
+  biayaPerkiraan = false,
 }: PesertaBiayaTableProps) {
   const jumlahPeserta = peserta.length;
 
@@ -132,9 +138,9 @@ export function PesertaBiayaTable({
         }),
         col.display({
           id: "biayaPelatihan",
-          header: "Biaya Pelatihan",
+          header: biayaPerkiraan ? "Biaya Pelatihan (perkiraan)" : "Biaya Pelatihan",
           meta: { align: "right", nowrap: true, cellClassName: "text-slate-700" },
-          cell: ({ row }) => formatRupiah(biayaPelatihanOf(row.index)),
+          cell: ({ row }) => kiraan(biayaPerkiraan, formatRupiah(biayaPelatihanOf(row.index))),
         }),
         costColumn("biayaTransport", "Transport"),
         costColumn("biayaPerDiem", "Per Diem"),
@@ -151,10 +157,10 @@ export function PesertaBiayaTable({
         }),
         col.display({
           id: "total",
-          header: "Total Biaya",
+          header: biayaPerkiraan ? "Total Biaya (perkiraan)" : "Total Biaya",
           meta: { align: "right", nowrap: true, cellClassName: "font-semibold text-slate-800" },
           cell: ({ row }) =>
-            formatRupiah(participantTotalCost(row.original, biayaPelatihanOf(row.index))),
+            kiraan(biayaPerkiraan, formatRupiah(participantTotalCost(row.original, biayaPelatihanOf(row.index)))),
         }),
         // tombol keluarkan peserta hanya ada di form, bukan di halaman detail
         ...(readOnly
@@ -179,7 +185,7 @@ export function PesertaBiayaTable({
             ]),
       ]),
     });
-  }, [jenisBiaya, biayaPelatihan, jumlahPeserta, onCostChange, onRemove, disabled, readOnly]);
+  }, [jenisBiaya, biayaPelatihan, jumlahPeserta, onCostChange, onRemove, disabled, readOnly, biayaPerkiraan]);
 
   const totalSemua = peserta.reduce(
     (jumlah, item, index) =>
@@ -193,8 +199,10 @@ export function PesertaBiayaTable({
       <DataTable config={config} data={peserta} />
 
       <div className="flex items-center justify-end gap-3 rounded-xl bg-primary-50 px-4 py-3 text-sm">
-        <span className="text-slate-600">Total biaya seluruh peserta</span>
-        <span className="text-base font-bold text-primary-800">{formatRupiah(totalSemua)}</span>
+        <span className="text-slate-600">
+          Total biaya seluruh peserta{biayaPerkiraan ? " (perkiraan)" : ""}
+        </span>
+        <span className="text-base font-bold text-primary-800">{kiraan(biayaPerkiraan, formatRupiah(totalSemua))}</span>
       </div>
     </div>
   );

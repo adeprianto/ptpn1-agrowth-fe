@@ -117,7 +117,7 @@ function NamaPeserta({ peserta, tabBaru }: { peserta: PesertaPldp; tabBaru: bool
   const label = peserta.nama ? (
     <span className="font-medium text-slate-800">{peserta.nama}</span>
   ) : (
-    <span className="italic text-slate-400">Nama belum diisi</span>
+    <span className="italic text-slate-500">Nama belum diisi</span>
   );
   const nama = href ? (
     <Link

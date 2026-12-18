@@ -103,7 +103,7 @@ export function AngkatanPldpDetail({ angkatanId }: { angkatanId: string }) {
   });
 
   const today = todayIso();
-  const judul = data ? `${data.programKode} — ${data.label}${data.bidang ? ` ${data.bidangLabel}` : ""}` : "Detail Angkatan";
+  const judul = data ? `${data.programKode} · ${data.label}${data.bidang ? ` ${data.bidangLabel}` : ""}` : "Detail Angkatan";
   const tidakTerdaftar = data?.peserta.filter((peserta) => peserta.pegawaiId === null).length ?? 0;
 
   return (
@@ -141,12 +141,8 @@ export function AngkatanPldpDetail({ angkatanId }: { angkatanId: string }) {
           {/* 1. Informasi angkatan */}
           <Card padding="roomy">
             <CardHeader
-              title={
-                <span className="flex items-center gap-2">
-                  Informasi Angkatan
-                  <Badge tone={programTone(data.programId)}>{data.programKode}</Badge>
-                </span>
-              }
+              title="Informasi Angkatan"
+              action={<Badge tone={programTone(data.programId)}>{data.programKode}</Badge>}
             />
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               <Info label="Program">{data.programNama}</Info>
@@ -207,12 +203,8 @@ export function AngkatanPldpDetail({ angkatanId }: { angkatanId: string }) {
           {/* 4. Peserta */}
           <Card padding="roomy">
             <CardHeader
-              title={
-                <span className="flex items-center gap-2">
-                  Peserta
-                  <Badge tone="emerald">{formatNumber(data.peserta.length)} Peserta</Badge>
-                </span>
-              }
+              title="Peserta"
+              action={<Badge tone="emerald">{formatNumber(data.peserta.length)} Peserta</Badge>}
               description="Jabatan dan penempatan yang tampil adalah posisi peserta saat ini"
             />
             {tidakTerdaftar > 0 && (

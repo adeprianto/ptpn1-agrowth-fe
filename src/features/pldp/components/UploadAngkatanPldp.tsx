@@ -336,7 +336,7 @@ function UploadPreview({
       {summary.errors > 0 ? (
         <Alert
           tone="error"
-          title={`${formatNumber(summary.errors)} error — perbaiki file lalu unggah ulang. Data belum bisa disimpan.`}
+          title={`${formatNumber(summary.errors)} error. Perbaiki file lalu unggah ulang. Data belum bisa disimpan.`}
         >
           <IssueList issues={preview.errors} />
           <div className="mt-2">

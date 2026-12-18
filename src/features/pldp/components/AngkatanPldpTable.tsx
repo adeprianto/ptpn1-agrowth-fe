@@ -175,6 +175,8 @@ interface AngkatanPldpTableProps extends AngkatanPldpTableOptions {
   rowCount: number;
   tableState: DataTableState;
   loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export function AngkatanPldpTable({
@@ -182,6 +184,8 @@ export function AngkatanPldpTable({
   rowCount,
   tableState,
   loading = false,
+  error,
+  onRetry,
   startIndex,
   options,
   onDelete,
@@ -199,6 +203,8 @@ export function AngkatanPldpTable({
       rowCount={rowCount}
       tableState={tableState}
       loading={loading}
+      error={error}
+      onRetry={onRetry}
     />
   );
 }

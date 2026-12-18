@@ -759,6 +759,7 @@ export default function LaporanPsdmForm({
           title={
             <span className="flex items-center gap-2">
               Karyawan Peserta Pelatihan
+              {/* spasi: tanpa ini nama heading menempel jadi "Pelatihan2 Dipilih" */}{" "}
               <Badge tone="emerald">{values.peserta.length} Dipilih</Badge>
             </span>
           }
@@ -810,14 +811,8 @@ export default function LaporanPsdmForm({
       {/* 6. Informasi Peserta & Alokasi Biaya Riil --------------------------- */}
       <Card padding="roomy">
         <CardHeader
-          title={
-            <span className="flex items-center gap-2">
-              Informasi Peserta & Alokasi Biaya Riil
-              <Badge tone="emerald">
-                {values.peserta.length} Peserta Terpilih
-              </Badge>
-            </span>
-          }
+          title="Informasi Peserta & Alokasi Biaya Riil"
+          action={<Badge tone="emerald">{values.peserta.length} Peserta Terpilih</Badge>}
           description="Isi biaya perjalanan dinas (transport, per diem, penginapan) untuk tiap peserta"
         />
 

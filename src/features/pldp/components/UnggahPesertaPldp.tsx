@@ -53,7 +53,7 @@ export function UnggahPesertaPldp({ onImport }: UnggahPesertaPldpProps) {
           <p>
             Unduh template, isi satu peserta per baris (<b>No SAP</b> wajib), lalu unggah kembali.
             Peserta dari file akan <b>ditambahkan</b> ke daftar yang sudah ada. No SAP yang belum
-            ada di data karyawan disimpan sebagai <b>peserta belum terdaftar</b> — untuk mereka{" "}
+            ada di data karyawan disimpan sebagai <b>peserta belum terdaftar</b>. Untuk mereka{" "}
             <b>Nama</b> wajib diisi, sedangkan Regional, Jabatan, dan Level BOD boleh dilengkapi
             nanti.
           </p>

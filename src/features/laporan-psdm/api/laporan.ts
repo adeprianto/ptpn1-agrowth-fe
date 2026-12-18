@@ -25,7 +25,7 @@ export interface LaporanQuery {
   perPage?: number;
 }
 
-/** GET /api/training-realizations — daftar laporan, terbaru lebih dulu */
+/** GET /api/training-realizations: daftar laporan, terbaru lebih dulu */
 export async function getTrainingRealizationList(query: LaporanQuery = {}, signal?: AbortSignal) {
   const { data, meta } = await apiGet<TrainingRealizationResource[]>(
     "/api/training-realizations",
@@ -42,7 +42,7 @@ export async function getTrainingRealizationList(query: LaporanQuery = {}, signa
 }
 
 /**
- * GET /api/training-realizations/summary — angka di kartu ringkasan,
+ * GET /api/training-realizations/summary: angka di kartu ringkasan,
  * hanya untuk jenis pengembangan SDM dan kategori RKAP milik halaman `section`.
  */
 export async function getTrainingRealizationSummary(section: LaporanSection, signal?: AbortSignal) {
@@ -80,7 +80,7 @@ function jumlahkan(rows: TrainingRealizationCategorySummary[]): RingkasanKategor
 }
 
 /**
- * GET /api/training-realizations/summary?with_categories=1 — angka seluruh
+ * GET /api/training-realizations/summary?with_categories=1: angka seluruh
  * kartu hub PSDM sekaligus. `untuk(section)` merangkum angka satu halaman
  * dengan saringan yang sama dengan halamannya (kategori pembiayaan).
  */
@@ -112,7 +112,7 @@ export async function getRingkasanPerKategori(semua: LaporanSection, signal?: Ab
 }
 
 /**
- * GET /api/training-realizations/{id} — dipakai form ubah dan halaman detail.
+ * GET /api/training-realizations/{id}: dipakai form ubah dan halaman detail.
  * Selain isian form, `trainingId` ikut dikembalikan untuk memuat rincian pelatihannya.
  */
 export async function getTrainingRealizationDetail(
@@ -158,7 +158,7 @@ export async function getTrainingRealizationDetail(
 }
 
 /**
- * GET /api/training-realizations/cost-allocations — pilihan Alokasi Biaya:
+ * GET /api/training-realizations/cost-allocations: pilihan Alokasi Biaya:
  * Head Office lalu seluruh Regional (tidak dibatasi cakupan akun).
  */
 export async function getCostAllocationOptions(signal?: AbortSignal): Promise<SelectOption[]> {
@@ -179,7 +179,7 @@ export interface EntityKolom {
 }
 
 /**
- * Kolom peserta per entity: Head Office lalu seluruh Regional — sama dengan
+ * Kolom peserta per entity: Head Office lalu seluruh Regional, sama dengan
  * pilihan Alokasi Biaya, jadi memakai endpoint yang sama.
  */
 export async function getEntityKolom(signal?: AbortSignal): Promise<EntityKolom[]> {
@@ -196,7 +196,7 @@ export async function getEntityKolom(signal?: AbortSignal): Promise<EntityKolom[
 }
 
 /**
- * POST /api/training-realizations — laporan + seluruh peserta sekaligus.
+ * POST /api/training-realizations: laporan + seluruh peserta sekaligus.
  * `kodeFinancing` = financing halaman tempat laporan dibuat, mis. "PSDM-BODBOC".
  */
 export async function createTrainingRealization(
@@ -211,7 +211,7 @@ export async function createTrainingRealization(
 }
 
 /**
- * PUT /api/training-realizations/{id} — peserta lama diganti daftar yang baru.
+ * PUT /api/training-realizations/{id}: peserta lama diganti daftar yang baru.
  * `kodeFinancing` hanya dipakai backend untuk admin; kosong = financing tetap.
  * `versi` = updated_at saat form dimuat: 409 kalau laporan sudah diubah orang lain.
  */
@@ -229,7 +229,7 @@ export async function updateTrainingRealization(
   });
 }
 
-/** DELETE /api/training-realizations/{id} — pesertanya ikut terhapus */
+/** DELETE /api/training-realizations/{id}: pesertanya ikut terhapus */
 export async function deleteTrainingRealization(id: string) {
   await apiDelete(`/api/training-realizations/${id}`);
 }
