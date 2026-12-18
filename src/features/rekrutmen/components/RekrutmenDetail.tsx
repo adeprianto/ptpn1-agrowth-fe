@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import {
   ListOrdered,
   Pencil,
@@ -21,6 +21,7 @@ import {
   Card,
   CardHeader,
   EmptyState,
+  StaticValue,
   useToast,
 } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
@@ -48,6 +49,18 @@ import {
  * tabel tahapan seleksi. Tahapan ditambah, diubah, dihapus, dan diurutkan
  * di halaman ini.
  */
+/** Satu nilai hanya-baca di dalam `<dl>`: tampilannya sama dengan label isian form. */
+function Info({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={className}>
+      <dt className="mb-1.5 text-sm font-medium text-slate-700">{label}</dt>
+      <dd>
+        <StaticValue>{children}</StaticValue>
+      </dd>
+    </div>
+  );
+}
+
 export function RekrutmenDetail({ programId }: { programId: string }) {
   return (
     <KhususHeadOffice modul="Rekrutmen">
@@ -167,16 +180,6 @@ function RekrutmenDetailContent({ programId }: { programId: string }) {
 
       <PageHeader
         title={data.nama}
-        description={[
-          `Tahun ${data.tahun}`,
-          `Bidang ${data.bidangLabel ?? "belum diisi"}`,
-          `Entitas tujuan ${data.entitas ?? "belum diisi"}`,
-          data.vendor ? `Vendor ${data.vendor}` : null,
-          `Dibebankan ke ${data.bebanEntity ?? "Head Office"}`,
-          data.keterangan,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
         action={
           <Button
             size="lg"
@@ -225,6 +228,23 @@ function RekrutmenDetailContent({ programId }: { programId: string }) {
           }
         />
       </div>
+
+      {/* sebelumnya dirangkai jadi satu baris deskripsi; dipisah supaya mudah dipindai, sama dengan detail Assessment */}
+      <Card padding="roomy">
+        <CardHeader title="Informasi Program" />
+        <dl className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <Info label="Tahun">{data.tahun}</Info>
+          <Info label="Bidang">{data.bidangLabel ?? "Belum diisi"}</Info>
+          <Info label="Entitas Tujuan">{data.entitas ?? "Belum diisi"}</Info>
+          <Info label="Vendor">{data.vendor ?? "-"}</Info>
+          <Info label="Dibebankan ke">{data.bebanEntity ?? "Head Office"}</Info>
+          {data.keterangan && (
+            <Info label="Keterangan" className="sm:col-span-2 lg:col-span-3">
+              <span className="whitespace-pre-line">{data.keterangan}</span>
+            </Info>
+          )}
+        </dl>
+      </Card>
 
       {data.tahapan.length === 0 ? (
         <Card padding="roomy">

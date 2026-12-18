@@ -15,7 +15,14 @@ function singkat(value: number) {
 export function BiayaBulananChart({ data }: { data: RingkasanAssessment["perBulan"] }) {
   return (
     <ResponsiveContainer width="100%" height={220}>
-      <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+      <BarChart
+        data={data}
+        margin={{ top: 8, right: 8, bottom: 0, left: 0 }}
+        // nama dan isi grafik untuk pembaca layar (svg-nya role="application")
+        title="Biaya assessment per bulan"
+        aria-label="Grafik biaya assessment per bulan"
+        desc={data.filter((row) => row.biaya > 0).map((row) => `${row.label}: ${formatRupiah(row.biaya)}`).join("; ")}
+      >
         <CartesianGrid vertical={false} stroke="#e2e8f0" />
         <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#64748b" }} axisLine={false} tickLine={false} />
         <YAxis

@@ -42,7 +42,7 @@ function TombolUrut({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-6 w-6 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+      className="flex h-6 w-6 items-center justify-center rounded-md text-slate-500 pointer-coarse:h-11 pointer-coarse:w-11 hover:bg-slate-100 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
     >
       {children}
     </button>
@@ -80,7 +80,7 @@ export function TahapanTable({ tahapan, busy = false, onMove, onEdit, onDelete }
                   <span className="w-5 text-right font-medium tabular-nums text-slate-700">
                     {row.original.urutan}
                   </span>
-                  <div className="flex">
+                  <div className="flex pointer-coarse:gap-1">
                     <TombolUrut
                       label={`Naikkan ${nama}`}
                       disabled={busy || index === 0}
@@ -131,7 +131,7 @@ export function TahapanTable({ tahapan, busy = false, onMove, onEdit, onDelete }
                   className="inline-flex items-center gap-1.5 font-medium text-secondary-700"
                   title="Lebih banyak dari tahap sebelumnya"
                 >
-                  <AlertTriangle aria-label="Lebih banyak dari tahap sebelumnya" className="h-4 w-4" />
+                  <AlertTriangle role="img" aria-label="Lebih banyak dari tahap sebelumnya" className="h-4 w-4" />
                   {formatNumber(row.original.peserta)} orang
                 </span>
               ) : (
@@ -144,7 +144,7 @@ export function TahapanTable({ tahapan, busy = false, onMove, onEdit, onDelete }
             enableSorting: false,
             meta: { align: "right", nowrap: true, cellClassName: NUMBER_CELL_CLASS },
             cell: ({ getValue }) =>
-              getValue() === null ? <span className="text-slate-400">-</span> : formatPersen(getValue()),
+              getValue() === null ? <span className="text-slate-500">-</span> : formatPersen(getValue()),
           }),
           col.accessor((row) => row.biaya, {
             id: "biaya",

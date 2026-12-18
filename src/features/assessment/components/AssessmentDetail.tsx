@@ -237,6 +237,13 @@ function AssessmentDetailContent({ kegiatanId }: { kegiatanId: string }) {
 
   const belumTerdaftar = data.peserta.filter((peserta) => !peserta.pegawaiId).length;
   const belumFeedback = data.peserta.filter((peserta) => !peserta.feedback).length;
+  // peserta 0 juga membuat belumFeedback 0, jadi dibedakan dulu
+  const alasanTanpaFeedback =
+    data.peserta.length === 0
+      ? "Tambahkan peserta dulu sebelum memberi feedback."
+      : belumFeedback === 0
+        ? "Semua peserta sudah mendapat feedback."
+        : null;
 
   return (
     <div className="space-y-5">
@@ -288,8 +295,9 @@ function AssessmentDetailContent({ kegiatanId }: { kegiatanId: string }) {
         <CardHeader
           title={
             <span className="flex flex-wrap items-center gap-2">
-              Peserta
-              <Badge tone="emerald">{formatNumber(data.peserta.length)} Orang</Badge>
+              {/* spasi: tanpa ini nama heading menempel jadi "Peserta2 Orang" */}
+              Peserta{" "}
+              <Badge tone="emerald">{formatNumber(data.peserta.length)} Orang</Badge>{" "}
               {belumTerdaftar > 0 && (
                 <Badge tone="amber" variant="outline">
                   {formatNumber(belumTerdaftar)} belum terdaftar
@@ -304,17 +312,21 @@ function AssessmentDetailContent({ kegiatanId }: { kegiatanId: string }) {
             </ButtonLink>
           }
         />
-        <div className="mt-5">
-          <DataTable config={config} data={data.peserta} />
-        </div>
+        {data.peserta.length === 0 ? (
+          <p className="mt-5 text-sm text-slate-500">Belum ada peserta. Buka Kelola Peserta & Biaya untuk menambahkan.</p>
+        ) : (
+          <div className="mt-5">
+            <DataTable config={config} data={data.peserta} />
+          </div>
+        )}
       </Card>
 
       <Card padding="roomy">
         <CardHeader
           title={
             <span className="flex flex-wrap items-center gap-2">
-              Feedback
-              <Badge tone="emerald">{formatNumber(data.feedbacks.length)} Kali</Badge>
+              Feedback{" "}
+              <Badge tone="emerald">{formatNumber(data.feedbacks.length)} Kali</Badge>{" "}
               {data.peserta.length > 0 && belumFeedback > 0 && (
                 <Badge tone="amber" variant="outline">
                   {formatNumber(belumFeedback)} peserta belum
@@ -324,19 +336,26 @@ function AssessmentDetailContent({ kegiatanId }: { kegiatanId: string }) {
           }
           description="Feedback hasil assessment bisa diberikan bertahap. Tiap peserta hanya mendapat satu feedback."
           action={
-            <Button
-              icon={MessageSquarePlus}
-              disabled={belumFeedback === 0}
-              title={belumFeedback === 0 ? "Semua peserta sudah mendapat feedback" : undefined}
-              onClick={() => setFeedbackForm(null)}
-            >
-              Tambah Feedback
-            </Button>
+            // alasan ditulis sebagai teks, bukan tooltip, supaya terbaca di layar sentuh dan keyboard
+            <div className="flex flex-col items-end gap-1">
+              <Button
+                icon={MessageSquarePlus}
+                disabled={alasanTanpaFeedback !== null}
+                onClick={() => setFeedbackForm(null)}
+              >
+                Tambah Feedback
+              </Button>
+              {alasanTanpaFeedback && <p className="text-xs text-slate-500">{alasanTanpaFeedback}</p>}
+            </div>
           }
         />
-        <div className="mt-5">
-          <DataTable config={feedbackConfig} data={data.feedbacks} />
-        </div>
+        {data.feedbacks.length === 0 ? (
+          <p className="mt-5 text-sm text-slate-500">Belum ada feedback.</p>
+        ) : (
+          <div className="mt-5">
+            <DataTable config={feedbackConfig} data={data.feedbacks} />
+          </div>
+        )}
       </Card>
 
       {feedbackDetail && (

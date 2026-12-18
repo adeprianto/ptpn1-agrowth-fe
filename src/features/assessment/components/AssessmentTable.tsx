@@ -49,7 +49,13 @@ export function AssessmentTable({
         getRowId: (row) => row.id,
         tableClassName: "min-w-280",
         globalSearch: { placeholder: "Cari nama kegiatan atau vendor...", label: "Cari kegiatan" },
-        emptyMessage: "Belum ada kegiatan assessment, atau tidak ada yang cocok dengan pencarian dan filter.",
+        emptyMessage: "Tidak ada kegiatan yang cocok dengan pencarian atau filter.",
+        empty: {
+          none: {
+            title: "Belum ada kegiatan assessment",
+            description: "Kegiatan yang ditambahkan untuk tahun ini tampil di sini beserta peserta dan biayanya.",
+          },
+        },
         columns: col.columns([
           rowNumberColumn<KegiatanAssessment>(startIndex),
           linkColumn<KegiatanAssessment>({

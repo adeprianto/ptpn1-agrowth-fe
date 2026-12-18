@@ -23,6 +23,7 @@ import {
   CardHeader,
   Field,
   Select,
+  Skeleton,
 } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
@@ -158,12 +159,16 @@ function RekrutmenListContent() {
           Gagal memuat ringkasan: {ringkasanData.error}
         </Alert>
       )}
+      {tahunData.error && (
+        <Alert tone="error">Gagal memuat daftar tahun: {tahunData.error}</Alert>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryStatCard
           label="Program"
           value={ringkasan ? formatNumber(ringkasan.jumlahProgram) : "-"}
           icon={FolderKanban}
+          loading={ringkasanData.loading}
         />
         <SummaryStatCard
           label="Peserta Awal"
@@ -171,6 +176,7 @@ function RekrutmenListContent() {
             ringkasan ? `${formatNumber(ringkasan.pesertaAwal)} Orang` : "-"
           }
           icon={Users}
+          loading={ringkasanData.loading}
           hint="Peserta tahapan pertama tiap program"
         />
         <SummaryStatCard
@@ -179,6 +185,7 @@ function RekrutmenListContent() {
             ringkasan ? `${formatNumber(ringkasan.lolosAkhir)} Orang` : "-"
           }
           icon={UserCheck}
+          loading={ringkasanData.loading}
           hint={
             tingkatLolos !== null
               ? `${formatPersen(tingkatLolos)} dari peserta awal`
@@ -189,10 +196,13 @@ function RekrutmenListContent() {
           label="Total Biaya"
           value={ringkasan ? formatRupiah(ringkasan.totalBiaya) : "-"}
           icon={Wallet}
+          loading={ringkasanData.loading}
           hint="Jumlah biaya semua tahapan"
         />
       </div>
 
+      {/* ruang grafik dipesan selama memuat supaya tabel di bawahnya tidak terdorong */}
+      {ringkasanData.loading && <Skeleton className="h-76 rounded-2xl" />}
       {(tampilBiaya || tampilPeserta) && (
       <div className={`grid grid-cols-1 gap-4 ${tampilBiaya && tampilPeserta ? "xl:grid-cols-2" : ""}`}>
       {tampilBiaya && (

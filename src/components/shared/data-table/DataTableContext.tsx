@@ -319,7 +319,10 @@ export function DataTableProvider<TRow extends RowData>({
       state.setColumnFilters((previous) =>
         previous.filter((filter) => filter.id !== columnId),
       ),
-    clearAllFilters: () => state.setColumnFilters([]),
+    clearAllFilters: () => {
+      state.setColumnFilters([]);
+      state.setGlobalSearch("");
+    },
     columnLabel: labelOf,
   };
 

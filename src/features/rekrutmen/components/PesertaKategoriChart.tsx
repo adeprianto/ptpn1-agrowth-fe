@@ -90,7 +90,18 @@ export function PesertaKategoriChart({ ringkasan }: { ringkasan: RingkasanRekrut
           </div>
           <div className="mt-2" style={{ height: Math.max(200, rows.length * 56 + 32) }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 0 }} barGap={2}>
+              <BarChart
+                data={rows}
+                layout="vertical"
+                margin={{ top: 0, right: 16, bottom: 0, left: 0 }}
+                barGap={2}
+                // nama dan isi grafik untuk pembaca layar (svg-nya role="application")
+                title={`Peserta awal dan lolos akhir per ${kategori === "bidang" ? "bidang" : "entitas tujuan"}`}
+                aria-label={`Grafik peserta awal dan lolos akhir per ${kategori === "bidang" ? "bidang" : "entitas tujuan"}`}
+                desc={rows
+                  .map((row) => `${row.label}: ${formatNumber(row.pesertaAwal)} awal, ${formatNumber(row.lolosAkhir)} lolos`)
+                  .join("; ")}
+              >
                 <CartesianGrid horizontal={false} stroke="#e2e8f0" />
                 <XAxis
                   type="number"

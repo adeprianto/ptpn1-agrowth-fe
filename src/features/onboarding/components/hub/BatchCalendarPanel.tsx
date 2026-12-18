@@ -217,7 +217,8 @@ export function BatchCalendarPanel({
       <CardHeader
         title={
           <span className="flex flex-wrap items-center gap-2">
-            Kalender batch
+            {/* spasi: tanpa ini nama heading menempel jadi "Kalender batchTahun kalender …" */}
+            Kalender batch{" "}
             {calendarYear && (
               <Badge tone="slate">Tahun kalender {calendarYear}</Badge>
             )}

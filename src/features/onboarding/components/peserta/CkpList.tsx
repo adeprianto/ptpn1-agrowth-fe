@@ -138,7 +138,7 @@ interface CkpListProps {
 
 /** Daftar Calon Karyawan Pimpinan satu batch. */
 export function CkpList({ initialBatchId }: CkpListProps) {
-  const { batches, batchId, batch, selectBatch } = useBatchSelection(initialBatchId);
+  const { batches, batchesLoading, batchId, batch, selectBatch } = useBatchSelection(initialBatchId);
   // kartu ringkasan sekaligus jadi pintasan filter sumber rekrutmen
   const [source, setSource] = useState<RecruitmentSource | null>(null);
   const [field, setField] = useState<OnboardingField | "">("");
@@ -217,6 +217,7 @@ export function CkpList({ initialBatchId }: CkpListProps) {
           label="Semua CKP"
           value={totals?.participants ?? "-"}
           icon={Users}
+          loading={summary.loading || batchesLoading}
           hint="Tampilkan semua sumber"
           highlighted={source === null}
           onClick={() => setSource(null)}
@@ -225,6 +226,7 @@ export function CkpList({ initialBatchId }: CkpListProps) {
           label="Internal"
           value={totals?.internal ?? "-"}
           icon={UserCheck}
+          loading={summary.loading || batchesLoading}
           hint={totals ? `Dari ${totals.internal_origin_entities} entitas asal` : undefined}
           highlighted={source === "internal"}
           onClick={() => toggle("internal")}
@@ -233,20 +235,25 @@ export function CkpList({ initialBatchId }: CkpListProps) {
           label="Eksternal"
           value={totals?.eksternal ?? "-"}
           icon={UserPlus}
+          loading={summary.loading || batchesLoading}
           hint={totals ? `Dari ${totals.external_origins} asal rekrutmen` : undefined}
           highlighted={source === "eksternal"}
           onClick={() => toggle("eksternal")}
         />
       </div>
 
-      {error && <Alert tone="error">Gagal memuat daftar CKP: {error}</Alert>}
-
+      {summary.error && <Alert tone="error">Gagal memuat ringkasan CKP: {summary.error}</Alert>}
+      {(options.error || regionals.error) && (
+        <Alert tone="error">Gagal memuat pilihan filter: {options.error ?? regionals.error}</Alert>
+      )}
       <DataTable
         config={config}
         data={rows}
         rowCount={total}
         tableState={tableState}
         loading={loading}
+        error={error}
+        onRetry={refresh}
         toolbarExtra={
           <div className="flex flex-col gap-2 sm:flex-row">
             {/* sama dengan kartu ringkasan di atas: keduanya membaca state `source` */}
@@ -274,8 +281,8 @@ export function CkpList({ initialBatchId }: CkpListProps) {
               value={regionalId}
               onChange={(e) => setRegionalId(e.target.value)}
               disabled={source === "eksternal"}
-              title={source === "eksternal" ? "CKP eksternal tidak punya regional asal" : undefined}
-              placeholder="Semua regional asal"
+              // alasan ditulis di kotaknya sendiri, bukan tooltip, supaya terbaca di layar sentuh
+              placeholder={source === "eksternal" ? "Tidak berlaku untuk eksternal" : "Semua regional asal"}
               options={regionals.data?.map((r) => ({ value: String(r.id), label: r.name })) ?? []}
             />
           </div>

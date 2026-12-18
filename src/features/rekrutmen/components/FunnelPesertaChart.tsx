@@ -17,7 +17,15 @@ export function FunnelPesertaChart({ tahapan }: { tahapan: TahapanRekrutmen[] })
 
   return (
     <ResponsiveContainer width="100%" height={Math.max(120, data.length * 44 + 16)}>
-      <BarChart data={data} layout="vertical" margin={{ top: 8, right: 72, bottom: 8, left: 0 }}>
+      <BarChart
+        data={data}
+        layout="vertical"
+        margin={{ top: 8, right: 72, bottom: 8, left: 0 }}
+        // nama dan isi grafik untuk pembaca layar (svg-nya role="application")
+        title="Penyusutan peserta per tahapan"
+        aria-label="Grafik penyusutan peserta per tahapan"
+        desc={data.map((row) => `${row.label}: ${formatNumber(row.peserta)} orang`).join("; ")}
+      >
         <XAxis type="number" hide domain={[0, "dataMax"]} />
         <YAxis
           type="category"

@@ -7,7 +7,7 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
 import { filterList, useServerDataTable } from "@/components/shared/data-table";
-import { Alert, ButtonLink, Card, CardHeader, Field, Select } from "@/components/ui";
+import { Alert, ButtonLink, Card, CardHeader, Field, Select, Skeleton } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { formatNumber, formatRupiah } from "@/lib/format";
@@ -110,27 +110,34 @@ function AssessmentListContent() {
       </Field>
 
       {ringkasanData.error && <Alert tone="error">Gagal memuat ringkasan: {ringkasanData.error}</Alert>}
+      {tahunData.error && <Alert tone="error">Gagal memuat daftar tahun: {tahunData.error}</Alert>}
+      {vendorData.error && <Alert tone="error">Gagal memuat pilihan vendor: {vendorData.error}</Alert>}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <SummaryStatCard
           label="Kegiatan"
           value={ringkasan ? formatNumber(ringkasan.jumlahKegiatan) : "-"}
           icon={CalendarCheck}
+          loading={ringkasanData.loading}
         />
         <SummaryStatCard
           label="Peserta"
           value={ringkasan ? `${formatNumber(ringkasan.jumlahPeserta)} Orang` : "-"}
           icon={Users}
-          hint="Dihitung per kegiatan; satu orang bisa ikut beberapa kegiatan"
+          loading={ringkasanData.loading}
+          hint="Dihitung setiap kali ikut kegiatan"
         />
         <SummaryStatCard
           label="Total Biaya Assessment"
           value={ringkasan ? formatRupiah(ringkasan.totalBiaya) : "-"}
           icon={Wallet}
+          loading={ringkasanData.loading}
           hint={rataRata !== null ? `Rata-rata ${formatRupiah(rataRata)} per peserta` : undefined}
         />
       </div>
 
+      {/* ruang grafik dipesan selama memuat supaya tabel di bawahnya tidak terdorong */}
+      {ringkasanData.loading && <Skeleton className="h-76 rounded-2xl" />}
       {ringkasan && adaBiaya && (
         <Card>
           <CardHeader title={`Biaya per Bulan ${tahun}`} description="Bulan dihitung dari tanggal mulai kegiatan" />

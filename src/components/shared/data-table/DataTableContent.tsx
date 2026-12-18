@@ -191,15 +191,15 @@ function TableError() {
  */
 function TableEmpty() {
   const { state, empty, emptyMessage, clearAllFilters } = useDataTableContext();
-  const filtered = state.columnFilters.length > 0;
+  // kotak cari utama juga penyebab "tidak ada hasil", bukan "belum ada data"
+  const filtered = state.columnFilters.length > 0 || state.globalSearch !== "";
 
   if (!empty) {
     return <p className="px-4 py-10 text-center text-sm text-slate-500 sm:px-6">{emptyMessage}</p>;
   }
 
   if (filtered) {
-    const keywords = state.columnFilters
-      .map((filter) => (filter.value as ColumnFilterValue | undefined)?.search)
+    const keywords = [state.globalSearch, ...state.columnFilters.map((filter) => (filter.value as ColumnFilterValue | undefined)?.search)]
       .filter((keyword): keyword is string => Boolean(keyword));
 
     return (

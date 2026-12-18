@@ -50,8 +50,13 @@ export function ProgramTable({
           placeholder: "Cari nama program...",
           label: "Cari program",
         },
-        emptyMessage:
-          "Belum ada program rekrutmen, atau tidak ada yang cocok dengan pencarian.",
+        emptyMessage: "Tidak ada program yang cocok dengan pencarian.",
+        empty: {
+          none: {
+            title: "Belum ada program rekrutmen",
+            description: "Tambahkan program lewat tombol Tambah Program di atas, lalu isi tahapan seleksinya.",
+          },
+        },
         columns: col.columns([
           rowNumberColumn<ProgramRekrutmen>(startIndex),
           linkColumn<ProgramRekrutmen>({
@@ -92,7 +97,7 @@ export function ProgramTable({
             enableSorting: false,
             meta: { width: "min-w-40", cellClassName: "text-slate-700" },
             cell: ({ getValue }) =>
-              getValue() || <span className="text-slate-400">-</span>,
+              getValue() || <span className="text-slate-500">-</span>,
           }),
           col.accessor((row) => row.jumlahTahapan, {
             id: "total_stages",
@@ -120,12 +125,13 @@ export function ProgramTable({
             cell: ({ row }) => {
               const { pesertaAwal, lolosAkhir } = row.original;
               if (pesertaAwal === null)
-                return <span className="text-slate-400">-</span>;
+                return <span className="text-slate-500">-</span>;
 
               return (
                 <span className="inline-flex items-center gap-1.5">
                   {formatNumber(pesertaAwal)}
                   <ArrowRight
+                    role="img"
                     aria-label="menjadi"
                     className="h-3.5 w-3.5 text-slate-400"
                   />
