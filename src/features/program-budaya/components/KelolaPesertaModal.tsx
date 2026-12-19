@@ -24,7 +24,7 @@ interface KelolaPesertaModalProps {
   /** Hanya menampilkan daftar, mis. laporan milik entity di luar cakupan akun */
   readOnly?: boolean;
   onClose: () => void;
-  /** Dipanggil setelah daftar peserta tersimpan — detail kegiatan diambil ulang */
+  /** Dipanggil setelah daftar peserta tersimpan, lalu detail kegiatan diambil ulang */
   onSaved: () => void;
 }
 
@@ -34,7 +34,7 @@ interface KelolaPesertaModalProps {
  * Program Budaya umumnya tidak mencatat peserta satu per satu, jadi daftarnya
  * bisa diacak per level BOD; memilih manual dari tabel karyawan tetap bisa.
  * Karyawannya harus dari entity pelapor atau unit di bawahnya. Jumlahnya tidak
- * dibatasi — jumlah peserta laporan adalah banyaknya karyawan di daftar ini.
+ * dibatasi: jumlah peserta laporan adalah banyaknya karyawan di daftar ini.
  *
  * Perubahan baru tersimpan setelah tombol Simpan ditekan. Komponen ini
  * dipasang hanya saat dibuka, jadi daftarnya selalu mulai dari data tersimpan.
@@ -92,7 +92,7 @@ export function KelolaPesertaModal({
       size="full"
       title={
         <span className="flex flex-wrap items-center gap-2">
-          Peserta {laporan.entityNama}
+          Peserta {laporan.entityNama}{" "}
           <Badge tone="emerald">{formatNumber(peserta.length)} Peserta</Badge>
         </span>
       }

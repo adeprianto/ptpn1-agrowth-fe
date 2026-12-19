@@ -26,7 +26,7 @@ const col = createDataTableColumnHelper<KegiatanBudaya>();
 
 interface KegiatanBudayaTableOptions {
   startIndex?: number;
-  /** Tampilkan "Ubah Kegiatan" — hanya untuk akun Head Office */
+  /** Tampilkan "Ubah Kegiatan", hanya untuk akun Head Office */
   canEdit?: boolean;
   /** Diisi hanya untuk akun Head Office */
   onDelete?: (row: KegiatanBudaya) => void;
@@ -159,6 +159,8 @@ interface KegiatanBudayaTableProps extends KegiatanBudayaTableOptions {
   rowCount: number;
   tableState: DataTableState;
   loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 export function KegiatanBudayaTable({
@@ -166,6 +168,8 @@ export function KegiatanBudayaTable({
   rowCount,
   tableState,
   loading = false,
+  error,
+  onRetry,
   startIndex,
   canEdit,
   onDelete,
@@ -182,6 +186,8 @@ export function KegiatanBudayaTable({
       rowCount={rowCount}
       tableState={tableState}
       loading={loading}
+      error={error}
+      onRetry={onRetry}
     />
   );
 }

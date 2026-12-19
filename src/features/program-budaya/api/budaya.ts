@@ -30,7 +30,7 @@ import {
   jedaDummy,
 } from "../model/konsolidasiBudayaDummy";
 
-/** GET /api/culture-programs — program semua tahun, tahun terbaru dulu lalu urut id */
+/** GET /api/culture-programs: program semua tahun, tahun terbaru dulu lalu urut id */
 export async function getProgramBudayaList(
   signal?: AbortSignal,
 ): Promise<ProgramBudaya[]> {
@@ -43,7 +43,7 @@ export async function getProgramBudayaList(
   return data.map(toProgram);
 }
 
-/** POST /api/culture-programs — hanya akun Head Office */
+/** POST /api/culture-programs: hanya akun Head Office */
 export async function createProgram(
   form: ProgramFormValues,
 ): Promise<ProgramBudaya> {
@@ -55,7 +55,7 @@ export async function createProgram(
   return toProgram(data);
 }
 
-/** PUT /api/culture-programs/{id} — hanya akun Head Office */
+/** PUT /api/culture-programs/{id}: hanya akun Head Office */
 export async function updateProgram(
   id: string,
   form: ProgramFormValues,
@@ -68,7 +68,7 @@ export async function updateProgram(
   return toProgram(data);
 }
 
-/** DELETE /api/culture-programs/{id} — ditolak (409) bila program sudah punya kegiatan */
+/** DELETE /api/culture-programs/{id}: ditolak (409) bila program sudah punya kegiatan */
 export async function deleteProgram(id: string) {
   await apiDelete(`/api/culture-programs/${id}`);
 }
@@ -85,7 +85,7 @@ export interface KegiatanQuery {
 }
 
 /**
- * GET /api/culture-activities — kegiatan yang punya laporan dari entity dalam
+ * GET /api/culture-activities: kegiatan yang punya laporan dari entity dalam
  * cakupan akun, ditambah kegiatan yang belum punya laporan sama sekali.
  */
 export async function getKegiatanList(
@@ -120,7 +120,7 @@ export interface RingkasanBudaya {
   totalBiaya: number;
 }
 
-/** GET /api/culture-activities/summary — kosongkan `programId` untuk seluruh program */
+/** GET /api/culture-activities/summary: kosongkan `programId` untuk seluruh program */
 export async function getRingkasanBudaya(
   programId?: string,
   signal?: AbortSignal,
@@ -140,7 +140,7 @@ export async function getRingkasanBudaya(
   };
 }
 
-/** GET /api/culture-activities/{id} — lengkap dengan laporan entity dan pesertanya */
+/** GET /api/culture-activities/{id}: lengkap dengan laporan entity dan pesertanya */
 export async function getKegiatan(
   id: string,
   signal?: AbortSignal,
@@ -181,7 +181,7 @@ export async function updateKegiatan(
   return toKegiatan(data);
 }
 
-/** DELETE /api/culture-activities/{id} — laporan entity dan pesertanya ikut terhapus */
+/** DELETE /api/culture-activities/{id}: laporan entity dan pesertanya ikut terhapus */
 export async function deleteKegiatan(id: string) {
   await apiDelete(`/api/culture-activities/${id}`);
 }
@@ -219,7 +219,7 @@ export async function updateLaporanEntity(
   return toLaporanEntity(data);
 }
 
-/** DELETE /api/culture-activities/{id}/entity-reports/{laporanId} — pesertanya ikut terhapus */
+/** DELETE /api/culture-activities/{id}/entity-reports/{laporanId}: pesertanya ikut terhapus */
 export async function deleteLaporanEntity(
   kegiatanId: string,
   laporanId: string,
@@ -258,7 +258,7 @@ export interface EntityPelapor {
 /**
  * Entity yang boleh dipakai akun ini untuk melapor: Head Office dan Regional
  * dalam cakupannya (GET /api/entities sudah dibatasi backend). Akun Unit
- * mendapat daftar kosong — laporan budaya hanya di tingkat HO / Regional.
+ * mendapat daftar kosong karena laporan budaya hanya di tingkat HO / Regional.
  */
 export async function getEntityPelapor(
   signal?: AbortSignal,
@@ -292,7 +292,7 @@ export async function getEntityPelapor(
  * Rangkuman laporan semua entity untuk Head Office.
  *
  * shortcut: Fase 1 memakai data dummy; Fase 2 ganti ke
- * apiGet("/api/culture-activities/consolidation") lalu hapus konsolidasiBudayaDummy.ts.
+ * apiGet("/api/culture-activities/consolidation") lalu hapus konsolidasiBudayaDummy.ts dan DataContohNotice di KonsolidasiBudaya.
  */
 export async function getKonsolidasiBudaya(
   filter: FilterKonsolidasiBudaya,

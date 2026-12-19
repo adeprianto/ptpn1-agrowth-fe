@@ -1,5 +1,5 @@
 /**
- * DATA DUMMY konsolidasi Program Budaya — hanya untuk Fase 1 (tampilan).
+ * DATA DUMMY konsolidasi Program Budaya, hanya untuk Fase 1 (tampilan).
  * Dihapus di Fase 2 setelah `getKonsolidasiBudaya` memanggil
  * GET /api/culture-activities/consolidation.
  *
@@ -7,7 +7,7 @@
  * jadi komponen tidak perlu diubah saat disambung ke API.
  *
  * Laporan dibuat acak tapi tetap (seed = tahun + program), lalu dihitung
- * sungguhan dengan Set — jadi karyawan unik, subtotal kelompok, dan total
+ * sungguhan dengan Set, jadi karyawan unik, subtotal kelompok, dan total
  * berperilaku seperti data asli (karyawan unik total <= jumlah per baris).
  */
 import type {

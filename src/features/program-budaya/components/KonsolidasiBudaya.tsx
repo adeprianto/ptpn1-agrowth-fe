@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { cn } from "cn";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
+import { DataContohNotice } from "@/components/shared/DataContohNotice";
 import { KhususHeadOffice } from "@/components/shared/KhususHeadOffice";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
@@ -129,6 +130,8 @@ function KonsolidasiIsi() {
         }
       />
 
+      <DataContohNotice bagian="Konsolidasi program budaya" />
+
       <Card>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Field label="Tahun" htmlFor="konsolidasi-tahun">
@@ -186,35 +189,35 @@ function KonsolidasiIsi() {
       )}
 
       {/* lima kartu baru muat sebaris di layar sangat lebar */}
-      <div
-        className={cn(
-          "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5",
-          loading && "opacity-60",
-        )}
-      >
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
         <SummaryStatCard
+          loading={loading}
           label="Kegiatan Dilaporkan"
           value={total ? formatNumber(total.jumlahKegiatan) : "-"}
           hint={total ? `${formatNumber(total.jumlahLaporan)} laporan entity` : undefined}
           icon={CalendarCheck}
         />
         <SummaryStatCard
+          loading={loading}
           label="Total Peserta"
           value={total ? `${formatNumber(total.jumlahPeserta)} Peserta` : "-"}
           icon={Users}
         />
         <SummaryStatCard
+          loading={loading}
           label="Karyawan Terlibat"
           value={total ? `${formatNumber(total.jumlahKaryawan)} Orang` : "-"}
           hint="Satu orang dihitung sekali"
           icon={UserCheck}
         />
         <SummaryStatCard
+          loading={loading}
           label="Jam Formal Learning"
           value={total ? `${formatNumber(total.totalJam)} Jam` : "-"}
           icon={Clock}
         />
         <SummaryStatCard
+          loading={loading}
           label="Total Biaya"
           value={total ? formatRupiah(total.totalBiaya) : "-"}
           icon={Wallet}

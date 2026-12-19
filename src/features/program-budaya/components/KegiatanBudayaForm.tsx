@@ -58,7 +58,7 @@ interface KegiatanBudayaFormProps {
 
 /**
  * Form tambah/ubah kegiatan budaya: program, kategori, nama, dan jadwalnya.
- * Penyelenggara tidak ditanyakan karena data sumbernya tidak mencatat vendor. Jumlah peserta, jam, dan biaya tidak diisi di sini — itu
+ * Penyelenggara tidak ditanyakan karena data sumbernya tidak mencatat vendor. Jumlah peserta, jam, dan biaya tidak diisi di sini karena itu
  * dilaporkan per entity di halaman detail kegiatan.
  */
 export default function KegiatanBudayaForm({
@@ -165,7 +165,7 @@ export default function KegiatanBudayaForm({
       )
       .map((program) => ({
         value: program.id,
-        label: `${program.nama} (${program.tahun}) — ${program.kelompokLabel}`,
+        label: `${program.nama} (${program.tahun}), ${program.kelompokLabel}`,
       })) ?? [];
   const namaProgram = programs.data?.find(
     (program) => program.id === idProgramAsal,

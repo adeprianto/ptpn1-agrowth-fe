@@ -64,7 +64,7 @@ export function SelAngka({
           )}
         >
           {kosong ? (
-            <span className="text-slate-300">-</span>
+            <span className="text-slate-500">-</span>
           ) : (
             formatNumber(angka[item.kunci])
           )}

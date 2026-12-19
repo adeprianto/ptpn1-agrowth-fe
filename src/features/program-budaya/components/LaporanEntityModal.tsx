@@ -58,7 +58,7 @@ interface LaporanEntityModalProps {
   /** Mode tambah: entity dalam cakupan akun yang belum melapor */
   entityOptions: EntityPelapor[];
   onClose: () => void;
-  /** Dipanggil setelah laporan tersimpan — detail kegiatan diambil ulang */
+  /** Dipanggil setelah laporan tersimpan, lalu detail kegiatan diambil ulang */
   onSaved: () => void;
 }
 

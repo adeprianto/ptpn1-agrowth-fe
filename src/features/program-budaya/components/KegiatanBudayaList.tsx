@@ -139,11 +139,13 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
           {/* lima kartu baru muat sebaris di layar sangat lebar */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
             <SummaryStatCard
+              loading={ringkasanData.loading}
               label="Kegiatan Dilaporkan"
               value={ringkasan ? formatNumber(ringkasan.jumlahKegiatan) : "-"}
               icon={CalendarCheck}
             />
             <SummaryStatCard
+              loading={ringkasanData.loading}
               label="Total Peserta"
               value={
                 ringkasan
@@ -153,6 +155,7 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
               icon={Users}
             />
             <SummaryStatCard
+              loading={ringkasanData.loading}
               label="Karyawan Terlibat"
               value={
                 ringkasan
@@ -162,6 +165,7 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
               icon={UserCheck}
             />
             <SummaryStatCard
+              loading={ringkasanData.loading}
               label="Jam Formal Learning"
               value={
                 ringkasan ? `${formatNumber(ringkasan.totalJam)} Jam` : "-"
@@ -169,21 +173,20 @@ export function KegiatanBudayaList({ programId }: { programId: string }) {
               icon={Clock}
             />
             <SummaryStatCard
+              loading={ringkasanData.loading}
               label="Total Biaya"
               value={ringkasan ? formatRupiah(ringkasan.totalBiaya) : "-"}
               icon={Wallet}
             />
           </div>
 
-          {error && (
-            <Alert tone="error">Gagal memuat data kegiatan: {error}</Alert>
-          )}
-
           <KegiatanBudayaTable
             rows={rows}
             rowCount={total}
             tableState={tableState}
             loading={loading}
+            error={error}
+            onRetry={refresh}
             startIndex={startIndex}
             canEdit={canManageHo}
             onDelete={canManageHo ? hapus.ask : undefined}

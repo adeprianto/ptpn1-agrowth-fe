@@ -320,7 +320,7 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
             <CardHeader
               title={
                 <span className="flex flex-wrap items-center gap-2">
-                  Informasi Kegiatan
+                  Informasi Kegiatan{" "}
                   <Badge
                     tone={
                       tampilanProgram(data.programNama, data.programKelompok)
@@ -328,7 +328,7 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
                     }
                   >
                     {data.programNama}
-                  </Badge>
+                  </Badge>{" "}
                   {data.kategori && (
                     <Badge tone={kategoriTone(data.kategori)} variant="outline">
                       {data.kategoriLabel}
@@ -370,7 +370,7 @@ export function KegiatanBudayaDetail({ kegiatanId }: { kegiatanId: string }) {
             <CardHeader
               title={
                 <span className="flex flex-wrap items-center gap-2">
-                  Laporan per Entity
+                  Laporan per Entity{" "}
                   <Badge tone="emerald">
                     {formatNumber(data.laporan.length)} Entity
                   </Badge>
