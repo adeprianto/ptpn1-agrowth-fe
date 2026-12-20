@@ -147,6 +147,7 @@ export function ProgramBudayaHub() {
 
                 return (
                   <HubCard
+                    headingLevel={3}
                     key={program.id}
                     href={programPath(program.id)}
                     icon={tampilan.icon}

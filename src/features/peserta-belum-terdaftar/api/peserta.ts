@@ -48,7 +48,7 @@ export async function getPesertaBelumTerdaftarList(query: PesertaQuery = {}, sig
   return { rows: data.map(toPesertaBelumTerdaftar), meta };
 }
 
-/** GET /api/unregistered-participants/summary — jumlah per status */
+/** GET /api/unregistered-participants/summary: jumlah per status */
 export async function getPesertaBelumTerdaftarSummary(signal?: AbortSignal) {
   const { data } = await apiGet<UnregisteredParticipantSummary>(
     "/api/unregistered-participants/summary",
@@ -59,7 +59,7 @@ export async function getPesertaBelumTerdaftarSummary(signal?: AbortSignal) {
   return data;
 }
 
-/** GET /api/unregistered-participants/{id} — beserta laporan yang memuatnya */
+/** GET /api/unregistered-participants/{id}: beserta laporan yang memuatnya */
 export async function getPesertaBelumTerdaftar(id: string, signal?: AbortSignal) {
   const { data } = await apiGet<UnregisteredParticipantResource>(
     `/api/unregistered-participants/${id}`,

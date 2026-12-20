@@ -2,14 +2,12 @@
 
 import { useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
+import { TruncatedText } from "@/components/ui";
 import { MiniTable, type MiniTableRow } from "./MiniTable";
 import { formatRupiah } from "@/lib/format";
 import { formatCompact, formatPercent } from "./charts/format";
-import {
-  biayaPerRegional,
-  formatEntityName,
-  kategoriKonsolidasi,
-} from "./charts/dashboardDummyData";
+import { formatEntityName } from "./charts/dashboardConstants";
+import { useDashboard } from "./DashboardDataContext";
 import {
   OVER_COLOR,
   SerapanBadge,
@@ -26,27 +24,11 @@ const TABS: { value: Tab; label: string }[] = [
 
 type Row = { name: string; anggaran: number; realisasi: number };
 
-const entityRows: Row[] = biayaPerRegional.map((row) => ({
-  name: formatEntityName(row.regional),
-  anggaran: row.target,
-  realisasi: row.realisasi,
-}));
-
-const psdmRows: Row[] = kategoriKonsolidasi
-  .filter((row) => row.group === "PSDM")
-  .map(({ name, anggaran, realisasi }) => ({ name, anggaran, realisasi }));
-const lainnyaRows: Row[] = kategoriKonsolidasi
-  .filter((row) => row.group !== "PSDM")
-  .map(({ name, anggaran, realisasi }) => ({ name, anggaran, realisasi }));
-
 const sumRows = (rows: Row[], name: string): Row => ({
   name,
   anggaran: rows.reduce((sum, row) => sum + row.anggaran, 0),
   realisasi: rows.reduce((sum, row) => sum + row.realisasi, 0),
 });
-
-const psdmTotal = sumRows(psdmRows, "PSDM");
-const grandTotal = sumRows(entityRows, "Total PTPN");
 
 /**
  * Rupiah penuh kalau kartu sangat lebar, ringkas (mis. Rp 32,7 M) kalau tidak.
@@ -68,6 +50,20 @@ function Amount({ value }: { value: number }) {
  * kolom yang sama seperti panel rincian chart biaya. PSDM bisa dibuka-tutup.
  */
 export function BudgetBreakdown() {
+  const { biayaPerRegional, kategoriKonsolidasi } = useDashboard();
+  const entityRows: Row[] = biayaPerRegional.map((row) => ({
+    name: formatEntityName(row.regional),
+    anggaran: row.target,
+    realisasi: row.realisasi,
+  }));
+  const psdmRows: Row[] = kategoriKonsolidasi
+    .filter((row) => row.group === "PSDM")
+    .map(({ name, anggaran, realisasi }) => ({ name, anggaran, realisasi }));
+  const lainnyaRows: Row[] = kategoriKonsolidasi
+    .filter((row) => row.group !== "PSDM")
+    .map(({ name, anggaran, realisasi }) => ({ name, anggaran, realisasi }));
+  const psdmTotal = sumRows(psdmRows, "PSDM");
+  const grandTotal = sumRows(entityRows, "Total PTPN");
   const [tab, setTab] = useState<Tab>("entity");
   const [psdmOpen, setPsdmOpen] = useState(false);
 
@@ -122,9 +118,9 @@ export function BudgetBreakdown() {
                 key: `PSDM-${row.name}`,
                 cells: toCells(
                   row,
-                  <span className="block truncate pl-5 text-slate-600">
+                  <TruncatedText className="block pl-5 text-slate-600">
                     {row.name}
-                  </span>,
+                  </TruncatedText>,
                 ),
               }))
             : []),

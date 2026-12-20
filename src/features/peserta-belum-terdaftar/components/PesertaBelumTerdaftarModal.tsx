@@ -17,6 +17,7 @@ import {
 } from "@/components/ui";
 import { JENIS_KELAMIN_OPTIONS } from "@/features/pegawai/model/pegawaiForm";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
 import { ApiError } from "@/lib/http-client";
 import { formatDateRange, formatNumber, formatRupiah } from "@/lib/format";
 import {
@@ -58,6 +59,11 @@ export function PesertaBelumTerdaftarModal({
     },
   );
   const entityOptions = useAsyncData(getEntityOptions);
+  const { user } = useAuth();
+  // daftar alokasi biaya berisi semua HO & Regional, tetapi selain admin backend hanya menerima entity akun sendiri
+  const entityPilihan = user.isAdmin
+    ? entityOptions.data
+    : entityOptions.data?.filter((option) => option.value === String(user.entityId));
 
   const [values, setValues] = useState<PesertaFormValues | null>(null);
   const [saving, setSaving] = useState(false);
@@ -99,9 +105,9 @@ export function PesertaBelumTerdaftarModal({
         values,
       );
       // tersimpan semua, tetapi ada catatan: bukan error
-      if (relink?.conflicts.length) {
+      if (relink?.conflicts.length || relink?.assessment_conflicts.length) {
         toast.warning(
-          "No SAP cocok, tetapi belum semua laporan dipindahkan",
+          "No SAP cocok, tetapi belum semua keikutsertaan dipindahkan",
           message,
         );
       } else if (relink && relink.employee_id === null) {
@@ -151,7 +157,7 @@ export function PesertaBelumTerdaftarModal({
       title={
         readOnly ? "Peserta Terhubung ke Karyawan" : "Lengkapi Data Peserta"
       }
-      description="Isi no SAP bila peserta sudah ada di data karyawan; laporan dan keikutsertaan PLDP-nya akan otomatis dipindahkan ke karyawan itu."
+      description="Kalau no SAP cocok dengan data karyawan, laporan dan angkatan PLDP peserta ini otomatis dipindahkan ke karyawan itu."
       footer={
         <ModalActions>
           <Button variant="ghost" onClick={onClose} disabled={saving}>
@@ -201,6 +207,7 @@ export function PesertaBelumTerdaftarModal({
               <Field label="No SAP" htmlFor="peserta-sap" error={errors.sap}>
                 <Input
                   id="peserta-sap"
+                  inputMode="numeric"
                   value={values.sap}
                   onChange={(event) => set("sap", event.target.value)}
                   invalid={Boolean(errors.sap)}
@@ -249,14 +256,14 @@ export function PesertaBelumTerdaftarModal({
               <Field
                 label="Entity"
                 htmlFor="peserta-entity"
-                error={errors.entityId}
+                error={errors.entityId ?? (entityOptions.error ? `Gagal memuat daftar entity: ${entityOptions.error}` : undefined)}
               >
                 <Select
                   id="peserta-entity"
                   value={values.entityId}
                   onChange={(event) => set("entityId", event.target.value)}
                   placeholder="Pilih entity"
-                  options={entityOptions.data ?? []}
+                  options={entityPilihan ?? []}
                   invalid={Boolean(errors.entityId)}
                   disabled={saving}
                 />

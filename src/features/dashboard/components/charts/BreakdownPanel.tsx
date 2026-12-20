@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
 import { formatRupiah } from "@/lib/format";
-import type { BreakdownItem } from "./dashboardDummyData";
+import type { BreakdownItem } from "./dashboardConstants";
 import {
   OVER_COLOR,
   OverBadge,

@@ -1,16 +1,17 @@
 import Link from "next/link";
-import { ChevronLeft, Pencil } from "lucide-react";
+import { ChevronLeft, UserRound } from "lucide-react";
 
 interface PegawaiProfileHeaderProps {
-  nama: string;
+  /** null = nama belum diisi (peserta belum terdaftar) */
+  nama: string | null;
   /** Kode SAP */
   nik: string;
   jabatan: string | null;
   penempatanNama: string;
   penempatanInduk: string | null;
   backHref: string;
-  /** Kosongkan untuk menyembunyikan tombol Edit (belum ada endpoint ubah pegawai) */
-  editHref?: string;
+  /** Nama aksesibel tombol kembali */
+  backLabel?: string;
 }
 
 function getInitials(nama: string): string {
@@ -31,7 +32,7 @@ export function PegawaiProfileHeader({
   penempatanNama,
   penempatanInduk,
   backHref,
-  editHref,
+  backLabel = "Kembali ke daftar pegawai",
 }: PegawaiProfileHeaderProps) {
   const penempatan = [penempatanNama, penempatanInduk].filter(Boolean).join(", ");
 
@@ -40,34 +41,29 @@ export function PegawaiProfileHeader({
       <div className="flex items-center gap-4">
         <Link
           href={backHref}
-          aria-label="Kembali ke daftar pegawai"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-300 text-slate-500 hover:bg-slate-100"
+          aria-label={backLabel}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-300 text-slate-500 hover:bg-slate-100"
         >
           <ChevronLeft className="h-4 w-4" />
         </Link>
 
         <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary-50 text-lg font-semibold text-primary-800">
-          {getInitials(nama)}
+          {/* tanpa nama, inisial tidak dibuat dari teks pengganti */}
+          {nama ? getInitials(nama) : <UserRound aria-hidden className="h-6 w-6 text-primary-700" />}
         </div>
 
         <div>
-          <p className="text-lg font-bold text-slate-900">{nama}</p>
+          {nama ? (
+            <h1 className="text-lg font-bold text-slate-900">{nama}</h1>
+          ) : (
+            <h1 className="text-lg font-semibold italic text-slate-500">Nama belum diisi</h1>
+          )}
           <p className="text-sm text-slate-500">{nik}</p>
           <p className="text-sm text-slate-500">
             {[jabatan, penempatan].filter(Boolean).join(" · ")}
           </p>
         </div>
       </div>
-
-      {editHref && (
-        <Link
-          href={editHref}
-          className="flex items-center gap-2 rounded-xl bg-tertiary-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-tertiary-600"
-        >
-          <Pencil className="h-4 w-4" />
-          Edit Karyawan
-        </Link>
-      )}
     </div>
   );
 }

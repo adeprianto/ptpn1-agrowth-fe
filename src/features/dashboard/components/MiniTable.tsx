@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { TABLE_HEAD_CLASS } from "@/components/shared/data-table";
+import { TruncatedText } from "@/components/ui";
 
 export interface MiniTableColumn {
   /** Kunci unik kolom; wajib kalau ada label kembar (mis. di grup berbeda) */
@@ -171,7 +172,7 @@ export function MiniTable({
                       }`}
                     >
                       {column?.grow ? (
-                        <div className="truncate">{content}</div>
+                        <TruncatedText className="block">{content}</TruncatedText>
                       ) : (
                         content
                       )}

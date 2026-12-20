@@ -96,7 +96,7 @@ export const navigationConfig: NavGroup[] = [
         label: "Master Kompetensi",
         href: "/dashboard/kompetensi",
         icon: Target,
-        // sama dengan master lain: belum ada pembatasan peran di backend
+        // semua akun bisa melihat; tambah/ubah/hapus hanya Head Office (backend: head.office)
         roles: ["HO", "REGIONAL", "UNIT"],
       },
     ],

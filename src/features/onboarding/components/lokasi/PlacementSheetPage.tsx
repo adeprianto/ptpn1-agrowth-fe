@@ -240,7 +240,7 @@ export function PlacementSheetPage({ initialBatchId, initialPhase }: PlacementSh
             type="checkbox"
             checked={emptyOnly}
             onChange={(e) => setEmptyOnly(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500/30"
+            className="h-4 w-4"
           />
           Belum diisi saja
         </label>

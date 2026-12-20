@@ -66,7 +66,7 @@ function buildColumns(
           {/* laporan entity lain: hanya karyawan akun yang tampil */}
           {!row.original.bisaDiubah && (
             <p className="text-xs font-normal text-slate-500">
-              Laporan {row.original.entityPelapor ?? "entity lain"} · hanya karyawan Anda
+              Laporan {row.original.entityPelapor ?? "entity lain"} · biaya & jam hanya karyawan Anda
             </p>
           )}
         </div>
@@ -81,7 +81,7 @@ function buildColumns(
         row.original.jenisPsdm ? (
           <Badge tone={jenisPsdmTone(row.original.jenisPsdm)}>{getValue() as string}</Badge>
         ) : (
-          <span className="text-slate-300">-</span>
+          "-"
         ),
     }),
     ...(tampilkanPelapor
@@ -135,15 +135,15 @@ function buildColumns(
     // programnya, mis. pelatihan IHT yang dibiayai Agro Wallet
     col.accessor((row) => row.kategoriBiaya.replace(/^PSDM\s*-\s*/, ""), {
       id: "kategori",
-      header: "Financing",
+      header: "Kategori Pembiayaan",
       meta: { cellClassName: "text-slate-700", width: "min-w-44" },
     }),
     actionsColumn<Laporan>({
-      ariaLabel: () => "Aksi laporan",
+      ariaLabel: (row) => `Aksi laporan ${formatDateRange(row.tanggalMulai, row.tanggalAkhir)}`,
       actions: (row) => [
         // selalu aktif: laporan pelatihan non-aktif pun tetap bisa dilihat
         { label: "Lihat Detail", icon: Eye, href: `${basePath}/${row.id}` },
-        // laporan entity lain (karyawan akun ikut) hanya bisa dilihat
+        // laporan entity lain (karyawan akun ikut): karyawannya diatur dari halaman detail
         ...(row.bisaDiubah
           ? [
               {
@@ -237,7 +237,9 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
     [startIndex, hapus.ask, terkunci, section.basePath, entities.data, user.isAdmin],
   );
 
-  const namaPelatihan = pelatihan.data?.nama ?? "Memuat...";
+  // penyelenggara baru ditulis setelah programnya dimuat, supaya "-" tidak terbaca sebagai "tanpa penyelenggara"
+  const namaPelatihan =
+    pelatihan.data?.nama ?? (pelatihan.error ? "Program tidak dapat dimuat" : "Memuat program...");
 
   return (
     <div className="space-y-4">
@@ -245,7 +247,11 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
 
       <PageHeader
         title={namaPelatihan}
-        description={`${section.reportTitle} · Penyelenggara: ${orDash(pelatihan.data?.penyelenggara)}`}
+        description={
+          pelatihan.data
+            ? `${section.reportTitle} · Penyelenggara: ${orDash(pelatihan.data.penyelenggara)}`
+            : section.reportTitle
+        }
         action={
           bisaTambah && (
             <ButtonLink
@@ -266,13 +272,17 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
       {pelatihan.error && (
         <Alert tone="error">Gagal memuat data pelatihan: {pelatihan.error}</Alert>
       )}
+      {entities.error && (
+        <Alert tone="error">Gagal memuat kolom peserta per entity: {entities.error}</Alert>
+      )}
 
       <DataTable
         config={config}
         data={rows}
         rowCount={total}
         tableState={tableState}
-        loading={loading}
+        // tunggu kolom entity juga, supaya kolom tidak bergeser setelah baris tampil
+        loading={loading || (entities.loading && !entities.data)}
         error={error}
         onRetry={refresh}
         empty={{
@@ -282,7 +292,7 @@ export function LaporanPerPelatihan({ trainingId, section }: LaporanPerPelatihan
               ? "Program ini non-aktif, jadi laporan baru tidak bisa ditambahkan."
               : section.kategoriRkap
                 ? "Tambahkan laporan setiap kali program ini dilaksanakan."
-                : "Laporan baru ditambah dari halaman financing-nya.",
+                : "Laporan baru ditambah dari halaman kategori pembiayaannya.",
             action: bisaTambah && (
               <ButtonLink href={`${section.basePath}/pelatihan/${trainingId}/create`} size="sm" icon={Plus}>
                 Tambah Laporan

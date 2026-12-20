@@ -12,6 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import type { ChartTooltipProps } from "./chartTooltip";
+import { SlidingNumber } from "@/components/ui";
 import { ConsolidationPanel } from "./ConsolidationPanel";
 import { formatNumber } from "@/lib/format";
 import { formatPercent } from "./format";
@@ -22,8 +23,8 @@ import {
   levelLabel,
   formatEntityName,
   formatEntityShort,
-  pesertaPerRegional as data,
-} from "./dashboardDummyData";
+} from "./dashboardConstants";
+import { useDashboard } from "../DashboardDataContext";
 
 const formatOrang = (value: number) => `${formatNumber(value)} Orang`;
 
@@ -59,6 +60,7 @@ function CustomTooltip({ active, payload, label }: ChartTooltipProps) {
 }
 
 function ParticipantTypeSummary() {
+  const { pesertaPerRegional: data } = useDashboard();
   const totalKarpim = data.reduce((sum, row) => sum + row.karpim, 0);
   const totalKarpel = data.reduce((sum, row) => sum + row.karpel, 0);
   const total = totalKarpim + totalKarpel;
@@ -83,7 +85,7 @@ function ParticipantTypeSummary() {
       accent={SERIES.karpel.color}
       title="Total Konsolidasi Peserta"
       caption={`Seluruh ${data.length} entitas (HO & regional)`}
-      headline={formatNumber(total)}
+      headline={<SlidingNumber value={total} />}
       headlineUnit="Orang"
       rows={rows}
       footer={
@@ -101,6 +103,7 @@ function ParticipantTypeSummary() {
 
 /** Peserta per entity, bar Karpim & Karpel berdampingan */
 export function ParticipantTypeChart() {
+  const { pesertaPerRegional: data } = useDashboard();
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <div className="h-72 w-full lg:col-span-2">

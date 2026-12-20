@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FileSpreadsheet, Table2, UserPlus, Users } from "lucide-react";
+import { AksesEntitasCard } from "@/components/shared/AksesEntitasCard";
 import { FormPageLayout } from "@/components/shared/FormPageLayout";
 import { HolidayDatePicker } from "@/components/shared/HolidayDatePicker";
 import {
@@ -21,8 +22,10 @@ import {
   type TabItem,
 } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { useFormValues } from "@/hooks/useFormValues";
+import type { AksesEntitas } from "@/lib/akses-laporan";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { countDays, effectiveDays, pruneHolidays } from "@/lib/holiday-dates";
 import {
@@ -31,6 +34,7 @@ import {
   requireSelection,
   requireText,
 } from "@/lib/validation";
+import { getCostAllocationOptions } from "@/features/laporan-psdm/api/laporan";
 import { EntityPelaporField } from "@/features/laporan-psdm/components/EntityPelaporField";
 import { PilihKaryawanTable } from "@/features/laporan-psdm/components/PilihKaryawanTable";
 import { searchVendorOptions } from "@/features/penyelenggara-pelatihan/api/vendor";
@@ -172,6 +176,9 @@ export default function AngkatanPldpForm({
     },
   );
   const programs = useAsyncData(getProgramList);
+  // pilihan akses entitas lain: Head Office dan seluruh Regional
+  const aksesOptions = useAsyncData(getCostAllocationOptions);
+  const { user } = useAuth();
 
   // isiOtomatis: nomor angkatan hasil hitungan tidak dianggap perubahan user
   const [values, setValues, dirty, isiOtomatis] = useFormValues(detail.data, toAngkatanFormValues, {
@@ -280,7 +287,7 @@ export default function AngkatanPldpForm({
       },
       onSubmit: async (form) => {
         const saved = angkatanId
-          ? await updateAngkatan(angkatanId, form, punyaBidang)
+          ? await updateAngkatan(angkatanId, form, punyaBidang, detail.data?.versi ?? null)
           : await createAngkatan(form, punyaBidang);
         router.push(`/dashboard/pldp/${saved.id}`);
       },
@@ -321,6 +328,11 @@ export default function AngkatanPldpForm({
 
   const changeParticipants = useCallback(
     (peserta: PesertaPldp[]) => setValues((prev) => ({ ...prev, peserta })),
+    [setValues],
+  );
+
+  const changeAkses = useCallback(
+    (akses: AksesEntitas[]) => setValues((prev) => ({ ...prev, akses })),
     [setValues],
   );
 
@@ -815,6 +827,17 @@ export default function AngkatanPldpForm({
           />
         </div>
       </Card>
+
+      <AksesEntitasCard
+        value={values.akses}
+        onChange={changeAkses}
+        options={aksesOptions.data ?? []}
+        optionsLoading={aksesOptions.loading}
+        optionsError={aksesOptions.error}
+        pemilikId={values.entityPelapor || (user.entityId === null ? undefined : String(user.entityId))}
+        keteranganEdit="Seperti Lihat, ditambah: entitas itu bisa menambah atau mengeluarkan karyawannya sendiri."
+        disabled={saving}
+      />
     </FormPageLayout>
   );
 }

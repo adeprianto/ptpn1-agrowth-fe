@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, Building2, Factory, Landmark, Plus } from "lucide-react";
+import { Building2, Factory, Landmark, Plus, Users } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
@@ -11,6 +11,7 @@ import {
 } from "@/components/shared/data-table";
 import { Alert, ButtonLink } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
 import { formatNumber } from "@/lib/format";
 import { PegawaiTable } from "./PegawaiTable";
 import {
@@ -22,6 +23,7 @@ import {
 import type { Pegawai } from "../model/pegawai";
 
 export function PegawaiList() {
+  const { user } = useAuth();
   const { tableState, rows, total, loading, error } = useServerDataTable<Pegawai>({
     fetcher: ({ filters, search, sort, direction, page, perPage }, signal) =>
       // id kolom di tabel = nama parameter sort/filter di backend
@@ -29,8 +31,6 @@ export function PegawaiList() {
         {
           // kotak cari utama: nama atau NIK
           search,
-          nik: filterText(filters.nik),
-          name: filterText(filters.name),
           posisi: filterText(filters.posisi),
           regionalIds: filterList(filters.regional),
           entityIds: filterList(filters.entity),
@@ -53,8 +53,10 @@ export function PegawaiList() {
   });
 
   // Ringkasan + isi checklist filter cukup diambil sekali
-  const { data: summary } = useAsyncData(getEmployeeSummary);
-  const { data: options } = useAsyncData(getEmployeeFilterOptions);
+  const summaryQuery = useAsyncData(getEmployeeSummary);
+  const optionsQuery = useAsyncData(getEmployeeFilterOptions);
+  const summary = summaryQuery.data;
+  const summaryLoading = summaryQuery.loading && !summary;
 
   return (
     <div className="space-y-4">
@@ -64,7 +66,12 @@ export function PegawaiList() {
 
       <PageHeader
         title="Pegawai"
-        description="Seluruh data pegawai karyawan PTPN 1 di semua regional dan unit"
+        description={
+          // selain admin, backend hanya mengirim pegawai di entity akun (EmployeeController::scopeToUser)
+          user.isAdmin
+            ? "Seluruh pegawai PTPN1 di Head Office, regional, dan unit"
+            : `Pegawai yang ditempatkan di ${user.officeName}`
+        }
         action={
           <ButtonLink href="/dashboard/pegawai/create" size="lg" icon={Plus}>
             Tambah Pegawai
@@ -72,29 +79,41 @@ export function PegawaiList() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <SummaryStatCard
-          label="Total Karyawan"
+          label="Total Pegawai"
           value={formatNumber(summary?.totalKaryawan)}
-          icon={Boxes}
+          icon={Users}
+          loading={summaryLoading}
         />
         <SummaryStatCard
-          label="Karyawan HO"
+          label="Head Office"
           value={formatNumber(summary?.totalHo)}
           icon={Landmark}
+          loading={summaryLoading}
         />
         <SummaryStatCard
-          label="Karyawan REG"
+          label="Regional"
           value={formatNumber(summary?.totalRegional)}
           icon={Building2}
+          loading={summaryLoading}
         />
         <SummaryStatCard
-          label="Karyawan UNIT"
+          label="Unit"
           value={formatNumber(summary?.totalUnit)}
           icon={Factory}
+          loading={summaryLoading}
         />
       </div>
 
+      {summaryQuery.error && (
+        <Alert tone="error">Gagal memuat ringkasan pegawai: {summaryQuery.error}</Alert>
+      )}
+      {optionsQuery.error && (
+        <Alert tone="error">
+          Gagal memuat pilihan filter kolom: {optionsQuery.error}. Pencarian nama atau NIK tetap bisa dipakai.
+        </Alert>
+      )}
       {error && <Alert tone="error">Gagal memuat data pegawai: {error}</Alert>}
 
       <PegawaiTable
@@ -102,7 +121,7 @@ export function PegawaiList() {
         rowCount={total}
         tableState={tableState}
         loading={loading}
-        options={options}
+        options={optionsQuery.data}
       />
     </div>
   );

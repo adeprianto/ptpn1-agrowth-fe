@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { TruncatedText } from "@/components/ui";
 import { formatRupiah } from "@/lib/format";
 import { formatCompact, formatPercent } from "./format";
-import { type KategoriRkap } from "./dashboardDummyData";
+import { type KategoriRkap } from "./dashboardConstants";
 import { OVER_COLOR, OverBadge, OverTargetNotice } from "./overTarget";
 
 // Tinggi baris dikunci supaya area scroll pas menampilkan VISIBLE_ITEMS baris.
@@ -52,7 +53,7 @@ function CategoryRow({ label, anggaran, realisasi, toggle }: CategoryRowProps) {
               className={`h-3.5 w-3.5 shrink-0 text-slate-500 transition-transform ${toggle.open ? "" : "-rotate-90"}`}
             />
           )}
-          <span className="truncate">{label}</span>
+          <TruncatedText>{label}</TruncatedText>
           {toggle && (
             <span className="shrink-0 font-normal text-slate-500">
               ({toggle.count} sub-kategori)

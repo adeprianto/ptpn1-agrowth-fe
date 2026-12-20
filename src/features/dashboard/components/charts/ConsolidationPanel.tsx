@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { TruncatedText } from "@/components/ui";
 import { OVER_COLOR } from "./overTarget";
 
 export interface ConsolidationRow {
@@ -17,7 +18,7 @@ interface ConsolidationPanelProps {
   accent: string;
   title: string;
   caption: string;
-  headline: string;
+  headline: ReactNode;
   headlineUnit?: string;
   /** Progress capaian di bawah angka utama */
   progress?: { percent: number; label: string; over?: boolean };
@@ -88,9 +89,9 @@ export function ConsolidationPanel({
                   style={{ backgroundColor: row.color }}
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-medium text-slate-700">
+                  <TruncatedText className="block text-xs font-medium text-slate-700">
                     {row.name}
-                  </p>
+                  </TruncatedText>
                   {row.note && (
                     <p
                       className="text-[11px] text-slate-500"

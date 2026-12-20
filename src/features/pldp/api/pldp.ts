@@ -14,6 +14,7 @@ import {
   type AngkatanFormValues,
   type BidangPldp,
   type AngkatanPldpDetail,
+  type PesertaPldp,
   type ProgramPldp,
 } from "../model/pldp";
 
@@ -134,17 +135,31 @@ export async function createAngkatan(
   return toAngkatanDetail(data);
 }
 
-/** PUT /api/program-batches/{id} — daftar peserta di backend diganti penuh */
+/**
+ * PUT /api/program-batches/{id} — daftar peserta di backend diganti penuh.
+ * `versi` = updated_at saat form dimuat: 409 kalau angkatan sudah diubah orang lain.
+ */
 export async function updateAngkatan(
   id: string,
   form: AngkatanFormValues,
   punyaBidang: boolean,
+  versi: string | null,
 ): Promise<AngkatanPldpDetail> {
   const { data } = await apiPut<ProgramBatchResource>(
     `/api/program-batches/${id}`,
-    toAngkatanPayload(form, punyaBidang),
+    { ...toAngkatanPayload(form, punyaBidang), updated_at: versi },
   );
   return toAngkatanDetail(data);
+}
+
+/**
+ * PUT /api/program-batches/{id}/own-participants: entity dengan akses edit
+ * menyimpan karyawannya di angkatan entity lain; peserta entity lain tetap.
+ */
+export async function updatePesertaSendiri(id: string, peserta: PesertaPldp[]) {
+  await apiPut(`/api/program-batches/${id}/own-participants`, {
+    participants: peserta.map((item) => ({ sap: item.nik })),
+  });
 }
 
 /** DELETE /api/program-batches/{id} — pesertanya ikut terhapus */

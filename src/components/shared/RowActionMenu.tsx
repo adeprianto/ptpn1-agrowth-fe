@@ -124,8 +124,8 @@ export function RowActionMenu({ actions, label = "Aksi" }: RowActionMenuProps) {
         aria-expanded={open}
         aria-label={label}
         className={cn(
-          // tata letak
-          "flex h-9 w-9 items-center justify-center",
+          // tata letak; di layar sentuh minimal 44px supaya mudah diketuk
+          "flex h-9 w-9 items-center justify-center pointer-coarse:h-11 pointer-coarse:w-11",
           // tampilan
           "rounded-lg text-slate-500",
           // interaksi

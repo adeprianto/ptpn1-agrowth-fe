@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, CheckCircle2, History, Link2, Pencil, UserCheck, UserPlus } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, Pencil, UserCheck, UserPlus } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { SummaryStatCard } from "@/components/shared/SummaryStatCard";
@@ -13,13 +13,13 @@ import {
   DataTable,
   defineTableConfig,
   filterList,
-  filterText,
   numberColumn,
   rowNumberColumn,
   useServerDataTable,
+  type ColumnFilterValue,
   type FilterOption,
 } from "@/components/shared/data-table";
-import { Badge } from "@/components/ui";
+import { Alert, Badge } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatNumber, orDash } from "@/lib/format";
 import { getEntityKolom } from "@/features/laporan-psdm/api/laporan";
@@ -47,22 +47,29 @@ function buildColumns(
 ) {
   return col.columns([
     rowNumberColumn<PesertaBelumTerdaftar>(startIndex),
+    // no SAP dan nama dicari lewat kotak cari utama, jadi kolomnya tanpa kotak cari sendiri
     col.accessor((row) => row.sap ?? "", {
       id: "sap",
       header: "No SAP",
-      meta: { sticky: true, search: { placeholder: "Cari no SAP..." }, nowrap: true, cellClassName: "font-mono text-xs text-slate-700" },
+      meta: { sticky: true, nowrap: true, cellClassName: "font-mono text-xs text-slate-700" },
       cell: ({ getValue }) => orDash(getValue() as string),
     }),
     col.accessor((row) => row.nama ?? "", {
       id: "name",
       header: "Nama",
-      meta: { sticky: true, search: { placeholder: "Cari nama..." }, width: "min-w-56", cellClassName: "font-medium text-slate-800" },
+      meta: { sticky: true, width: "min-w-56" },
       cell: ({ row }) => (
         <Link
           href={`${PESERTA_BELUM_TERDAFTAR_HREF}/${row.original.id}`}
-          className="hover:text-primary-700 hover:underline"
+          className="rounded-sm font-medium text-primary-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
         >
-          {row.original.nama ?? <span className="font-normal italic text-slate-500">belum diisi</span>}
+          {row.original.nama ?? (
+            <>
+              <span className="font-normal italic text-slate-500">Nama belum diisi</span>
+              {/* tanpa ini, tiap peserta tanpa nama terdengar sebagai tautan yang sama */}
+              <span className="sr-only"> (no SAP {row.original.sap ?? "kosong"})</span>
+            </>
+          )}
         </Link>
       ),
     }),
@@ -91,17 +98,18 @@ function buildColumns(
       enableSorting: false,
       meta: { filter: { options: STATUS_OPTIONS }, nowrap: true },
       cell: ({ row }) => {
-        const status = STATUS_PESERTA[row.original.status];
+        const { status, belumDiisi, karyawan, sap } = row.original;
 
         return (
           <div className="space-y-1">
-            <Badge tone={status.tone}>{status.label}</Badge>
-            {row.original.status === "incomplete" && (
-              <p className="text-xs text-slate-500">Belum diisi: {row.original.belumDiisi.join(", ")}</p>
+            <Badge tone={STATUS_PESERTA[status].tone}>{STATUS_PESERTA[status].label}</Badge>
+            {status === "incomplete" && (
+              <p className="text-xs text-slate-500">Belum diisi: {belumDiisi.join(", ")}</p>
             )}
-            {row.original.karyawan && (
+            {/* no SAP dan nama sudah ada di baris ini; tampilkan karyawannya hanya kalau berbeda */}
+            {karyawan && karyawan.nik !== sap && (
               <p className="text-xs text-slate-500">
-                {row.original.karyawan.nik} · {row.original.karyawan.nama}
+                {karyawan.nik} · {karyawan.nama}
               </p>
             )}
           </div>
@@ -129,20 +137,14 @@ function buildColumns(
     actionsColumn<PesertaBelumTerdaftar>({
       ariaLabel: (row) => `Aksi untuk ${row.nama ?? row.sap ?? "peserta"}`,
       actions: (row) => [
-        {
-          label: "Lihat Riwayat",
-          icon: History,
-          onClick: () => onView(row),
-        },
-        {
-          label: row.status === "resolved" ? "Lihat" : "Lengkapi Data",
-          icon: row.status === "resolved" ? Link2 : Pencil,
-          onClick: () => onEdit(row),
-        },
-        // peserta yang belum ada di data karyawan bisa langsung didaftarkan
+        { label: "Buka Detail", icon: Eye, onClick: () => onView(row) },
+        // peserta yang sudah terhubung tidak diubah lagi di sini
         ...(row.status === "resolved"
           ? []
-          : [{ label: "Daftarkan sebagai Pegawai", icon: UserPlus, onClick: () => onRegister(row) }]),
+          : [
+              { label: "Lengkapi Data", icon: Pencil, onClick: () => onEdit(row) },
+              { label: "Daftarkan sebagai Pegawai", icon: UserPlus, onClick: () => onRegister(row) },
+            ]),
       ],
     }),
   ]);
@@ -165,8 +167,6 @@ export function PesertaBelumTerdaftarList() {
           {
             // kotak cari utama: nama, no SAP, atau jabatan
             search,
-            sap: filterText(filters.sap),
-            nama: filterText(filters.name),
             levelBod: filterList(filters.level_bod),
             entityIds: filterList(filters.entity_id),
             status: filterList(filters.status) as StatusPeserta[] | undefined,
@@ -179,15 +179,28 @@ export function PesertaBelumTerdaftarList() {
         ).then((res) => ({ rows: res.rows, total: res.meta?.total ?? res.rows.length })),
     });
 
-  const { data: summary, refresh: refreshSummary } = useAsyncData(getPesertaBelumTerdaftarSummary);
-  const { data: entities } = useAsyncData(getEntityKolom);
+  const summaryQuery = useAsyncData(getPesertaBelumTerdaftarSummary);
+  const entitiesQuery = useAsyncData(getEntityKolom);
+  const summary = summaryQuery.data;
+  const summaryLoading = summaryQuery.loading && !summary;
+
+  // kartu ringkasan sekaligus pintasan filter Status di tabel
+  const statusFilter = tableState.columnFilters.find((filter) => filter.id === "status")
+    ?.value as ColumnFilterValue | undefined;
+  const activeStatus = statusFilter?.values?.length === 1 ? statusFilter.values[0] : null;
+  function toggleStatus(status: StatusPeserta) {
+    tableState.setColumnFilters((previous) => [
+      ...previous.filter((filter) => filter.id !== "status"),
+      ...(activeStatus === status ? [] : [{ id: "status", value: { values: [status] } }]),
+    ]);
+  }
 
   const config = useMemo(
     () =>
       defineTableConfig<PesertaBelumTerdaftar>({
         columns: buildColumns(
           startIndex,
-          (entities ?? []).map((entity) => ({ value: entity.id, label: entity.label })),
+          (entitiesQuery.data ?? []).map((entity) => ({ value: entity.id, label: entity.label })),
           setEditing,
           (row) => router.push(`${PESERTA_BELUM_TERDAFTAR_HREF}/${row.id}`),
           (row) => router.push(daftarkanPegawaiHref(row.id)),
@@ -197,8 +210,14 @@ export function PesertaBelumTerdaftarList() {
         globalSearch: { placeholder: "Cari nama, no SAP, atau jabatan...", label: "Cari peserta" },
         emptyMessage: "Tidak ada peserta yang cocok dengan pencarian atau filter.",
       }),
-    [startIndex, entities, router],
+    [startIndex, entitiesQuery.data, router],
   );
+
+  const cards: { status: StatusPeserta; label: string; hint?: string; icon: typeof AlertCircle }[] = [
+    { status: "incomplete", label: "Belum Lengkap", hint: "Ada isian wajib yang kosong", icon: AlertCircle },
+    { status: "complete", label: "Lengkap", hint: "Belum ada di data karyawan", icon: CheckCircle2 },
+    { status: "resolved", label: "Terhubung", hint: "Sudah tercatat atas nama karyawan", icon: UserCheck },
+  ];
 
   return (
     <div className="space-y-4">
@@ -206,29 +225,32 @@ export function PesertaBelumTerdaftarList() {
 
       <PageHeader
         title="Peserta Belum Terdaftar"
-        description="Peserta laporan PSDM dan angkatan PLDP yang belum ada di data karyawan. Lengkapi no SAP-nya, atau daftarkan sebagai pegawai baru; begitu terhubung ke data karyawan, laporan dan keikutsertaan PLDP-nya otomatis dipindahkan ke karyawan itu."
+        description="Peserta laporan PSDM dan angkatan PLDP yang belum ada di data karyawan."
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <SummaryStatCard
-          label="Belum Lengkap"
-          value={summary ? `${formatNumber(summary.incomplete)} Peserta` : "-"}
-          icon={AlertCircle}
-          hint="Nama, level BOD, atau entity masih kosong"
-          highlighted={Boolean(summary?.incomplete)}
-        />
-        <SummaryStatCard
-          label="Lengkap, Belum di Data Karyawan"
-          value={summary ? `${formatNumber(summary.complete)} Peserta` : "-"}
-          icon={CheckCircle2}
-          hint="Mis. BOC atau no SAP yang belum masuk data SAP"
-        />
-        <SummaryStatCard
-          label="Terhubung ke Karyawan"
-          value={summary ? `${formatNumber(summary.resolved)} Peserta` : "-"}
-          icon={UserCheck}
-        />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        {cards.map((card) => (
+          <SummaryStatCard
+            key={card.status}
+            label={card.label}
+            value={formatNumber(summary?.[card.status])}
+            icon={card.icon}
+            hint={card.hint}
+            loading={summaryLoading}
+            highlighted={activeStatus === card.status}
+            onClick={() => toggleStatus(card.status)}
+          />
+        ))}
       </div>
+
+      {summaryQuery.error && (
+        <Alert tone="error">Gagal memuat ringkasan peserta: {summaryQuery.error}</Alert>
+      )}
+      {entitiesQuery.error && (
+        <Alert tone="error">
+          Gagal memuat daftar entity untuk filter kolom: {entitiesQuery.error}. Pencarian tetap bisa dipakai.
+        </Alert>
+      )}
 
       <DataTable
         config={config}
@@ -243,7 +265,7 @@ export function PesertaBelumTerdaftarList() {
           none: {
             icon: CheckCircle2,
             title: "Tidak ada peserta yang perlu dilengkapi",
-            description: "Semua peserta laporan hasil upload sudah ada di data karyawan.",
+            description: "Semua peserta laporan PSDM dan angkatan PLDP sudah ada di data karyawan.",
           },
         }}
       />
@@ -253,7 +275,7 @@ export function PesertaBelumTerdaftarList() {
         onClose={() => setEditing(null)}
         onSaved={() => {
           refresh();
-          refreshSummary();
+          summaryQuery.refresh();
         }}
       />
     </div>

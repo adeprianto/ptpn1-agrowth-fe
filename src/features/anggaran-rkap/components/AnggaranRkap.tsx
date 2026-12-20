@@ -55,6 +55,7 @@ import {
 } from "../model/anggaran";
 import { KONSOLIDASI_PATH } from "../model/konsolidasi";
 import { AnggaranGrid } from "./AnggaranGrid";
+import { TargetRkapCard } from "./TargetRkapCard";
 import { UploadAnggaranRkap } from "./UploadAnggaranRkap";
 import { BarisPerbandingan, KeteranganTabel } from "./tableKonsolidasi";
 
@@ -493,6 +494,8 @@ function AnggaranRkapIsi() {
           </KeteranganTabel>
         )}
       </Card>
+
+      {sheet && <TargetRkapCard tahun={sheet.year} entityId={sheet.entity.id} />}
 
       {/* Aksi simpan -------------------------------------------------------- */}
       {editable && dirty && (

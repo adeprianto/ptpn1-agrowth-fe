@@ -4,6 +4,7 @@
  * di `src/features/laporan-psdm/model/laporan.ts`.
  */
 import type { EntityParticipantCount, EntityType } from "./entity";
+import type { ReportSharePayload, ReportShareResource } from "@/lib/akses-laporan";
 
 /**
  * app/Enums/LearningCostType.php — biaya pelatihan diisi per peserta, atau
@@ -98,6 +99,10 @@ export interface TrainingRealizationResource {
    * hanya lihat, peserta & total sudah dibatasi ke karyawan akun
    */
   can_edit: boolean;
+  /** Hanya di detail, untuk akun bukan pemilik: boleh menambah/mengeluarkan karyawannya sendiri */
+  can_manage_own_participants?: boolean;
+  /** Hanya di detail, untuk pemilik: entity lain yang diberi akses */
+  shares?: ReportShareResource[];
   entity?: { id: number; code: string; name: string } | null;
   /** Head Office / Regional yang menanggung biaya; null pada data lama hasil impor Excel */
   cost_allocation_entity_id: number | null;
@@ -156,6 +161,8 @@ export interface TrainingRealizationPayload {
   /** Wajib entity bertipe HEAD_OFFICE atau REGIONAL */
   cost_allocation_entity_id: number;
   details: TrainingRealizationDetailPayload[];
+  /** Entity lain yang diberi akses; tidak dikirim = akses lama tetap */
+  shares?: ReportSharePayload[];
   /** Hanya saat mengubah: updated_at laporan saat form dimuat; backend menolak 409 bila sudah diubah orang lain */
   updated_at?: string | null;
 }

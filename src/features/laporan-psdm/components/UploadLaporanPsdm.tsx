@@ -163,14 +163,14 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
           unregistered > 0 && `${formatNumber(unregistered)} peserta belum terdaftar`,
           costReview > 0 && `${formatNumber(costReview)} laporan biaya perlu dicek`,
         ].filter(Boolean);
-        toast.warning("Upload selesai dengan catatan", `${ringkas} ${catatan.join(", ")}.`, {
+        toast.warning("Unggahan tersimpan dengan catatan", `${ringkas} ${catatan.join(", ")}.`, {
           action:
             unregistered > 0
               ? { label: "Lihat peserta belum terdaftar", href: "/dashboard/peserta-belum-terdaftar" }
               : undefined,
         });
       } else {
-        toast.success("Upload laporan tersimpan", ringkas);
+        toast.success("Laporan hasil unggahan tersimpan", ringkas);
       }
       onSaved();
     } catch (err) {
@@ -209,8 +209,8 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
         <DownloadButton onDownload={() => downloadTemplateUpload(kodeKategori)} errorTitle="Template gagal diunduh">
           Unduh Template (.xlsx)
         </DownloadButton>
-        <Button icon={FileUp} onClick={() => setOpen(true)}>
-          Upload laporan
+        <Button variant="outline" icon={FileUp} onClick={() => setOpen(true)}>
+          Unggah Laporan (.xlsx)
         </Button>
       </div>
 
@@ -220,8 +220,8 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
         dismissable={!busy}
         hideCloseButton={busy}
         size="xl"
-        title={`Upload Laporan ${namaKategori}`}
-        description={`1 baris = 1 peserta. kode_financing setiap baris wajib ${kodeKategori}. Laporan financing ini dengan kode program, tanggal, dan alokasi biaya yang sama di sistem akan diganti isinya.`}
+        title={`Unggah Laporan ${namaKategori}`}
+        description={`1 baris = 1 peserta. kode_financing setiap baris wajib ${kodeKategori}. Laporan kategori ini dengan kode program, tanggal, dan alokasi biaya yang sama di sistem akan diganti isinya.`}
         footer={
           <ModalActions>
             {stage === "done" ? (
@@ -282,7 +282,7 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
           ) : (
             <>
               <Alert tone="info">
-                Gunakan template halaman ini supaya kolom, kode financing, dan pilihan kode program sesuai. Data belum disimpan
+                Gunakan template halaman ini supaya kolom, kode kategori pembiayaan, dan pilihan kode program sesuai. Data belum disimpan
                 sampai Anda menekan Simpan di langkah pratinjau.
               </Alert>
               {/* file tidak bisa diganti selama unggah / pemeriksaan berjalan */}
@@ -305,7 +305,7 @@ export function UploadLaporanPsdm({ kodeKategori, namaKategori, onSaved }: Uploa
 /** Hasil simpan: jumlah laporan + tautan ke peserta yang perlu didaftarkan. */
 function UploadResult({ result, unregistered }: { result: PsdmUploadCommitResource; unregistered: number }) {
   return (
-    <Alert tone="success" title="Upload laporan tersimpan">
+    <Alert tone="success" title="Laporan hasil unggahan tersimpan">
       <p className="text-sm">
         {formatNumber(result.created)} laporan dibuat, {formatNumber(result.replaced)} diganti
         {unregistered > 0 ? `, ${formatNumber(unregistered)} peserta belum terdaftar` : ""}. Daftar laporan di
@@ -357,7 +357,7 @@ function UploadPreview({
       </div>
 
       {summary.errors > 0 ? (
-        <Alert tone="error" title={`${formatNumber(summary.errors)} error — perbaiki file lalu unggah ulang. Data belum bisa disimpan.`}>
+        <Alert tone="error" title={`${formatNumber(summary.errors)} error. Perbaiki file lalu unggah ulang. Data belum bisa disimpan.`}>
           <IssueList issues={preview.errors} />
           <div className="mt-2">
             <DownloadButton size="sm" onDownload={onDownloadIssues} errorTitle="Daftar error gagal diunduh">

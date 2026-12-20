@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import { FilePlus, FileText } from "lucide-react";
 import {
   actionsColumn,
@@ -9,7 +10,6 @@ import {
   defineTableConfig,
   numberColumn,
   rowNumberColumn,
-  titleColumn,
   toValueOptions,
   type DataTableState,
   type FilterOption,
@@ -65,12 +65,22 @@ function buildColumns(
 
   return col.columns([
     rowNumberColumn<Pelatihan>(startIndex),
-    titleColumn<Pelatihan>({
+    col.accessor((row) => row.nama, {
       id: "name",
       header: "Nama Pelatihan",
-      value: (row) => row.nama,
-      search: { placeholder: "Cari nama pelatihan..." },
-      meta: { sticky: true, width: "min-w-72" },
+      meta: { sticky: true, width: "min-w-72", search: { placeholder: "Cari nama pelatihan..." } },
+      // nama jadi tautan ke daftar laporannya: kolomnya menempel di kiri, menu aksi ada di ujung kanan tabel
+      cell: ({ row }) =>
+        row.original.jumlahRealisasi > 0 ? (
+          <Link
+            href={`${section.basePath}/pelatihan/${row.original.id}`}
+            className="rounded-sm font-medium text-primary-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+          >
+            {row.original.nama}
+          </Link>
+        ) : (
+          <span className="font-medium text-slate-800">{row.original.nama}</span>
+        ),
     }),
     // peserta seluruh laporan pelatihan ini (di kategori halaman ini) per entity
     ...pesertaEntityColumns<Pelatihan>({
@@ -179,7 +189,7 @@ interface PelatihanLaporanTableProps {
   tagOptions: string[];
   /** Isi checklist filter kolom Penyelenggara, dari GET /api/trainings/vendors */
   vendorOptions: FilterOption[];
-  /** Halaman konsolidasi atau satu kategori PSDM — menentukan link aksi & kolom Jenis Pengembangan */
+  /** Halaman konsolidasi atau satu kategori PSDM: menentukan link aksi & kolom Jenis Pengembangan */
   section: LaporanSection;
   /** Kolom peserta per entity (HO, Reg 1, ...) */
   entities: EntityKolom[];

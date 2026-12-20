@@ -2,7 +2,6 @@
 
 import {
   Clock,
-  FilePlus,
   FileText,
   UserCheck,
   Users,
@@ -41,6 +40,7 @@ import {
 } from "../api/laporan";
 import {
   LAPORAN_PSDM_SEMUA,
+  PSDM_HUB,
   sectionBreadcrumb,
   type LaporanSection,
 } from "../model/section";
@@ -104,17 +104,19 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
         })),
     });
 
-  const { data: summary, refresh: refreshSummary } = useAsyncData(
+  const summaryQuery = useAsyncData(
     (signal) => getTrainingRealizationSummary(section, signal),
     {
       // objek section dari halaman server bisa berganti identitas; basePath-nya tidak
       deps: [section.basePath],
     },
   );
+  const summary = summaryQuery.data;
+  const summaryLoading = summaryQuery.loading && !summary;
   // isi checklist filter kolom Tag
-  const { data: tags } = useAsyncData(getTrainingTags);
+  const tagsQuery = useAsyncData(getTrainingTags);
   // isi checklist filter kolom Penyelenggara: hanya yang dipakai program di halaman ini
-  const { data: vendorOptions } = useAsyncData(
+  const vendorQuery = useAsyncData(
     (signal) =>
       getTrainingVendorOptions(
         {
@@ -128,7 +130,12 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
     { deps: [section.basePath] },
   );
   // kolom peserta per entity (HO, Reg 1, ...)
-  const { data: entities } = useAsyncData(getEntityKolom);
+  const entitiesQuery = useAsyncData(getEntityKolom);
+  const filterError = [
+    tagsQuery.error && "tag",
+    vendorQuery.error && "penyelenggara",
+    entitiesQuery.error && "kolom peserta per entity",
+  ].filter(Boolean);
 
   // Tampilan kosong hanya kalau memang belum ada pelatihan sama sekali,
   // bukan karena hasil pencarian kosong.
@@ -143,11 +150,11 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
         title={section.title}
         description={
           section.kategoriRkap
-            ? "Program yang sudah punya laporan dengan financing ini. Tambah laporan untuk program mana pun lewat tombol Tambah Laporan, atau upload banyak laporan sekaligus dari Excel"
-            : "Laporan realisasi PSDM seluruh financing (hanya lihat). Laporan baru ditambah dari halaman financing-nya di Laporan Realisasi PSDM"
+            ? "Program yang sudah punya laporan dengan kategori pembiayaan ini."
+            : "Laporan realisasi PSDM dari semua kategori pembiayaan, hanya untuk dilihat. Laporan baru ditambah dari halaman kategorinya."
         }
         action={
-          // tambah & upload hanya di halaman financing: financing laporan diambil dari halaman
+          // tambah & unggah hanya di halaman kategori: kategori pembiayaan laporan diambil dari halaman
           section.kategoriRkap && (
             <div className="flex flex-wrap gap-2">
               <UploadLaporanPsdm
@@ -155,7 +162,7 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
                 namaKategori={section.title}
                 onSaved={() => {
                   refresh();
-                  refreshSummary();
+                  summaryQuery.refresh();
                 }}
               />
               <TambahLaporanButton section={section} />
@@ -169,11 +176,13 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
           label="Total Realisasi Biaya"
           value={summary ? formatRupiah(summary.totalBiaya) : "-"}
           icon={Wallet}
+          loading={summaryLoading}
         />
         <SummaryStatCard
           label="Total Jam Pembelajaran"
           value={summary ? `${formatNumber(summary.totalJam)} Jam` : "-"}
           icon={Clock}
+          loading={summaryLoading}
         />
         <SummaryStatCard
           label="Total Keikutsertaan"
@@ -181,14 +190,24 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
             summary ? `${formatNumber(summary.totalPeserta)} Peserta` : "-"
           }
           icon={Users}
+          loading={summaryLoading}
         />
         <SummaryStatCard
           label="Karyawan Terlibat"
           value={summary ? `${formatNumber(summary.totalKaryawan)} Orang` : "-"}
           icon={UserCheck}
+          loading={summaryLoading}
         />
       </div>
 
+      {summaryQuery.error && (
+        <Alert tone="error">Gagal memuat ringkasan: {summaryQuery.error}</Alert>
+      )}
+      {filterError.length > 0 && (
+        <Alert tone="error">
+          Gagal memuat {filterError.join(", ")}. Tabel tetap bisa dicari, tetapi isian itu kosong.
+        </Alert>
+      )}
       {error && (
         <Alert tone="error">Gagal memuat data pelatihan: {error}</Alert>
       )}
@@ -200,12 +219,13 @@ export default function LaporanPsdmList({ section }: { section: LaporanSection }
           rows={rows}
           rowCount={total}
           tableState={tableState}
-          loading={loading}
+          // tunggu kolom entity juga, supaya kolom tidak bergeser setelah baris tampil
+          loading={loading || (entitiesQuery.loading && !entitiesQuery.data)}
           startIndex={startIndex}
-          tagOptions={tags ?? []}
-          vendorOptions={vendorOptions ?? EMPTY_OPTIONS}
+          tagOptions={tagsQuery.data ?? []}
+          vendorOptions={vendorQuery.data ?? EMPTY_OPTIONS}
           section={section}
-          entities={entities ?? EMPTY_ENTITIES}
+          entities={entitiesQuery.data ?? EMPTY_ENTITIES}
         />
       )}
     </div>
@@ -217,45 +237,36 @@ function BelumAdaPelatihan({ section }: { section: LaporanSection }) {
   return (
     <div className="mx-auto w-full rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-12 sm:px-10">
       <div className="flex flex-col items-center text-center">
-        <FileText aria-hidden className="mb-4 h-10 w-10 text-slate-300" />
-
-        <span className="mb-3 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-          Status Rekapitulasi: Nihil
-        </span>
+        <FileText aria-hidden className="mb-4 h-10 w-10 text-slate-400" />
 
         <h2 className="mb-2 text-xl font-semibold text-slate-900">
-          Belum Ada Data {section.title}
+          Belum ada laporan {section.title}
         </h2>
         {section.kategoriRkap ? (
           <>
             <p className="mb-6 max-w-2xl text-sm leading-relaxed text-slate-600">
-              Belum ada laporan dengan financing ini. Tambah laporan untuk
-              program pembelajaran mana pun lewat tombol Tambah Laporan, atau
-              upload banyak laporan sekaligus dari Excel di atas. Program
-              tampil di sini setelah punya laporan.
+              Program tampil di sini setelah punya laporan dengan kategori pembiayaan ini.
+              Tambah laporan untuk program pembelajaran mana pun, atau unggah banyak laporan
+              sekaligus dari Excel.
             </p>
 
             <div className="flex flex-wrap justify-center gap-3">
               <TambahLaporanButton section={section} />
               <ButtonLink href={LAPORAN_PSDM_SEMUA.basePath} size="lg" variant="outline">
-                Buka Semua Financing
+                Buka Semua Kategori
               </ButtonLink>
             </div>
           </>
         ) : (
           <>
+            {/* tabel ini hanya memuat program yang sudah punya laporan, jadi kosong = belum ada laporan */}
             <p className="mb-6 max-w-2xl text-sm leading-relaxed text-slate-600">
-              Laporan realisasi dibuat dari program pembelajaran. Belum ada program
-              pembelajaran yang tersedia — tambahkan program pembelajaran terlebih dahulu,
-              lalu kembali ke halaman ini untuk melaporkan realisasinya.
+              Belum ada laporan realisasi PSDM yang bisa dilihat akun ini. Laporan ditambah
+              dari halaman kategori pembiayaannya.
             </p>
 
-            <ButtonLink
-              href="/dashboard/program-pelatihan/create"
-              size="lg"
-              icon={FilePlus}
-            >
-              Tambah Program Pembelajaran
+            <ButtonLink href={PSDM_HUB.href} size="lg">
+              Pilih Kategori Pembiayaan
             </ButtonLink>
           </>
         )}

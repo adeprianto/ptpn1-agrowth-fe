@@ -14,6 +14,7 @@ import {
   CardHeader,
   Field,
   Select,
+  TruncatedText,
 } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useAuth } from "@/hooks/useAuth";
@@ -200,9 +201,9 @@ export function ProgramBudayaMaster() {
                         <div className="min-w-0 flex-1">
                           <Link
                             href={`${DAFTAR_PROGRAM_PATH}/${program.id}`}
-                            className="block truncate text-sm font-medium text-slate-800 hover:text-primary-700 hover:underline"
+                            className="block text-sm font-medium text-slate-800 hover:text-primary-700 hover:underline"
                           >
-                            {program.nama}
+                            <TruncatedText className="block">{program.nama}</TruncatedText>
                           </Link>
                           <p className="text-xs text-slate-500">
                             {formatNumber(program.jumlahKegiatan)} aktivitas

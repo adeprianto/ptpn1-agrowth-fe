@@ -27,6 +27,7 @@ import type {
 import { toPesertaPerEntity, type PesertaPerEntity } from "@/features/organisasi/model/entity";
 import { getPlacementRegional, type Pegawai } from "@/features/pegawai/model/pegawai";
 import { evenShare } from "@/lib/even-share";
+import { toAksesEntitas, toSharesPayload, type AksesEntitas } from "@/lib/akses-laporan";
 import { effectiveDays } from "@/lib/holiday-dates";
 import { isEqualDeep } from "@/lib/is-equal-deep";
 
@@ -74,7 +75,7 @@ export function needsLocation(metode: string): boolean {
  * dihapus (hanya bisa dilihat). Backend menolak dengan aturan yang sama.
  */
 export const PESAN_PELATIHAN_NONAKTIF =
-  "Pelatihan ini non-aktif, sehingga laporannya hanya dapat dilihat — tidak dapat ditambah, diubah, maupun dihapus.";
+  "Pelatihan ini non-aktif, sehingga laporannya hanya dapat dilihat. Laporannya tidak dapat ditambah, diubah, maupun dihapus.";
 
 /** Laporan hasil upload yang memuat peserta belum terdaftar tidak bisa disimpan lewat form. */
 export const PESAN_ADA_PESERTA_BELUM_TERDAFTAR =
@@ -187,6 +188,8 @@ export interface LaporanFormValues {
   /** Per peserta: biaya SATU peserta. Per kegiatan: biaya seluruh kegiatan. */
   biayaPelatihan: string;
   peserta: Peserta[];
+  /** Entity lain yang diberi akses lihat / edit */
+  akses: AksesEntitas[];
   /**
    * Isian jam & tanggal saat laporan dibuka untuk diedit. Selama sama, jam
    * tersimpan tiap peserta dikirim apa adanya (lihat `toTrainingRealizationPayload`).
@@ -209,6 +212,7 @@ export const emptyLaporanForm: LaporanFormValues = {
   jenisBiaya: "per_person",
   biayaPelatihan: "",
   peserta: [],
+  akses: [],
 };
 
 export interface LaporanSummary {
@@ -401,6 +405,7 @@ export function toTrainingRealizationFormValues(
     jenisBiaya,
     biayaPelatihan: biayaPelatihan === undefined ? "" : String(biayaPelatihan),
     peserta: details.map(toParticipant),
+    akses: toAksesEntitas(resource.shares),
   };
 
   return { ...values, jamAsal: isianJam(values) };
@@ -457,5 +462,6 @@ export function toTrainingRealizationPayload(
       perdiem_cost: peserta.biayaPerDiem,
       accomodation_cost: peserta.biayaPenginapan,
     })),
+    shares: toSharesPayload(form.akses),
   };
 }

@@ -60,8 +60,8 @@ async function getUnitFilterOptions(
 
 export function UnitList() {
   const { user } = useAuth();
-  // akun Unit tidak bisa membuat unit baru (regional induknya di luar cakupannya)
-  const canCreate = user.isAdmin;
+  // membuat, mengubah, dan menghapus unit hanya untuk admin (sama dengan backend)
+  const canManage = user.isAdmin;
 
   // dinaikkan setelah hapus supaya ringkasan ikut diambil ulang
   const [dataVersion, setDataVersion] = useState(0);
@@ -122,7 +122,7 @@ export function UnitList() {
         title="Unit"
         description="Kebun dan Pabrik di seluruh wilayah PTPN 1"
         action={
-          canCreate ? (
+          canManage ? (
             <ButtonLink
               href="/dashboard/organisasi/unit/create"
               size="lg"
@@ -168,7 +168,8 @@ export function UnitList() {
         regionalOptions={options?.regional}
         jenisOptions={options?.jenis}
         komoditasOptions={options?.komoditas}
-        onDelete={hapus.ask}
+        canEdit={canManage}
+        onDelete={canManage ? hapus.ask : undefined}
       />
 
       <ConfirmDialog

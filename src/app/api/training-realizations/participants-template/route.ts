@@ -156,7 +156,7 @@ export async function GET(request: NextRequest) {
 
     // --- 5b. Sheet "Data Peserta" ---
     peserta.getCell("A1").value =
-      "Template Peserta Pelatihan — Laporan Realisasi Pengembangan SDM";
+      "Template Peserta Pelatihan: Laporan Realisasi Pengembangan SDM";
     peserta.getCell("A1").font = { bold: true, size: 14 };
 
     // Detail pelatihan & cakupan, satu baris per keterangan (baris 2-8).

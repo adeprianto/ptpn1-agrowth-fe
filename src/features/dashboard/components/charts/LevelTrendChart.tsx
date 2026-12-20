@@ -3,18 +3,16 @@
 import { TrendChart, type TrendSeriesStyle } from "./TrendChart";
 import { formatNumber } from "@/lib/format";
 import {
-  ENTITY_SCOPE_OPTIONS,
   KARPEL_LEVELS,
   KARPIM_LEVELS,
   PESERTA_SERIES,
   addLevelTrend,
-  jamTrenPerEntity,
   levelKey,
-  pesertaTrenPerEntity,
   type EntityScope,
   type Level,
   type LevelTrendPoint,
-} from "./dashboardDummyData";
+} from "./dashboardConstants";
+import { useDashboard } from "../DashboardDataContext";
 import { CapaianValue, capaian } from "./overTarget";
 
 const sumOf = (
@@ -73,6 +71,7 @@ function LevelTrendChart({
   series: { target: TrendSeriesStyle; realisasi: TrendSeriesStyle };
   unit: string;
 }) {
+  const { ENTITY_SCOPE_OPTIONS } = useDashboard();
   return (
     <TrendChart
       dataByEntity={data}
@@ -104,6 +103,7 @@ const JAM_TREND_SERIES = {
 
 /** Tren RKAP vs realisasi peserta per bulan */
 export function ParticipantTrendChart() {
+  const { pesertaTrenPerEntity } = useDashboard();
   return (
     <LevelTrendChart
       data={pesertaTrenPerEntity}
@@ -115,6 +115,7 @@ export function ParticipantTrendChart() {
 
 /** Tren RKAP vs realisasi jam pembelajaran per bulan */
 export function TrainingHourTrendChart() {
+  const { jamTrenPerEntity } = useDashboard();
   return (
     <LevelTrendChart
       data={jamTrenPerEntity}

@@ -9,6 +9,7 @@ import {
   Table2,
   User,
 } from "lucide-react";
+import { AksesEntitasCard } from "@/components/shared/AksesEntitasCard";
 import { FormPageLayout } from "@/components/shared/FormPageLayout";
 import { HolidayDatePicker } from "@/components/shared/HolidayDatePicker";
 import {
@@ -30,6 +31,7 @@ import { useAsyncData } from "@/hooks/useAsyncData";
 import { useFormSubmit } from "@/hooks/useFormSubmit";
 import { useFormValues } from "@/hooks/useFormValues";
 import { useAuth } from "@/hooks/useAuth";
+import type { AksesEntitas } from "@/lib/akses-laporan";
 import { formatDateRange, formatNumber, formatRupiah } from "@/lib/format";
 import { countDays, pruneHolidays } from "@/lib/holiday-dates";
 import { notBefore, requireText, requireSelection } from "@/lib/validation";
@@ -103,9 +105,9 @@ const JENIS_BIAYA_OPTIONS = [
   },
 ];
 
-/** Sama dengan label opsi di searchProgramLaporanOptions: "KODE — Nama". */
+/** Sama dengan label opsi di searchProgramLaporanOptions: "KODE · Nama". */
 const labelProgram = (program: { kode: string | null; nama: string }) =>
-  program.kode ? `${program.kode} — ${program.nama}` : program.nama;
+  program.kode ? `${program.kode} · ${program.nama}` : program.nama;
 
 /** Cara memilih peserta di bagian "Karyawan Peserta Pelatihan". */
 type CaraPilihPeserta = "acak" | "tabel" | "excel";
@@ -260,7 +262,7 @@ export default function LaporanPsdmForm({
           );
         } else {
           if (!section.kategoriRkap)
-            throw new Error("Laporan baru hanya bisa ditambah dari halaman financing.");
+            throw new Error("Laporan baru hanya bisa ditambah dari halaman kategori pembiayaan.");
           await createTrainingRealization(idPelatihan, form, section.kategoriRkap);
         }
 
@@ -280,6 +282,11 @@ export default function LaporanPsdmForm({
   const setField = useCallback(
     <K extends keyof LaporanFormValues>(key: K, value: LaporanFormValues[K]) =>
       setValues((prev) => ({ ...prev, [key]: value })),
+    [setValues],
+  );
+
+  const changeAkses = useCallback(
+    (akses: AksesEntitas[]) => setValues((prev) => ({ ...prev, akses })),
     [setValues],
   );
 
@@ -424,7 +431,7 @@ export default function LaporanPsdmForm({
               hint={
                 pelatihan.loading
                   ? "Memuat rincian program..."
-                  : "Program aktif. Program yang sama boleh dilaporkan di beberapa financing."
+                  : "Program aktif. Program yang sama boleh dilaporkan di beberapa kategori pembiayaan."
               }
             >
               <SearchableSelect
@@ -443,11 +450,11 @@ export default function LaporanPsdmForm({
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             {gantiFinancing ? (
               <Field
-                label="Financing"
+                label="Kategori Pembiayaan"
                 hint={
                   financingBaru && financingBaru !== laporan.data?.kategoriBiayaKode
-                    ? `Dipindah dari ${financing}. Realisasi RKAP ikut pindah ke financing baru.`
-                    : "Admin: ganti untuk memindah laporan ke financing lain"
+                    ? `Dipindah dari ${financing}. Realisasi RKAP ikut pindah ke kategori pembiayaan baru.`
+                    : "Admin: ganti untuk memindah laporan ke kategori pembiayaan lain"
                 }
               >
                 <Select
@@ -459,10 +466,10 @@ export default function LaporanPsdmForm({
               </Field>
             ) : (
               <Field
-                label="Financing"
+                label="Kategori Pembiayaan"
                 hint={
                   isEdit
-                    ? "Tidak bisa diubah. Hubungi admin untuk memindah laporan ke financing lain."
+                    ? "Tidak bisa diubah. Hubungi admin untuk memindah laporan ke kategori pembiayaan lain."
                     : "Mengikuti halaman tempat laporan ini dibuat"
                 }
               >
@@ -827,6 +834,18 @@ export default function LaporanPsdmForm({
           />
         </div>
       </Card>
+
+      {/* 7. Akses entitas lain ------------------------------------------------ */}
+      <AksesEntitasCard
+        value={values.akses}
+        onChange={changeAkses}
+        options={alokasiOptions.data ?? []}
+        optionsLoading={alokasiOptions.loading}
+        optionsError={alokasiOptions.error}
+        pemilikId={values.entityPelapor || (user.entityId === null ? undefined : String(user.entityId))}
+        keteranganEdit="Seperti Lihat, ditambah: entitas itu bisa menambah atau mengeluarkan karyawannya sendiri dan mengisi biaya perjalanan dinasnya."
+        disabled={saving}
+      />
     </FormPageLayout>
   );
 }

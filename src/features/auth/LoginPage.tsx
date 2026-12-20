@@ -192,7 +192,7 @@ export function LoginPage() {
                   type="checkbox"
                   checked={rememberMe}
                   onChange={(e) => setRememberMe(e.target.checked)}
-                  className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500/30"
+                  className="h-4 w-4"
                 />
                 Ingat saya di perangkat ini
               </label>

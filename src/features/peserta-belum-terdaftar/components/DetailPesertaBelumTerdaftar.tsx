@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Award, BookOpenCheck, Briefcase, Building2, Hash, Layers, Link2, Pencil, User, UserPlus } from "lucide-react";
+import { Award, BookOpenCheck, Link2, Pencil, UserPlus } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { DetailPageState } from "@/components/shared/DetailPageState";
 import { MetricCard } from "@/components/shared/MetricCard";
@@ -27,16 +27,15 @@ interface DetailPesertaBelumTerdaftarProps {
 
 function buildInfoItems(peserta: PesertaBelumTerdaftar): InfoItem[] {
   return [
-    { icon: Hash, label: "No SAP", value: peserta.sap ?? "-" },
-    { icon: User, label: "Nama", value: peserta.nama ?? "-" },
+    { label: "No SAP", value: peserta.sap ?? "-" },
+    { label: "Nama", value: peserta.nama ?? "-" },
     {
-      icon: User,
       label: "Jenis Kelamin",
       value: peserta.jenisKelamin === "L" ? "Laki-laki" : peserta.jenisKelamin === "P" ? "Perempuan" : "-",
     },
-    { icon: Briefcase, label: "Jabatan", value: peserta.jabatan ?? "-" },
-    { icon: Layers, label: "Level BOD", value: peserta.levelBod ?? "-" },
-    { icon: Building2, label: "Entity", value: peserta.entityNama ?? "-" },
+    { label: "Jabatan", value: peserta.jabatan ?? "-" },
+    { label: "Level BOD", value: peserta.levelBod ?? "-" },
+    { label: "Entity", value: peserta.entityNama ?? "-" },
   ];
 }
 
@@ -60,7 +59,6 @@ export function DetailPesertaBelumTerdaftar({ id }: DetailPesertaBelumTerdaftarP
     );
   }
 
-  const nama = peserta.nama ?? "Nama belum diisi";
   const status = STATUS_PESERTA[peserta.status];
 
   return (
@@ -69,17 +67,18 @@ export function DetailPesertaBelumTerdaftar({ id }: DetailPesertaBelumTerdaftarP
         items={[
           { label: "Dashboard", href: "/dashboard" },
           { label: "Peserta Belum Terdaftar", href: PESERTA_BELUM_TERDAFTAR_HREF },
-          { label: nama },
+          { label: peserta.nama ?? (peserta.sap ? `No SAP ${peserta.sap}` : "Tanpa nama") },
         ]}
       />
 
       <PegawaiProfileHeader
-        nama={nama}
+        nama={peserta.nama}
         nik={peserta.sap ? `No SAP ${peserta.sap}` : "Tanpa No SAP"}
         jabatan={peserta.jabatan}
         penempatanNama={peserta.entityNama ?? ""}
         penempatanInduk={null}
         backHref={PESERTA_BELUM_TERDAFTAR_HREF}
+        backLabel="Kembali ke daftar Peserta Belum Terdaftar"
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -110,21 +109,21 @@ export function DetailPesertaBelumTerdaftar({ id }: DetailPesertaBelumTerdaftarP
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Pelatihan Diikuti" value={`${peserta.totalPelatihan} Kali`} icon={Award} />
-        <MetricCard
-          label="Total Jam Pelatihan"
-          value={`${formatNumber(peserta.totalJamPelatihan)} Jam`}
-          icon={BookOpenCheck}
-        />
-        <MetricCard label="Level BOD" value={peserta.levelBod ?? "-"} icon={Briefcase} />
-        <MetricCard label="Entity" value={peserta.entityNama ?? "-"} icon={Building2} />
-      </div>
-
-      <RiwayatPelatihanTable rows={peserta.riwayat} />
-
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      {/* data isian di kiri (yang dilengkapi di halaman ini), angka dan riwayat di kanan */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <InfoListCard title="Data Peserta" items={buildInfoItems(peserta)} />
+
+        <div className="min-w-0 space-y-5 lg:col-span-2">
+          <div className="grid grid-cols-2 gap-4">
+            <MetricCard label="Pelatihan Diikuti" value={`${formatNumber(peserta.totalPelatihan)} Kali`} icon={Award} />
+            <MetricCard
+              label="Total Jam Pelatihan"
+              value={`${formatNumber(peserta.totalJamPelatihan)} Jam`}
+              icon={BookOpenCheck}
+            />
+          </div>
+          <RiwayatPelatihanTable rows={peserta.riwayat} />
+        </div>
       </div>
 
       <PesertaBelumTerdaftarModal

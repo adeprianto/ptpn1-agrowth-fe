@@ -3,34 +3,38 @@
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { FileSpreadsheet, FileUp, X } from "lucide-react";
 import { cn } from "cn";
+import { TruncatedText } from "@/components/ui";
 
-const DEFAULT_EXTENSIONS = ["xlsx", "xls", "csv"];
+// Bawaan untuk impor peserta yang dibaca di browser: exceljs hanya membaca .xlsx,
+// dan file besar membuat tab macet. Upload yang diolah backend mengirim batasnya sendiri.
+const DEFAULT_EXTENSIONS = ["xlsx"];
 
 interface FormFieldFileProps {
   /** Dipanggil dengan file yang lolos validasi, atau `null` saat file dibatalkan */
   onFileSelect?: (file: File | null) => void;
+  /** Bawaan 10 MB, sama dengan batas upload backend */
   maxSizeMB?: number;
-  /** Ekstensi yang diterima (tanpa titik); bawaan .xlsx, .xls, .csv */
+  /** Ekstensi yang diterima (tanpa titik); bawaan hanya .xlsx */
   extensions?: string[];
 }
 
 /**
  * Kotak unggah spreadsheet: tarik-lepas file ke kotak, atau klik tombol
- * untuk memilih dari komputer. Hanya menerima .xlsx, .xls, dan .csv.
+ * untuk memilih dari komputer.
  *
  * Alurnya: file masuk (drop / pilih) -> `checkFile` -> kalau lolos, nama
  * file ditampilkan dan `onFileSelect` dipanggil.
  */
 export default function FormFieldFile({
   onFileSelect,
-  maxSizeMB = 50,
+  maxSizeMB = 10,
   extensions = DEFAULT_EXTENSIONS,
 }: FormFieldFileProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  // ".XLSX atau .XLS" / ".XLSX, .XLS, atau .CSV"
+  // ".XLSX" / ".XLSX atau .XLS"
   const labels = extensions.map((ext) => `.${ext.toUpperCase()}`);
   const extensionLabel =
     labels.length > 2
@@ -145,7 +149,7 @@ export default function FormFieldFile({
         <div className="flex items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3">
           <FileSpreadsheet className="h-5 w-5 shrink-0 text-primary-700" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-slate-800">{file.name}</p>
+            <TruncatedText className="block text-sm font-medium text-slate-800">{file.name}</TruncatedText>
             <p className="text-xs text-slate-500">{(file.size / 1024).toFixed(1)} KB</p>
           </div>
           <button

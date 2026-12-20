@@ -14,7 +14,9 @@ import {
   type BarShapeProps,
   type LabelProps,
 } from "recharts";
+import { SlidingNumber } from "@/components/ui";
 import { ConsolidationPanel } from "./ConsolidationPanel";
+import { ParticipantLevelModal } from "./ParticipantLevelModal";
 import { SerapanBadge, capaianTone } from "./overTarget";
 import { DIMMED_OPACITY, highlightTick } from "./overTargetBarShape";
 import { formatNumber } from "@/lib/format";
@@ -28,12 +30,12 @@ import {
   formatEntityShort as formatRegionalLabel,
   levelKey,
   levelLabel,
-  pesertaPerRegional as data,
   type Entity,
   type Level,
   type LevelKey,
   type PesertaDatum as ParticipantDatum,
-} from "./dashboardDummyData";
+} from "./dashboardConstants";
+import { useDashboard } from "../DashboardDataContext";
 
 interface TooltipPayloadItem {
   dataKey?: string | number;
@@ -106,6 +108,7 @@ const MIN_LABEL_HEIGHT = 16;
 const MIN_LABEL_WIDTH = 24;
 
 function ParticipantLevelSummary() {
+  const { pesertaPerRegional: data } = useDashboard();
   const perLevel = LEVELS.map((level) => ({
     level,
     value: data.reduce((sum, row) => sum + row[levelKey(level)], 0),
@@ -128,7 +131,7 @@ function ParticipantLevelSummary() {
       accent={ACCENT}
       title="Total Konsolidasi per Level"
       caption={`Seluruh ${data.length} entitas (HO & regional)`}
-      headline={formatNumber(grandTotal)}
+      headline={<SlidingNumber value={grandTotal} />}
       headlineUnit="Orang"
       rows={perLevel.map(({ level, value }) => ({
         name: levelLabel(level),
@@ -158,6 +161,7 @@ type DetailDatum = Omit<ParticipantDatum, "regional">;
 
 // Gabungan seluruh entity, dipakai sebagai rincian bawaan (Seluruh PTPN)
 const sumLevelValues = (
+  data: ParticipantDatum[],
   pick: (row: ParticipantDatum) => Record<LevelKey, number>,
 ) =>
   Object.fromEntries(
@@ -167,14 +171,14 @@ const sumLevelValues = (
     ]),
   ) as Record<LevelKey, number>;
 
-const ptpnDatum: DetailDatum = {
-  ...sumLevelValues((row) => row),
+const ptpnDatumOf = (data: ParticipantDatum[]): DetailDatum => ({
+  ...sumLevelValues(data, (row) => row),
   total: data.reduce((sum, row) => sum + row.total, 0),
   karpim: data.reduce((sum, row) => sum + row.karpim, 0),
   karpel: data.reduce((sum, row) => sum + row.karpel, 0),
-  karyawan: sumLevelValues((row) => row.karyawan),
-  targetPeserta: sumLevelValues((row) => row.targetPeserta),
-};
+  karyawan: sumLevelValues(data, (row) => row.karyawan),
+  targetPeserta: sumLevelValues(data, (row) => row.targetPeserta),
+});
 
 interface EntityLevelDetailProps {
   datum: DetailDatum;
@@ -184,6 +188,8 @@ interface EntityLevelDetailProps {
   judul: string;
   /** Kalau diisi, tampil tombol kembali ke rincian seluruh PTPN */
   onReset?: () => void;
+  /** id entity untuk daftar peserta; kosong = seluruh PTPN */
+  entityId?: number;
 }
 
 function EntityLevelDetail({
@@ -191,7 +197,11 @@ function EntityLevelDetail({
   nama,
   judul,
   onReset,
+  entityId,
 }: EntityLevelDetailProps) {
+  const { TAHUN_ANGGARAN } = useDashboard();
+  const [modalLevel, setModalLevel] = useState<Level>(1);
+  const [modalOpen, setModalOpen] = useState(false);
   const sumOf = (values: Record<LevelKey, number>) =>
     LEVELS.reduce((sum, level) => sum + values[levelKey(level)], 0);
   const range = (levels: readonly (typeof LEVELS)[number][]) =>
@@ -222,7 +232,8 @@ function EntityLevelDetail({
               </>
             ) : (
               "Klik bar entitas untuk melihat rincian per HO/regional"
-            )}
+            )}{" "}
+            Klik kartu level untuk melihat daftar pesertanya.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
@@ -255,9 +266,15 @@ function EntityLevelDetail({
           const capaian = percentOf(terlatih, target);
           const tone = capaianTone(capaian);
           return (
-            <div
+            <button
+              type="button"
               key={level}
-              className="rounded-lg border border-slate-200 p-3"
+              onClick={() => {
+                setModalLevel(level);
+                setModalOpen(true);
+              }}
+              aria-label={`Lihat daftar peserta ${levelLabel(level)}`}
+              className="rounded-lg border border-slate-200 p-3 text-left transition hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
               style={{ borderTopColor: LEVEL_COLORS[level], borderTopWidth: 3 }}
             >
               <div className="flex items-center justify-between gap-2">
@@ -310,21 +327,35 @@ function EntityLevelDetail({
                   </dd>
                 </div>
               </dl>
-            </div>
+            </button>
           );
         })}
       </div>
+
+      <ParticipantLevelModal
+        key={modalLevel}
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        tahun={TAHUN_ANGGARAN}
+        level={modalLevel}
+        entityId={entityId}
+        cakupan={entityId === undefined ? "Seluruh PTPN" : nama}
+        terlatih={datum[levelKey(modalLevel)]}
+        target={datum.targetPeserta[levelKey(modalLevel)]}
+      />
     </div>
   );
 }
 
 export function RegionalParticipantsChart() {
+  const { pesertaPerRegional: data, entityIdOf } = useDashboard();
   // null = seluruh PTPN (bawaan); klik bar untuk memilih satu entity
   const [selected, setSelected] = useState<Entity | null>(null);
   const selectedDatum = data.find((row) => row.regional === selected);
 
   // Saat ada entity dipilih, bar entity lain (beserta labelnya) dipudarkan
-  const isDimmed = (regional?: string) => selected !== null && regional !== selected;
+  const isDimmed = (regional?: string) =>
+    selected !== null && regional !== selected;
 
   /** Jumlah peserta level itu di tengah segmen, mis. "150"; disembunyikan kalau segmen terlalu kecil. */
   const renderSegmentLabel = (level: Level, props: LabelProps) => {
@@ -410,7 +441,10 @@ export function RegionalParticipantsChart() {
                   fill={LEVEL_COLORS[level]}
                   shape={renderSegment}
                 >
-                  <LabelList dataKey={levelKey(level)} content={(props) => renderSegmentLabel(level, props)} />
+                  <LabelList
+                    dataKey={levelKey(level)}
+                    content={(props) => renderSegmentLabel(level, props)}
+                  />
                   {/* Total per entity ditaruh di atas segmen paling atas */}
                   {index === LEVELS.length - 1 && (
                     <LabelList
@@ -438,10 +472,11 @@ export function RegionalParticipantsChart() {
           nama={entityName(selectedDatum.regional)}
           judul={entityName(selectedDatum.regional)}
           onReset={() => setSelected(null)}
+          entityId={entityIdOf(selectedDatum.regional)}
         />
       ) : (
         <EntityLevelDetail
-          datum={ptpnDatum}
+          datum={ptpnDatumOf(data)}
           nama="PTPN"
           judul={`Seluruh PTPN (${data.length} entitas)`}
         />

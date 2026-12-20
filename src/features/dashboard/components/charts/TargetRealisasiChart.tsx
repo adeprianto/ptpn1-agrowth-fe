@@ -39,6 +39,8 @@ interface TargetRealisasiChartProps<T extends Datum> {
   subject: string;
   /** Panel ringkasan di kanan chart */
   side: ReactNode;
+  /** false = belum ada RKAP untuk data ini: hanya bar realisasi */
+  withTarget?: boolean;
 }
 
 const identity = (value: string) => value;
@@ -53,6 +55,7 @@ interface TooltipProps {
   formatName: (value: string) => string;
   formatValue: (value: number) => string;
   colors: { target: string; realisasi: string };
+  withTarget: boolean;
 }
 
 function CustomTooltip({
@@ -62,13 +65,16 @@ function CustomTooltip({
   formatName,
   formatValue,
   colors,
+  withTarget,
 }: TooltipProps) {
   const datum = payload?.[0]?.payload;
   if (!active || !datum) return null;
   const over = isOverTarget(datum.realisasi, datum.target);
 
   const rows = [
-    { name: "RKAP", value: datum.target, color: colors.target },
+    ...(withTarget
+      ? [{ name: "RKAP", value: datum.target, color: colors.target }]
+      : []),
     {
       name: "Realisasi",
       value: datum.realisasi,
@@ -103,12 +109,14 @@ function CustomTooltip({
           </div>
         ))}
       </div>
-      <div className="mt-2 flex items-center justify-between gap-6 border-t border-slate-100 pt-2 text-xs font-semibold">
-        <span className="text-slate-600">Capaian</span>
-        <span style={{ color: over ? OVER_COLOR : undefined }}>
-          {formatPercent(capaian(datum.realisasi, datum.target))}
-        </span>
-      </div>
+      {withTarget && (
+        <div className="mt-2 flex items-center justify-between gap-6 border-t border-slate-100 pt-2 text-xs font-semibold">
+          <span className="text-slate-600">Capaian</span>
+          <span style={{ color: over ? OVER_COLOR : undefined }}>
+            {formatPercent(capaian(datum.realisasi, datum.target))}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -123,27 +131,32 @@ export function TargetRealisasiChart<T extends Datum>({
   colors,
   subject,
   side,
+  withTarget = true,
 }: TargetRealisasiChartProps<T>) {
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       {/* flex-col + flex-1: chart mengisi sisa tinggi setelah catatan & legenda,
           sehingga di layar lebar ikut sepanjang panel di kanannya */}
       <div className="flex flex-col lg:col-span-2">
-        <OverTargetNotice
-          subject={subject}
-          hint="Bar oranye = realisasi di atas RKAP."
-          items={data.map((row) => ({
-            label: formatName(String(row[categoryKey])),
-            realisasi: row.realisasi,
-            target: row.target,
-          }))}
-        />
+        {withTarget && (
+          <OverTargetNotice
+            subject={subject}
+            hint="Bar oranye = realisasi di atas RKAP."
+            items={data.map((row) => ({
+              label: formatName(String(row[categoryKey])),
+              realisasi: row.realisasi,
+              target: row.target,
+            }))}
+          />
+        )}
 
         <ChartLegend
           items={[
-            { color: colors.target, label: "RKAP" },
+            ...(withTarget ? [{ color: colors.target, label: "RKAP" }] : []),
             { color: colors.realisasi, label: "Realisasi" },
-            { color: OVER_COLOR, label: "Melebihi RKAP" },
+            ...(withTarget
+              ? [{ color: OVER_COLOR, label: "Melebihi RKAP" }]
+              : []),
           ]}
         />
 
@@ -177,19 +190,22 @@ export function TargetRealisasiChart<T extends Datum>({
                     formatName={formatName}
                     formatValue={formatValue}
                     colors={colors}
+                    withTarget={withTarget}
                   />
                 }
                 cursor={{ fill: "#f8fafc" }}
               />
-              <Bar dataKey="target" name="RKAP" fill={colors.target}>
-                <LabelList
-                  dataKey="target"
-                  position="top"
-                  fontSize={10}
-                  fill="#334155"
-                  formatter={(value) => formatNumber(Number(value))}
-                />
-              </Bar>
+              {withTarget && (
+                <Bar dataKey="target" name="RKAP" fill={colors.target}>
+                  <LabelList
+                    dataKey="target"
+                    position="top"
+                    fontSize={10}
+                    fill="#334155"
+                    formatter={(value) => formatNumber(Number(value))}
+                  />
+                </Bar>
+              )}
               <Bar
                 dataKey="realisasi"
                 name="Realisasi"

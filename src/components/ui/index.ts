@@ -27,6 +27,7 @@ export {
 export { Select, type SelectOption } from "./Select";
 export { SearchableSelect } from "./SearchableSelect";
 export { Skeleton } from "./Skeleton";
+export { SlidingNumber } from "./SlidingNumber";
 export { Spinner } from "./Spinner";
 export { StaticValue } from "./StaticValue";
 export { TagChip, TagChipList, tagToneClass } from "./TagChip";
@@ -34,4 +35,5 @@ export { TagInput } from "./TagInput";
 export { ToastProvider, useToast, type ToastApi, type ToastOptions, type ToastTone } from "./Toast";
 export { Textarea, type TextareaProps } from "./Textarea";
 export { TabBar, type TabItem } from "./TabBar";
+export { TruncatedText } from "./TruncatedText";
 export { CurrencyInput } from "./CurrencyInput";

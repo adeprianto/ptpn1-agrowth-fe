@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { cn } from "cn";
+import { TruncatedText } from "./TruncatedText";
 
 /**
  * Pilihan warna chip tag.
@@ -71,7 +72,7 @@ export function TagChip({ label, onRemove, className }: TagChipProps) {
         className,
       )}
     >
-      <span className="truncate">{label}</span>
+      <TruncatedText>{label}</TruncatedText>
 
       {onRemove && (
         <button

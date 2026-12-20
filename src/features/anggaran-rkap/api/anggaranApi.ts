@@ -21,6 +21,8 @@ import type {
   RkapBudgetSheet,
   RkapBudgetSummary,
   RkapBudgetUploadPreview,
+  RkapTargetPayload,
+  RkapTargetSheet,
 } from "@/types/api/rkap-budget";
 
 export interface AnggaranRkapQuery {
@@ -143,3 +145,22 @@ export const commitUploadAnggaran = async (token: string): Promise<RkapBudgetShe
       upload_token: token,
     })
   ).data;
+
+/** GET /api/rkap/targets?year=&entity_id= */
+export const getTargetRkap = async (
+  query: AnggaranRkapQuery,
+  signal?: AbortSignal,
+): Promise<RkapTargetSheet> =>
+  (
+    await apiGet<RkapTargetSheet>(
+      "/api/rkap/targets",
+      { year: query.tahun, entity_id: query.entityId ?? undefined },
+      signal,
+    )
+  ).data;
+
+/** PUT /api/rkap/targets */
+export const simpanTargetRkap = async (
+  payload: RkapTargetPayload,
+): Promise<RkapTargetSheet> =>
+  (await apiPut<RkapTargetSheet>("/api/rkap/targets", payload)).data;

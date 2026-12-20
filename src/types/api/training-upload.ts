@@ -27,7 +27,7 @@ export interface TrainingUploadProgram {
   active: boolean;
   /** Kolom yang berubah (untuk update), mis. ["nama", "bidang"] */
   changes: string[];
-  /** Jenis diganti: jumlah laporan lama yang tetap memakai kategori lamanya */
+  /** Jenis diganti: jumlah laporan lama yang ikut memakai kategori baru */
   existing_reports: number | null;
 }
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Pencil, Plus, Trash2, X } from "lucide-react";
-import { Alert, Button, Input, Modal, ModalActions, useToast } from "@/components/ui";
+import { Alert, Button, Input, Modal, ModalActions, TruncatedText, useToast } from "@/components/ui";
 import { ApiError } from "@/lib/http-client";
 import { formatNumber } from "@/lib/format";
 import { createRumpun, deleteRumpun, updateRumpun } from "../api/kompetensi";
@@ -173,7 +173,7 @@ export function RumpunModal({ open, rumpun, loadError = null, onClose, onChanged
               ) : (
                 <>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-slate-800">{item.nama}</p>
+                    <TruncatedText className="block text-sm font-medium text-slate-800">{item.nama}</TruncatedText>
                     <p className="text-xs text-slate-500">{formatNumber(item.jumlahKompetensi)} kompetensi</p>
                   </div>
                   <button

@@ -98,7 +98,7 @@ export async function searchProgramLaporanOptions(
   );
   return rows.map((row) => ({
     value: row.id,
-    label: row.kode ? `${row.kode} — ${row.nama}` : row.nama,
+    label: row.kode ? `${row.kode} · ${row.nama}` : row.nama,
   }));
 }
 
@@ -184,7 +184,7 @@ export async function updateTraining(id: string, input: PelatihanInput) {
 
   return {
     pelatihan: toTraining(response.data),
-    /** Laporan lama yang tetap memakai kategori pembelajaran sebelumnya; null = tidak diganti */
+    /** Laporan lama yang ikut memakai kategori pembelajaran baru; null = tidak diganti */
     laporanLama: meta?.existing_reports ?? null,
   };
 }

@@ -15,7 +15,7 @@ import {
   type LabelProps,
 } from "recharts";
 import { formatCompact } from "./format";
-import { type TrendPoint } from "./dashboardDummyData";
+import { type TrendPoint } from "./dashboardConstants";
 import {
   ChartLegend,
   OVER_COLOR,

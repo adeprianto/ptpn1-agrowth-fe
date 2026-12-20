@@ -267,7 +267,7 @@ export function levelBodLabel(level: number | null): string {
 }
 
 /**
- * Warna badge status pegawai. Status dari SAP tidak cuma Aktif/Non-aktif —
+ * Warna badge status pegawai. Status dari SAP tidak cuma Aktif/Non-aktif:
  * ada Penugasan KSO, MBT, CDT, dan lain-lain, jadi selain dua nilai yang
  * dikenali semuanya diberi warna "perlu perhatian".
  */

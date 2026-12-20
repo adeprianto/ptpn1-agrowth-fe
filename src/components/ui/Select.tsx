@@ -43,7 +43,7 @@ export function Select({
     <select
       {...rest}
       aria-invalid={invalid || undefined}
-      className={cn(controlClasses(invalid, className), "pr-8")}
+      className={cn(controlClasses(invalid, className), "select-chevron pr-9")}
     >
       {placeholder && <option value="">{placeholder}</option>}
       {options?.map((option) => (

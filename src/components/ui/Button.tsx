@@ -45,8 +45,8 @@ const sizeClass: Record<ButtonSize, string> = {
 };
 
 const baseClass = cn(
-  // tata letak
-  "inline-flex items-center justify-center",
+  // tata letak; di layar sentuh minimal 44px supaya mudah diketuk, di desktop tetap rapat
+  "inline-flex items-center justify-center pointer-coarse:min-h-11",
   // teks
   "font-medium",
   // interaksi: sedikit mengecil saat ditekan, kecuali pengguna mematikan animasi

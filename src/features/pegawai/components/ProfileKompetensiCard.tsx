@@ -9,6 +9,7 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from "recharts";
+import { DataContohNotice } from "@/components/shared/DataContohNotice";
 import { StatusBadge, type BadgeTone } from "@/components/shared/StatusBadge";
 import {
   competencyLevelValue,
@@ -73,8 +74,7 @@ interface RadarTooltipPayload {
   levelDibutuhkan: number;
 }
 
-// Tooltip kustom agar saat hover, angka level saat ini & dibutuhkan
-// langsung terlihat berdampingan — tidak perlu menaksir posisi titik di radar.
+// angka level ditulis di tooltip supaya tidak perlu menaksir posisi titik di radar
 function CompetencyTooltip({
   active,
   payload,
@@ -130,19 +130,21 @@ export function ProfilKompetensiCard({
     levelSaatIni: competencyLevelValue[row.aktual],
   }));
 
-  // Domain dihitung dinamis dari nilai level tertinggi yang ada di data,
-  // supaya kalau skala level berubah (misal jadi 1-5) chart tidak perlu diubah manual.
+  // batas skala ikut competencyLevelValue, jadi chart tidak perlu diubah kalau skalanya berubah
   const maxLevelValue = Math.max(...Object.values(competencyLevelValue));
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
-      <h3 className="inline-block border-b-2 border-primary-500 pb-1 text-base font-bold text-slate-900">
+      <h2 className="inline-block border-b-2 border-primary-500 pb-1 text-base font-bold text-slate-900">
         Profil Kompetensi
-      </h3>
-      <p className="mt-2 text-sm text-slate-500">
-        Dibandingkan dengan standar jabatan{" "}
-        <span className="font-semibold text-slate-600">{standarJabatan}</span> .
-        Penilaian siklus terakhir
+      </h2>
+      {/* di dalam kartu, supaya label "Data contoh" ikut terbawa saat kartu dilihat atau dipotret sendiri */}
+      <div className="mt-3">
+        <DataContohNotice bagian="Profil kompetensi" />
+      </div>
+      <p className="mt-3 text-sm text-slate-500">
+        Contoh perbandingan dengan standar jabatan{" "}
+        <span className="font-semibold text-slate-600">{standarJabatan}</span>.
       </p>
 
       <ResponsiveContainer width="100%" height={300}>
@@ -204,9 +206,7 @@ export function ProfilKompetensiCard({
                 <p className="mt-0.5 text-xs text-slate-500">
                   Aktual: {row.aktual} - Dibutuhkan: {row.dibutuhkan}
                 </p>
-                {/* Mini-bar pembanding per baris: setiap kotak mewakili satu level,
-                    kotak terisi oranye = sudah dicapai, kotak dengan ring ungu = level target.
-                    Ini memberi perbandingan visual instan tanpa harus melihat radar chart di atas. */}
+                {/* satu kotak per level: oranye = sudah dicapai, cincin ungu = level target */}
                 <div className="mt-1.5 flex items-center gap-1">
                   {Array.from({ length: maxLevelValue }).map((_, i) => {
                     const step = i + 1;

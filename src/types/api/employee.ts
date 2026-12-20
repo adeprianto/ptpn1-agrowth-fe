@@ -1,5 +1,6 @@
 import type { EntityType } from "./entity";
 import type { MasterRef } from "./master-data";
+import type { UnregisteredParticipantRelink } from "./unregistered-participant";
 
 /** Penempatan pegawai: entity tempat bertugas + induknya. */
 export interface EmployeeEntity {
@@ -203,5 +204,5 @@ export interface EmployeePayload {
 export interface EmployeeStoreResult {
   employee: EmployeeResource;
   /** null = tidak ada peserta belum terdaftar dengan no SAP = NIK ini */
-  relink: { employee_id: number | null; moved: number; conflicts: number[] } | null;
+  relink: UnregisteredParticipantRelink | null;
 }

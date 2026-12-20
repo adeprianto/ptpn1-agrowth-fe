@@ -17,6 +17,7 @@
  * bidang di setiap angkatannya; program lain tidak punya isian bidang.
  */
 import type { BadgeTone } from "@/components/ui";
+import { toAksesEntitas, toSharesPayload, type AksesEntitas } from "@/lib/akses-laporan";
 import {
   getPlacementRegional,
   levelBodLabel,
@@ -153,6 +154,12 @@ export function dataLengkap(data: DataBelumTerdaftar): boolean {
 
 export interface AngkatanPldpDetail extends AngkatanPldp {
   peserta: PesertaPldp[];
+  /** Hanya untuk pemilik: entity lain yang diberi akses */
+  akses: AksesEntitas[];
+  /** Bukan pemilik tetapi boleh menambah/mengeluarkan karyawannya sendiri */
+  bisaAturKaryawan: boolean;
+  /** updated_at saat dimuat; dikirim balik saat menyimpan perubahan */
+  versi: string | null;
 }
 
 /** Warna badge per program, berurutan sesuai id program. */
@@ -341,6 +348,9 @@ export function toAngkatanDetail(resource: ProgramBatchResource): AngkatanPldpDe
   return {
     ...toAngkatan(resource),
     peserta: (resource.participants ?? []).map(toPeserta),
+    akses: toAksesEntitas(resource.shares),
+    bisaAturKaryawan: resource.can_manage_own_participants ?? false,
+    versi: resource.updated_at ?? null,
   };
 }
 
@@ -384,6 +394,8 @@ export interface AngkatanFormValues {
   adaBiayaLayanan: boolean;
   biayaLayanan: string;
   peserta: PesertaPldp[];
+  /** Entity lain yang diberi akses lihat / edit */
+  akses: AksesEntitas[];
 }
 
 export const emptyAngkatanForm: AngkatanFormValues = {
@@ -409,6 +421,7 @@ export const emptyAngkatanForm: AngkatanFormValues = {
   adaBiayaLayanan: false,
   biayaLayanan: "",
   peserta: [],
+  akses: [],
 };
 
 /** Isi form dari angkatan yang sedang diubah. */
@@ -442,6 +455,7 @@ export function toAngkatanFormValues(data: AngkatanPldpDetail): AngkatanFormValu
     adaBiayaLayanan: data.biayaLayanan !== null,
     biayaLayanan: data.biayaLayanan === null ? "" : String(data.biayaLayanan),
     peserta: data.peserta,
+    akses: data.akses,
   };
 }
 
@@ -478,6 +492,7 @@ export function toAngkatanPayload(form: AngkatanFormValues, punyaBidang: boolean
     cost_amount: numberOrNull(form.nominalBiaya),
     service_fee: form.adaBiayaLayanan ? numberOrNull(form.biayaLayanan) : null,
     participants: form.peserta.map(toParticipantPayload),
+    shares: toSharesPayload(form.akses),
   };
 }
 

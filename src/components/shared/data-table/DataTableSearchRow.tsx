@@ -27,7 +27,8 @@ function DataTableSearchCell({ columnId, label, config }: SearchCellProps) {
   const [lastApplied, setLastApplied] = useState(applied);
   if (applied !== lastApplied) {
     setLastApplied(applied);
-    setDraft(applied);
+    // nilai yang diterapkan sudah di-trim; jangan timpa ketikan sendiri, nanti spasi di ujungnya hilang
+    if (draft.trim() !== applied) setDraft(applied);
   }
 
   useEffect(() => {

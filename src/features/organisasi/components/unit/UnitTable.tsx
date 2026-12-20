@@ -50,6 +50,8 @@ export interface UnitTableOptions {
   regionalOptions?: MasterItem[];
   jenisOptions?: MasterItem[];
   komoditasOptions?: MasterItem[];
+  /** Tampilkan aksi Edit; backend hanya mengizinkan admin */
+  canEdit?: boolean;
   onDelete?: (row: Unit) => void;
 }
 
@@ -62,6 +64,7 @@ export function createUnitTableConfig({
   regionalOptions,
   jenisOptions,
   komoditasOptions,
+  canEdit = false,
   onDelete,
 }: UnitTableOptions = {}): TableConfig<Unit> {
   const asOptions = (items?: MasterItem[]) =>
@@ -152,7 +155,9 @@ export function createUnitTableConfig({
         ariaLabel: (row) => `Aksi untuk ${row.nama}`,
         actions: (row) => [
           { label: "Lihat Detail", icon: Eye, href: `/dashboard/organisasi/unit/${row.id}` },
-          { label: "Edit", icon: Pencil, href: `/dashboard/organisasi/unit/${row.id}/edit` },
+          ...(canEdit
+            ? [{ label: "Edit", icon: Pencil, href: `/dashboard/organisasi/unit/${row.id}/edit` }]
+            : []),
           ...(onDelete
             ? [
                 {
@@ -196,6 +201,7 @@ export function UnitTable({
       options.regionalOptions,
       options.jenisOptions,
       options.komoditasOptions,
+      options.canEdit,
       options.onDelete,
     ],
   );

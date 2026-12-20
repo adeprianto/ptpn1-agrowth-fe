@@ -3,22 +3,18 @@
 import { useState } from "react";
 import { HeatMatrixTable, matrixSelectClass } from "./HeatMatrixTable";
 import {
-  BIDANG,
-  ENTITIES,
   LEVELS,
   formatEntityName,
-  jamBidangKonsolidasi,
-  jamBidangPerEntity,
   levelKey,
   levelLabel,
   type Bidang,
   type Entity,
   type LevelKey,
-} from "./dashboardDummyData";
+} from "./dashboardConstants";
+import { useDashboard } from "../DashboardDataContext";
 
 type Pilihan = Entity | "ALL";
 
-const ROWS = BIDANG.map((bidang) => ({ key: bidang, label: bidang }));
 const COLUMNS = LEVELS.map((level) => ({
   key: levelKey(level),
   label: levelLabel(level),
@@ -29,6 +25,9 @@ const labelPilihan = (value: Pilihan) =>
 
 /** Matriks jam pembelajaran: baris = bidang, kolom = level BOD, per entity */
 export function CompetencyMatrixTable() {
+  const { BIDANG, ENTITIES, jamBidangKonsolidasi, jamBidangPerEntity } =
+    useDashboard();
+  const rows = BIDANG.map((bidang) => ({ key: bidang, label: bidang }));
   const [entity, setEntity] = useState<Pilihan>("ALL");
   const source =
     entity === "ALL" ? jamBidangKonsolidasi : jamBidangPerEntity[entity];
@@ -36,7 +35,7 @@ export function CompetencyMatrixTable() {
   return (
     <HeatMatrixTable
       rowHeader="Bidang"
-      rows={ROWS}
+      rows={rows}
       columns={COLUMNS}
       valueOf={(rowKey, columnKey) =>
         source[rowKey as Bidang][columnKey as LevelKey]

@@ -27,7 +27,6 @@ export function createTrainingHistoryTableConfig(): TableConfig<RiwayatPelatihan
     defaultPageSize: 10,
     showToolbar: false,
     tableClassName: "min-w-180",
-    emptyMessage: "Belum ada riwayat pelatihan.",
     columns: col.columns([
       col.accessor("sumber", {
         header: "Program",
@@ -93,14 +92,18 @@ export function RiwayatPelatihanTable({ rows }: RiwayatPelatihanTableProps) {
 
   return (
     <Card>
-      <h3 className="inline-block border-b-2 border-primary-500 pb-1 text-base font-bold text-slate-900">
+      <h2 className="inline-block border-b-2 border-primary-500 pb-1 text-base font-bold text-slate-900">
         Riwayat Pelatihan
-      </h3>
+      </h2>
 
-      <div className="mt-4">
-        {/* mode client: riwayat ikut terbawa di respons detail */}
-        <DataTable config={config} data={rows} />
-      </div>
+      {rows.length === 0 ? (
+        <p className="mt-4 text-sm text-slate-500">Belum ada riwayat pelatihan.</p>
+      ) : (
+        <div className="mt-4">
+          {/* mode client: riwayat ikut terbawa di respons detail */}
+          <DataTable config={config} data={rows} />
+        </div>
+      )}
     </Card>
   );
 }

@@ -12,6 +12,7 @@ import { countDays, formatDateLabel } from "@/lib/holiday-dates";
 import { getTraining } from "@/features/program-pelatihan/api/pelatihan";
 import { PESERTA_BELUM_TERDAFTAR_HREF } from "@/features/peserta-belum-terdaftar/model/peserta";
 import { PesertaBiayaTable } from "./PesertaBiayaTable";
+import { PesertaEntitasSaya } from "./PesertaEntitasSaya";
 import { getTrainingRealizationDetail } from "../api/laporan";
 import {
   countEffectiveDays,
@@ -32,8 +33,11 @@ function Info({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+/** Jam & biaya dibaca dari baris peserta; akun tanpa karyawan di laporan ini tidak menerima barisnya. */
+const jamPerHari = (jam: string) => (jam === "" ? "-" : `${jam} jam/hari`);
+
 /**
- * Detail satu laporan realisasi — hanya untuk dilihat, jadi tetap bisa dibuka
+ * Detail satu laporan realisasi, hanya untuk dilihat, jadi tetap bisa dibuka
  * walaupun pelatihannya non-aktif. Susunannya sama dengan form laporan.
  *
  * Alurnya: muat laporan -> dari situ dapat id pelatihan -> muat pelatihannya.
@@ -68,6 +72,9 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
   const listHref = trainingId
     ? `${section.basePath}/pelatihan/${trainingId}`
     : section.basePath;
+  // data program dimuat setelah laporan; selama itu isiannya tidak boleh tampil kosong
+  const nilaiProgram = (value: string | null | undefined) =>
+    data ? (value ?? "-") : pelatihan.error ? "Tidak dapat dimuat" : "Memuat...";
 
   return (
     <div className="space-y-5">
@@ -97,8 +104,11 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
       {data && !data.aktif && <Alert tone="warning">{PESAN_PELATIHAN_NONAKTIF}</Alert>}
       {laporan.data && !laporan.data.bisaDiubah && (
         <Alert tone="info">
-          Laporan ini milik {laporan.data.entityPelaporNama ?? "entity lain"}. Anda melihatnya karena karyawan Anda
-          ikut; yang ditampilkan hanya karyawan Anda beserta jam dan biayanya.
+          Laporan ini milik {laporan.data.entityPelaporNama ?? "entity lain"}. Yang ditampilkan hanya karyawan Anda
+          beserta jam dan biayanya.{" "}
+          {laporan.data.bisaAturKaryawan
+            ? "Anda bisa menambah atau mengeluarkan karyawan Anda dan mengisi biaya perjalanan dinasnya; data laporan lainnya hanya bisa diubah pemiliknya."
+            : "Anda hanya diberi akses lihat."}
         </Alert>
       )}
       {laporan.data?.biayaPerluDicek && (
@@ -132,12 +142,12 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
               title="Rincian Pelatihan"
             />
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
-              <Info label="Nama Pelatihan">{data?.nama}</Info>
-              <Info label="Penyelenggara / PIC">{data?.penyelenggara}</Info>
+              <Info label="Nama Pelatihan">{nilaiProgram(data?.nama)}</Info>
+              <Info label="Penyelenggara / PIC">{nilaiProgram(data?.penyelenggara)}</Info>
               {/* selalu ikut programnya */}
-              <Info label="Jenis Pengembangan">{data?.jenisPsdmLabel}</Info>
-              <Info label="Jenis Kompetensi">{data?.jenisKompetensiLabel}</Info>
-              <Info label="Bidang">{data?.bidangLabel}</Info>
+              <Info label="Jenis Pengembangan">{nilaiProgram(data?.jenisPsdmLabel)}</Info>
+              <Info label="Jenis Kompetensi">{nilaiProgram(data?.jenisKompetensiLabel)}</Info>
+              <Info label="Bidang">{nilaiProgram(data?.bidangLabel)}</Info>
             </div>
           </Card>
 
@@ -172,9 +182,9 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
           <Card padding="roomy">
             <CardHeader title="Durasi Pelatihan" description="Jam pembelajaran per hari untuk setiap peserta" />
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
-              <Info label="Experiential Learning">{form.jamExperiential} jam/hari</Info>
-              <Info label="Social Learning">{form.jamSocial} jam/hari</Info>
-              <Info label="Formal Learning">{form.jamFormal} jam/hari</Info>
+              <Info label="Experiential Learning">{jamPerHari(form.jamExperiential)}</Info>
+              <Info label="Social Learning">{jamPerHari(form.jamSocial)}</Info>
+              <Info label="Formal Learning">{jamPerHari(form.jamFormal)}</Info>
             </div>
           </Card>
 
@@ -183,7 +193,7 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
             <CardHeader title="Biaya Pelatihan" />
             <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-3">
               <Info label="Entity Pelapor">{laporan.data?.entityPelaporNama ?? "-"}</Info>
-              <Info label="Financing">{laporan.data?.kategoriBiayaNama ?? "-"}</Info>
+              <Info label="Kategori Pembiayaan">{laporan.data?.kategoriBiayaNama ?? "-"}</Info>
               <Info label="Alokasi Biaya">{laporan.data?.alokasiBiayaNama ?? "-"}</Info>
               <Info
                 label={
@@ -192,27 +202,40 @@ export function LaporanDetail({ laporanId, section }: LaporanDetailProps) {
                     : "Biaya Pelatihan per Kegiatan"
                 }
               >
-                {formatRupiah(toNumber(form.biayaPelatihan))} (
-                {JENIS_BIAYA_PELATIHAN_LABEL[form.jenisBiaya]})
+                {form.peserta.length === 0
+                  ? "-"
+                  : `${formatRupiah(toNumber(form.biayaPelatihan))} (${JENIS_BIAYA_PELATIHAN_LABEL[form.jenisBiaya]})`}
               </Info>
             </div>
           </Card>
 
-          {/* 5. Peserta & biaya riil */}
-          <Card padding="roomy">
-            <CardHeader
-              title="Informasi Peserta & Alokasi Biaya Riil"
-              action={<Badge tone="emerald">{formatNumber(form.peserta.length)} Peserta</Badge>}
+          {/* 5. Peserta & biaya riil: entity peserta bisa mengatur karyawannya sendiri */}
+          {laporan.data && !laporan.data.bisaDiubah && laporan.data.bisaAturKaryawan && data?.aktif ? (
+            <PesertaEntitasSaya
+              // dimuat ulang setelah simpan; versi baru mengisi ulang isian
+              key={laporan.data.versi}
+              laporanId={laporanId}
+              pesertaAwal={form.peserta}
+              jenisBiaya={form.jenisBiaya}
+              biayaPelatihan={toNumber(form.biayaPelatihan)}
+              onSaved={laporan.refresh}
             />
-            <div className="mt-5">
-              <PesertaBiayaTable
-                peserta={form.peserta}
-                jenisBiaya={form.jenisBiaya}
-                biayaPelatihan={toNumber(form.biayaPelatihan)}
-                readOnly
+          ) : (
+            <Card padding="roomy">
+              <CardHeader
+                title="Informasi Peserta & Alokasi Biaya Riil"
+                action={<Badge tone="emerald">{formatNumber(form.peserta.length)} Peserta</Badge>}
               />
-            </div>
-          </Card>
+              <div className="mt-5">
+                <PesertaBiayaTable
+                  peserta={form.peserta}
+                  jenisBiaya={form.jenisBiaya}
+                  biayaPelatihan={toNumber(form.biayaPelatihan)}
+                  readOnly
+                />
+              </div>
+            </Card>
+          )}
         </>
       )}
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { SlidingNumber } from "@/components/ui";
 import { ConsolidationPanel } from "./ConsolidationPanel";
 import { TargetRealisasiChart } from "./TargetRealisasiChart";
 import { formatNumber } from "@/lib/format";
@@ -7,8 +8,8 @@ import { formatPercent } from "./format";
 import {
   formatEntityName,
   formatEntityShort,
-  jamPerRegional as data,
-} from "./dashboardDummyData";
+} from "./dashboardConstants";
+import { useDashboard } from "../DashboardDataContext";
 import { capaian, isOverTarget } from "./overTarget";
 
 const COLORS = { target: "#fdda9e", realisasi: "#d09600" }; // Jam = emas (secondary)
@@ -16,6 +17,7 @@ const COLORS = { target: "#fdda9e", realisasi: "#d09600" }; // Jam = emas (secon
 const formatHours = (value: number) => `${formatNumber(value)} Jam`;
 
 function TrainingHourSummary() {
+  const { jamPerRegional: data } = useDashboard();
   const target = data.reduce((sum, row) => sum + row.target, 0);
   const realisasi = data.reduce((sum, row) => sum + row.realisasi, 0);
   const persen = capaian(realisasi, target);
@@ -27,7 +29,7 @@ function TrainingHourSummary() {
       accent={COLORS.realisasi}
       title="Total Konsolidasi Jam"
       caption={`Seluruh ${data.length} entitas (HO & regional)`}
-      headline={formatNumber(realisasi)}
+      headline={<SlidingNumber value={realisasi} />}
       headlineUnit={`/ ${formatHours(target)}`}
       progress={{
         percent: persen,
@@ -53,6 +55,7 @@ function TrainingHourSummary() {
 }
 
 export function TrainingHourChart() {
+  const { jamPerRegional: data } = useDashboard();
   return (
     <TargetRealisasiChart
       data={data}

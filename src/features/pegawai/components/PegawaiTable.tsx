@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Link from "next/link";
 import {
   createDataTableColumnHelper,
   DataTable,
@@ -10,7 +11,7 @@ import {
   type DataTableState,
   type TableConfig,
 } from "@/components/shared/data-table";
-import { Badge, ButtonLink } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { getUnitTypeDisplay } from "@/features/organisasi/components/unit/jenisUnit";
 import { ENTITY_TIPE_LABEL } from "@/features/organisasi/model/entity";
 import { orDash } from "@/lib/format";
@@ -92,9 +93,9 @@ export function createEmployeeTableConfig(
     columns: col.columns([
       col.accessor("nik", {
         header: "NIK (SAP)",
+        // NIK dan nama sudah dicari lewat kotak cari utama, jadi kolomnya tanpa kotak cari sendiri
         meta: {
           sticky: true,
-          search: { placeholder: "Cari NIK..." },
           nowrap: true,
           cellClassName: "font-mono text-xs text-slate-600",
         },
@@ -102,9 +103,15 @@ export function createEmployeeTableConfig(
       col.accessor("nama", {
         id: "name",
         header: "Nama Pegawai",
-        meta: { sticky: true, search: { placeholder: "Cari nama..." } },
-        cell: ({ getValue }) => (
-          <span className="font-medium text-slate-800">{getValue()}</span>
+        meta: { sticky: true, width: "min-w-48" },
+        // nama jadi tautan ke detail: kolomnya menempel di kiri, jadi selalu terlihat
+        cell: ({ row, getValue }) => (
+          <Link
+            href={`/dashboard/pegawai/${row.original.id}`}
+            className="rounded-sm font-medium text-primary-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500"
+          >
+            {getValue()}
+          </Link>
         ),
       }),
       col.accessor("regional", {
@@ -139,14 +146,15 @@ export function createEmployeeTableConfig(
               {getValue() as string}
             </Badge>
           ) : (
-            <span className="text-slate-300">-</span>
+            "-"
           ),
       }),
       col.accessor("jabatan", {
         id: "posisi",
-        header: "Posisi",
+        header: "Jabatan",
         meta: {
           search: { placeholder: "Cari jabatan..." },
+          width: "min-w-60",
           cellClassName: "text-slate-700",
         },
         cell: ({ getValue }) => orDash(getValue()),
@@ -165,6 +173,7 @@ export function createEmployeeTableConfig(
         header: "Job Function",
         meta: {
           filter: { options: checklist.jobFunction },
+          width: "min-w-56",
           cellClassName: "text-slate-600",
         },
         cell: ({ getValue }) => orDash(getValue()),
@@ -198,20 +207,6 @@ export function createEmployeeTableConfig(
           cellClassName: "text-slate-600",
         },
         cell: ({ getValue }) => orDash(getValue()),
-      }),
-      col.display({
-        id: "aksi",
-        header: "Aksi",
-        meta: { align: "right", nowrap: true },
-        cell: ({ row }) => (
-          <ButtonLink
-            href={`/dashboard/pegawai/${row.original.id}`}
-            variant="outline"
-            size="sm"
-          >
-            Detail
-          </ButtonLink>
-        ),
       }),
     ]),
   });

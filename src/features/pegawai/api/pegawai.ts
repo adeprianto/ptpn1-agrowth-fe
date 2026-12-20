@@ -42,9 +42,9 @@ export interface PegawaiFilters {
 }
 
 export interface PegawaiQuery extends PegawaiFilters {
-  /** Pencarian nama & NIK sekaligus — dipakai tabel karyawan di detail entity */
+  /** Pencarian nama & NIK sekaligus, dipakai tabel karyawan di detail entity */
   search?: string;
-  /** Satu entity saja — dipakai tabel karyawan di detail entity */
+  /** Satu entity saja, dipakai tabel karyawan di detail entity */
   entityId?: string;
   sort?: PegawaiSortKey;
   direction?: "asc" | "desc";
@@ -115,7 +115,7 @@ export async function getEmployeeSummary(signal?: AbortSignal) {
   return toEmployeeSummary(data);
 }
 
-/** GET /api/employees/filter-options — isi checklist di header kolom */
+/** GET /api/employees/filter-options: isi checklist di header kolom */
 export async function getEmployeeFilterOptions(
   signal?: AbortSignal,
   /** Hanya pilihan dari pegawai entity ini (tabel karyawan di detail entity) */
@@ -130,7 +130,7 @@ export async function getEmployeeFilterOptions(
   return toEmployeeFilterOptions(data);
 }
 
-/** GET /api/employees/{id} — versi lengkap, termasuk riwayat pelatihan */
+/** GET /api/employees/{id}: versi lengkap, termasuk riwayat pelatihan */
 export async function getEmployeeDetail(
   id: string,
   signal?: AbortSignal,
@@ -145,14 +145,14 @@ export async function getEmployeeDetail(
 }
 
 /**
- * GET /api/employees/random-sample — `total` pegawai acak dalam cakupan akun.
+ * GET /api/employees/random-sample: `total` pegawai acak dalam cakupan akun.
  *
  * `perLevel` = jumlah per level BOD, mis. { 1: 10, 4: 40 }; sisa `total` yang
  * belum dibagi diambil acak dari semua level. Level yang kekurangan pegawai
  * ditutup dari level lain, jadi jumlah hasilnya tetap `total` (selama pegawai
  * dalam cakupan akun cukup). Hasil terurut dari level BOD lalu nama.
  *
- * `entityId` mempersempitnya ke satu entity beserta unit di bawahnya — dipakai
+ * `entityId` mempersempitnya ke satu entity beserta unit di bawahnya, dipakai
  * laporan Program Budaya, yang pesertanya harus dari entity pelapor.
  */
 export async function getRandomEmployees(
@@ -176,7 +176,7 @@ export async function getRandomEmployees(
   return data.map(toEmployee);
 }
 
-/** GET /api/employees/form-options — entity & pilihan isian form tambah pegawai */
+/** GET /api/employees/form-options: entity & pilihan isian form tambah pegawai */
 export async function getEmployeeFormOptions(signal?: AbortSignal): Promise<PegawaiFormPilihan> {
   const { data } = await apiGet<EmployeeFormOptions>("/api/employees/form-options", undefined, signal);
 

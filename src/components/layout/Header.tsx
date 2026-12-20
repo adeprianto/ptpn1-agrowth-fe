@@ -3,8 +3,9 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronDown, LogOut, Menu, Search } from "lucide-react";
+import { ChevronDown, LogOut, Menu, Search } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { NotifikasiMenu } from "@/features/notifikasi/NotifikasiMenu";
 
 interface HeaderProps {
   /** Membuka sidebar sebagai laci; tombolnya hanya muncul di layar sempit */
@@ -60,42 +61,14 @@ export function Header({ onOpenSidebar }: HeaderProps) {
       </div>
 
       <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
-        {/* Notifications */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => {
-              setNotifOpen((v) => !v);
-              setProfileOpen(false);
-            }}
-            className="relative flex h-10 w-10 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
-            aria-label="Notifikasi"
-          >
-            {/* Tanpa titik merah: belum ada sumber notifikasi, jadi titik itu
-                selalu menyala padahal daftarnya kosong */}
-            <Bell className="h-5 w-5" />
-          </button>
-
-          {notifOpen && (
-            <>
-              {/* Backdrop untuk close-on-click-outside */}
-              <div
-                className="fixed inset-0 z-10"
-                onClick={() => setNotifOpen(false)}
-              />
-              {/* w-80 bisa melewati tepi layar ponsel, jadi lebarnya dibatasi
-                  ruang yang benar-benar ada */}
-              <div className="absolute right-0 z-20 mt-2 w-[min(20rem,calc(100vw-1.5rem))] rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
-                <p className="px-3 py-2 text-sm font-semibold text-slate-700">
-                  Notifikasi
-                </p>
-                <div className="px-3 py-6 text-center text-sm text-slate-500">
-                  Belum ada notifikasi baru
-                </div>
-              </div>
-            </>
-          )}
-        </div>
+        <NotifikasiMenu
+          open={notifOpen}
+          onToggle={() => {
+            setNotifOpen((v) => !v);
+            setProfileOpen(false);
+          }}
+          onClose={() => setNotifOpen(false)}
+        />
 
         {/* Profile */}
         <div className="relative">

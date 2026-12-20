@@ -13,6 +13,7 @@ import {
   toTrainingRealizationSummary,
   type JenisBiayaPelatihan,
   type LaporanFormValues,
+  type Peserta,
 } from "../model/laporan";
 import type { LaporanSection } from "../model/section";
 
@@ -132,6 +133,8 @@ export async function getTrainingRealizationDetail(
   kategoriBiayaKode: string | null;
   /** false = laporan entity lain, terlihat karena karyawan akun ikut (hanya lihat) */
   bisaDiubah: boolean;
+  /** Bukan pemilik tetapi boleh menambah/mengeluarkan karyawannya sendiri */
+  bisaAturKaryawan: boolean;
   /** Biaya pelatihan dari upload terisi sebagian -> "Biaya perlu dicek" */
   biayaPerluDicek: boolean;
   /** updated_at saat dimuat; dikirim balik saat menyimpan perubahan */
@@ -152,6 +155,7 @@ export async function getTrainingRealizationDetail(
     kategoriBiayaNama: data.rkap_category?.name ?? data.financing_category,
     kategoriBiayaKode: data.rkap_category?.code ?? null,
     bisaDiubah: data.can_edit,
+    bisaAturKaryawan: data.can_manage_own_participants ?? false,
     biayaPerluDicek: data.cost_needs_review,
     versi: data.updated_at,
   };
@@ -226,6 +230,23 @@ export async function updateTrainingRealization(
     ...toTrainingRealizationPayload(trainingId, form),
     ...(kodeFinancing && { rkap_category: kodeFinancing }),
     updated_at: versi,
+  });
+}
+
+/**
+ * PUT /api/training-realizations/{id}/own-participants: entity peserta
+ * menyimpan karyawannya di laporan entity lain; hanya biaya perjalanan dinas
+ * yang dikirim, jam dan biaya pelatihan mengikuti laporan.
+ */
+export async function updateOwnParticipants(id: string, peserta: Peserta[]) {
+  await apiPut(`/api/training-realizations/${id}/own-participants`, {
+    participants: peserta.map((item) => ({
+      employee_id: item.belumTerdaftar ? null : Number(item.pegawaiId),
+      unregistered_participant_id: item.belumTerdaftarId ? Number(item.belumTerdaftarId) : null,
+      transport_cost: item.biayaTransport,
+      perdiem_cost: item.biayaPerDiem,
+      accomodation_cost: item.biayaPenginapan,
+    })),
   });
 }
 

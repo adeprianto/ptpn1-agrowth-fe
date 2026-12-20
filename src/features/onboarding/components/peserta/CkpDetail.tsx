@@ -25,7 +25,7 @@ import {
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import { DetailPageState } from "@/components/shared/DetailPageState";
-import { Badge, Button, ButtonLink, Card, CardHeader } from "@/components/ui";
+import { Badge, Button, ButtonLink, Card, CardHeader, TruncatedText } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { deleteParticipant, getParticipant } from "../../api/onboardingApi";
@@ -130,7 +130,9 @@ function OriginCard({ ckp }: { ckp: ParticipantDetail }) {
         {cells.map((cell) => (
           <div key={cell.label} className="min-w-0">
             <dt className="text-xs text-slate-500">{cell.label}</dt>
-            <dd className="mt-0.5 truncate text-sm font-semibold text-slate-900">{cell.value ?? "-"}</dd>
+            <dd className="mt-0.5 text-sm font-semibold text-slate-900">
+              <TruncatedText className="block">{cell.value ?? "-"}</TruncatedText>
+            </dd>
           </div>
         ))}
       </dl>

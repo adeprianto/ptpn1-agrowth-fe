@@ -170,3 +170,28 @@ export interface RkapBudgetUploadPreview {
   errors: PsdmUploadIssue[];
   warnings: PsdmUploadIssue[];
 }
+
+/** Target satu level BOD; null = belum diisi */
+export interface RkapTargetLevel {
+  level_bod: number;
+  label: string;
+  target_participants: number | null;
+  target_hours_per_person: number | null;
+  target_learning_hours: number | null;
+}
+
+export interface RkapTargetSheet {
+  year: number;
+  entity: RkapBudgetEntity;
+  can_edit: boolean;
+  levels: RkapTargetLevel[];
+}
+
+export interface RkapTargetPayload {
+  year: number;
+  entity_id: number;
+  levels: Pick<
+    RkapTargetLevel,
+    "level_bod" | "target_participants" | "target_hours_per_person"
+  >[];
+}

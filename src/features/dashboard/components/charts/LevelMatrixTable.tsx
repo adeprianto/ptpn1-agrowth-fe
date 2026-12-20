@@ -1,25 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { SlidingNumber } from "@/components/ui";
 import { ConsolidationPanel } from "./ConsolidationPanel";
 import { HeatMatrixTable, matrixSelectClass } from "./HeatMatrixTable";
 import { formatNumber } from "@/lib/format";
 import { formatPercent } from "./format";
 import {
-  ENTITIES,
-  ENTITY_SCOPE_OPTIONS,
   LEVELS,
   LEVEL_COLORS,
   PESERTA_SERIES,
-  jamPerRegional,
   labelScope,
   levelKey,
   levelLabel,
-  pesertaPerRegional,
   type Entity,
   type EntityScope,
   type LevelKey,
-} from "./dashboardDummyData";
+} from "./dashboardConstants";
+import { useDashboard } from "../DashboardDataContext";
 import { capaian, isOverTarget } from "./overTarget";
 
 type MatrixRow = { regional: Entity } & Record<LevelKey, number>;
@@ -47,11 +45,6 @@ const ROWS = LEVELS.map((level) => ({
   label: levelLabel(level),
 }));
 
-const ENTITY_COLUMNS = ENTITIES.map((entity) => ({
-  key: entity,
-  label: entity === "HO" ? "HO" : `REG ${entity}`,
-}));
-
 // Satu entity dipilih: satu kolom saja kurang informatif, jadi tampilkan
 // RKAP & realisasinya berdampingan
 const SINGLE_COLUMNS = [
@@ -76,7 +69,12 @@ export function LevelMatrixTable<T extends MatrixRow>({
   title,
   entityFilter = false,
 }: LevelMatrixTableProps<T>) {
+  const { ENTITY_SCOPE_OPTIONS } = useDashboard();
   const [scope, setScope] = useState<EntityScope>("ALL");
+  const entityColumns = data.map(({ regional }) => ({
+    key: regional,
+    label: regional === "HO" ? "HO" : `REG ${regional}`,
+  }));
   const byEntity = new Map(data.map((row) => [row.regional, row]));
   const scopeRows =
     scope === "ALL" ? data : data.filter((row) => row.regional === scope);
@@ -111,7 +109,7 @@ export function LevelMatrixTable<T extends MatrixRow>({
         <HeatMatrixTable
           rowHeader="Level"
           rows={ROWS}
-          columns={scope === "ALL" ? ENTITY_COLUMNS : SINGLE_COLUMNS}
+          columns={scope === "ALL" ? entityColumns : SINGLE_COLUMNS}
           valueOf={valueOf}
           measure={measure}
           unit={unit}
@@ -143,7 +141,7 @@ export function LevelMatrixTable<T extends MatrixRow>({
         accent={accent}
         title={title}
         caption={labelScope(scope)}
-        headline={formatNumber(realisasi)}
+        headline={<SlidingNumber value={realisasi} />}
         headlineUnit={`/ ${formatNumber(target)} ${unitLabel}`}
         progress={{
           percent: persen,
@@ -167,6 +165,7 @@ export function LevelMatrixTable<T extends MatrixRow>({
 
 /** Matriks peserta per level × entity, dengan dropdown entitas */
 export function ParticipantLevelMatrix() {
+  const { pesertaPerRegional } = useDashboard();
   return (
     <LevelMatrixTable
       data={pesertaPerRegional}
@@ -182,6 +181,7 @@ export function ParticipantLevelMatrix() {
 
 /** Matriks realisasi jam per level × entity */
 export function TrainingHourLevelMatrix() {
+  const { jamPerRegional } = useDashboard();
   return (
     <LevelMatrixTable
       data={jamPerRegional}

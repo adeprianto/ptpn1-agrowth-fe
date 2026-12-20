@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { MetricCard } from "@/components/shared/MetricCard";
 import { PanelCard } from "@/components/shared/PanelCard";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { getRegional } from "../../api/regional";
 import { RegionalUnitStructureTable } from "./RegionalUnitStructureTable";
@@ -22,6 +23,7 @@ interface DetailRegionalProps {
 }
 
 export function DetailRegional({ id }: DetailRegionalProps) {
+  const { user } = useAuth();
   const query = useAsyncData((signal) => getRegional(id, signal), { deps: [id] });
   const regional = query.data;
 
@@ -81,7 +83,8 @@ export function DetailRegional({ id }: DetailRegionalProps) {
         />
       </div>
 
-      <RegionalUnitStructureTable regionalId={regional.id} />
+      {/* daftar unit hanya untuk admin, sama dengan backend (docs/PLAN-RBAC.md) */}
+      {user.isAdmin && <RegionalUnitStructureTable regionalId={regional.id} />}
 
       <EntityEmployeeTable
         entityId={regional.id}

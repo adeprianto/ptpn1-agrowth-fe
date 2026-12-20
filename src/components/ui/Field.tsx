@@ -68,8 +68,8 @@ export function Field({
 
 /** Kelas dasar semua kontrol form — dipakai Input, Select, dan Textarea. */
 export const controlClass = cn(
-  // ukuran
-  "w-full",
+  // ukuran; di layar sentuh minimal 44px supaya mudah diketuk
+  "w-full pointer-coarse:min-h-11",
   // tampilan
   "rounded-xl border border-slate-300 bg-white px-3 py-2.5",
   // teks

@@ -38,8 +38,11 @@ const KELOMPOK_LABEL: Record<RkapGroup, string> = {
   NON_PSDM: "Non-PSDM",
 };
 
-/** Asal data tiap kategori, supaya jelas angka mana yang dicatat di halaman mana. */
-function sumberKategori(kategori: RkapCategoryRealization): string {
+/**
+ * Asal data tiap kategori, supaya jelas angka mana yang dicatat di halaman
+ * mana. `null` = belum ada form pencatatannya.
+ */
+function sumberKategori(kategori: RkapCategoryRealization): string | null {
   if (kategori.code === "PSDM-PLDP") return "Dari halaman PLDP";
   if (kategori.code === "BUDAYA") return "Dari laporan Program Budaya";
   if (kategori.code === "ASSESSMENT") return "Dari halaman Assessment";
@@ -47,7 +50,7 @@ function sumberKategori(kategori: RkapCategoryRealization): string {
   if (kategori.code === "REKRUTMEN") return "Dari halaman Rekrutmen";
   if (kategori.input_mode === "training_selected") return "Dari laporan PSDM";
   if (kategori.input_mode === "training_derived") return "Otomatis dari biaya perjalanan dinas laporan";
-  return "Belum ada form pencatatan";
+  return null;
 }
 
 /**
@@ -85,7 +88,7 @@ export default function RealisasiRkap() {
   const namaPeriode =
     periode === "monthly"
       ? `${BULAN_PANJANG[bulan - 1]} ${tahun}`
-      : `Januari – ${BULAN_PANJANG[bulan - 1]} ${tahun}`;
+      : `Januari–${BULAN_PANJANG[bulan - 1]} ${tahun}`;
   const namaPenanggung = filters?.budget_entity_name ?? "Konsolidasi PTPN 1";
   const bulanSingkat = BULAN_PANJANG[bulan - 1].slice(0, 3);
   const labelAnggaran = periode === "monthly" ? `Anggaran ${bulanSingkat}` : `Anggaran s/d ${bulanSingkat}`;
@@ -108,7 +111,7 @@ export default function RealisasiRkap() {
 
       <PageHeader
         title="Realisasi RKAP"
-        description="Biaya per kategori RKAP beserta peserta dan jam pembelajarannya, gabungan laporan PSDM, PLDP, Program Budaya, Assessment, Onboarding, dan Rekrutmen"
+        description="Biaya, peserta, dan jam pembelajaran per kategori RKAP."
         action={
           <DownloadButton
             size="lg"
@@ -120,7 +123,8 @@ export default function RealisasiRkap() {
             successDetail={`Laporan LM ${entitasLm} ${tahun}.xlsx`}
             errorTitle="Laporan LM gagal diunduh"
             // laporan LM selalu setahun penuh: filter bulan, periode, dan jenis anggaran tidak dipakai
-            hint={`${entitasLm} · Januari–Desember ${tahun}`}
+            // diawali "Laporan LM" supaya tidak terbaca sebagai periode filter di bawahnya
+            hint={`Laporan LM: ${entitasLm}, Januari–Desember ${tahun}`}
             disabledReason={entitasLm ? undefined : "Pilih Penanggung Biaya (HO atau Regional) untuk mengunduh"}
           >
             Unduh Laporan LM (.xlsx)
@@ -138,18 +142,19 @@ export default function RealisasiRkap() {
               onChange={(event) => setTahun(Number(event.target.value))}
             />
           </Field>
-          <Field label="Sampai Bulan">
-            <Select
-              value={String(bulan)}
-              options={BULAN_OPTIONS}
-              onChange={(event) => setBulan(Number(event.target.value))}
-            />
-          </Field>
+          {/* Periode dulu: ia menentukan arti pilihan bulan di sebelahnya */}
           <Field label="Periode">
             <Select
               value={periode}
               options={PERIODE_OPTIONS}
               onChange={(event) => setPeriode(event.target.value as RkapPeriod)}
+            />
+          </Field>
+          <Field label={periode === "monthly" ? "Bulan" : "Sampai Bulan"}>
+            <Select
+              value={String(bulan)}
+              options={BULAN_OPTIONS}
+              onChange={(event) => setBulan(Number(event.target.value))}
             />
           </Field>
           <Field label="Penanggung Biaya">
@@ -241,6 +246,7 @@ export default function RealisasiRkap() {
             { label: "Jam Pembelajaran", align: "right" },
           ]}
           loading={loading && !data}
+          failed={Boolean(error)}
         >
           {kelompok.map(({ group, rows }) => (
             <KelompokRows key={group} label={KELOMPOK_LABEL[group]} rows={rows} startIndex={group === "PSDM" ? 0 : kelompok[0].rows.length} />
@@ -283,6 +289,7 @@ export default function RealisasiRkap() {
               { label: "Jam", align: "right" },
             ]}
             loading={loading && !data}
+            failed={Boolean(error)}
           >
             {data?.sources.map((source) => (
               <tr key={source.key} className="border-b border-slate-100 last:border-0">
@@ -312,6 +319,7 @@ export default function RealisasiRkap() {
               { label: "Rata-rata Jam / Orang", align: "right" },
             ]}
             loading={loading && !data}
+            failed={Boolean(error)}
             emptyMessage="Belum ada peserta pada periode ini."
           >
             {data?.levels.map((level) => (
@@ -359,6 +367,9 @@ function KelompokRows({
       </tr>
       {rows.map((row, index) => {
         const kosong = row.activities === 0;
+        const sumber = sumberKategori(row);
+        // belum bisa dicatat: "-", bukan "Rp 0" yang terbaca "dicatat dan hasilnya nol"
+        const angka = (nilai: string) => (sumber ? nilai : "-");
 
         return (
           <tr key={row.id} className={cn("border-b border-slate-100", kosong && "text-slate-500")}>
@@ -366,7 +377,7 @@ function KelompokRows({
             <td className="px-4 py-3">
               <p className={cn("font-medium", kosong ? "text-slate-500" : "text-slate-800")}>{row.name}</p>
               <p className="mt-0.5 text-xs text-slate-500">
-                {sumberKategori(row)}
+                {sumber ?? "Belum ada form pencatatan"}
                 {!row.counts_toward_target && (
                   <Badge tone="slate" className="ml-2">
                     Tidak dihitung ke target
@@ -375,10 +386,10 @@ function KelompokRows({
               </p>
             </td>
             <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(row.budget)}</td>
-            <td className="px-4 py-3 text-right font-medium tabular-nums">{formatRupiah(row.realized)}</td>
-            <td className="px-4 py-3 text-right tabular-nums">{formatRupiah(row.remaining)}</td>
-            <td className="px-4 py-3 text-right tabular-nums">{formatNumber(row.activities)}</td>
-            <StatCells stats={row} />
+            <td className="px-4 py-3 text-right font-medium tabular-nums">{angka(formatRupiah(row.realized))}</td>
+            <td className="px-4 py-3 text-right tabular-nums">{angka(formatRupiah(row.remaining))}</td>
+            <td className="px-4 py-3 text-right tabular-nums">{angka(formatNumber(row.activities))}</td>
+            <StatCells stats={row} kosong={!sumber} />
           </tr>
         );
       })}
@@ -386,13 +397,15 @@ function KelompokRows({
   );
 }
 
-/** Kolom keikutsertaan, karyawan unik, dan jam — urutannya sama di semua tabel. */
-function StatCells({ stats }: { stats: RkapParticipantStats }) {
+/** Kolom keikutsertaan, karyawan unik, dan jam; urutannya sama di semua tabel. */
+function StatCells({ stats, kosong = false }: { stats: RkapParticipantStats; kosong?: boolean }) {
+  const angka = (nilai: number) => (kosong ? "-" : formatNumber(nilai));
+
   return (
     <>
-      <td className="px-4 py-3 text-right tabular-nums">{formatNumber(stats.participations)}</td>
-      <td className="px-4 py-3 text-right tabular-nums">{formatNumber(stats.unique_employees)}</td>
-      <td className="px-4 py-3 text-right tabular-nums">{formatNumber(stats.learning_hours)}</td>
+      <td className="px-4 py-3 text-right tabular-nums">{angka(stats.participations)}</td>
+      <td className="px-4 py-3 text-right tabular-nums">{angka(stats.unique_employees)}</td>
+      <td className="px-4 py-3 text-right tabular-nums">{angka(stats.learning_hours)}</td>
     </>
   );
 }
@@ -408,6 +421,7 @@ function ReportTable({
   headers,
   children,
   loading,
+  failed = false,
   emptyMessage = "Belum ada data.",
   minWidth,
   className,
@@ -415,6 +429,8 @@ function ReportTable({
   headers: ReportHeader[];
   children: ReactNode;
   loading: boolean;
+  /** Data gagal dimuat: jangan tampil "Belum ada data", nanti terbaca realisasinya nol */
+  failed?: boolean;
   emptyMessage?: string;
   /** Lebar minimum tabel sebelum digulir, mis. "min-w-[640px]" */
   minWidth: string;
@@ -442,10 +458,13 @@ function ReportTable({
           </tr>
         </thead>
         <tbody>
-          {loading || kosong ? (
+          {loading || failed || kosong ? (
             <tr>
-              <td colSpan={headers.length} className="px-4 py-10 text-center text-sm text-slate-500">
-                {loading ? "Memuat data..." : emptyMessage}
+              <td
+                colSpan={headers.length}
+                className={cn("px-4 py-10 text-center text-sm", failed ? "text-rose-700" : "text-slate-500")}
+              >
+                {loading ? "Memuat data..." : failed ? "Data gagal dimuat." : emptyMessage}
               </td>
             </tr>
           ) : (

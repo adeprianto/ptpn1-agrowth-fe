@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { PESERTA_BELUM_TERDAFTAR_HREF } from "@/features/peserta-belum-terdaftar/model/peserta";
@@ -10,6 +10,7 @@ import { Alert, Badge, ButtonLink, Card, CardHeader, Field, StaticValue } from "
 import { useAsyncData } from "@/hooks/useAsyncData";
 import { formatDate, formatNumber, formatRupiah, todayIso } from "@/lib/format";
 import { countDays, countHolidaysWithin, formatDateLabel } from "@/lib/holiday-dates";
+import { PesertaPldpEntitasSaya } from "./PesertaPldpEntitasSaya";
 import { PesertaPldpTable } from "./PesertaPldpTable";
 import { getAngkatan } from "../api/pldp";
 import {
@@ -98,9 +99,15 @@ function TahapCard({
 
 /** Detail satu angkatan PLDP: informasi umum, jadwal tiga tahap, dan peserta. */
 export function AngkatanPldpDetail({ angkatanId }: { angkatanId: string }) {
-  const { data, error } = useAsyncData((signal) => getAngkatan(angkatanId, signal), {
+  const angkatan = useAsyncData((signal) => getAngkatan(angkatanId, signal), {
     deps: [angkatanId],
   });
+  const { error, refresh } = angkatan;
+  // Saat dimuat ulang setelah simpan, data lama tetap tampil supaya halaman
+  // tidak kosong sejenak dan posisi gulir tidak hilang.
+  const [terakhir, setTerakhir] = useState(angkatan.data);
+  if (angkatan.data && angkatan.data !== terakhir) setTerakhir(angkatan.data);
+  const data = angkatan.data ?? (angkatan.loading ? terakhir : null);
 
   const today = todayIso();
   const judul = data ? `${data.programKode} · ${data.label}${data.bidang ? ` ${data.bidangLabel}` : ""}` : "Detail Angkatan";
@@ -120,7 +127,7 @@ export function AngkatanPldpDetail({ angkatanId }: { angkatanId: string }) {
         title={judul}
         description={data?.programNama}
         action={
-          data && (
+          data?.bisaDiubah && (
             <ButtonLink href={`/dashboard/pldp/${angkatanId}/edit`} size="lg" icon={Pencil}>
               Ubah Angkatan
             </ButtonLink>
@@ -129,6 +136,14 @@ export function AngkatanPldpDetail({ angkatanId }: { angkatanId: string }) {
       />
 
       {error && <Alert tone="error">Gagal memuat angkatan: {error}</Alert>}
+      {data && !data.bisaDiubah && (
+        <Alert tone="info">
+          Angkatan ini milik {data.entityPelapor ?? "entity lain"}. Yang ditampilkan hanya karyawan Anda.{" "}
+          {data.bisaAturKaryawan
+            ? "Anda bisa menambah atau mengeluarkan karyawan Anda; data angkatan lainnya hanya bisa diubah pemiliknya."
+            : "Anda hanya diberi akses lihat."}
+        </Alert>
+      )}
 
       {!data ? (
         !error && (
@@ -200,27 +215,37 @@ export function AngkatanPldpDetail({ angkatanId }: { angkatanId: string }) {
             </div>
           </Card>
 
-          {/* 4. Peserta */}
-          <Card padding="roomy">
-            <CardHeader
-              title="Peserta"
-              action={<Badge tone="emerald">{formatNumber(data.peserta.length)} Peserta</Badge>}
-              description="Jabatan dan penempatan yang tampil adalah posisi peserta saat ini"
+          {/* 4. Peserta: entity dengan akses edit mengatur karyawannya sendiri */}
+          {!data.bisaDiubah && data.bisaAturKaryawan ? (
+            <PesertaPldpEntitasSaya
+              // dimuat ulang setelah simpan; daftar baru mengisi ulang pilihan
+              key={data.peserta.map((peserta) => peserta.nik).join(",")}
+              angkatanId={angkatanId}
+              pesertaAwal={data.peserta}
+              onSaved={refresh}
             />
-            {tidakTerdaftar > 0 && (
-              <Alert tone="info" className="mt-4">
-                {formatNumber(tidakTerdaftar)} peserta belum ada di data karyawan; data yang tampil
-                adalah isian peserta belum terdaftar. Lengkapi di halaman{" "}
-                <Link href={PESERTA_BELUM_TERDAFTAR_HREF} className="font-medium underline">
-                  Peserta Belum Terdaftar
-                </Link>
-                .
-              </Alert>
-            )}
-            <div className="mt-5">
-              <PesertaPldpTable peserta={data.peserta} />
-            </div>
-          </Card>
+          ) : (
+            <Card padding="roomy">
+              <CardHeader
+                title="Peserta"
+                action={<Badge tone="emerald">{formatNumber(data.peserta.length)} Peserta</Badge>}
+                description="Jabatan dan penempatan yang tampil adalah posisi peserta saat ini"
+              />
+              {tidakTerdaftar > 0 && (
+                <Alert tone="info" className="mt-4">
+                  {formatNumber(tidakTerdaftar)} peserta belum ada di data karyawan; data yang tampil
+                  adalah isian peserta belum terdaftar. Lengkapi di halaman{" "}
+                  <Link href={PESERTA_BELUM_TERDAFTAR_HREF} className="font-medium underline">
+                    Peserta Belum Terdaftar
+                  </Link>
+                  .
+                </Alert>
+              )}
+              <div className="mt-5">
+                <PesertaPldpTable peserta={data.peserta} />
+              </div>
+            </Card>
+          )}
         </>
       )}
     </div>

@@ -117,8 +117,8 @@ export function TambahPegawaiForm({ pesertaId = null }: TambahPegawaiFormProps) 
       if (!pilihan) return;
       const { id, relink, message } = await createEmployee(toEmployeePayload(form, pilihan, pesertaId));
 
-      if (relink?.conflicts.length) {
-        toast.warning("Pegawai tersimpan, tetapi belum semua laporan dipindahkan", message);
+      if (relink?.conflicts.length || relink?.assessment_conflicts.length) {
+        toast.warning("Pegawai tersimpan, tetapi belum semua keikutsertaan dipindahkan", message);
       } else {
         toast.success(message);
       }
@@ -141,7 +141,7 @@ export function TambahPegawaiForm({ pesertaId = null }: TambahPegawaiFormProps) 
         { label: "Dashboard", href: "/dashboard" },
         pesertaId
           ? { label: "Peserta Belum Terdaftar", href: PESERTA_BELUM_TERDAFTAR_HREF }
-          : { label: "Data Pegawai", href: PEGAWAI_HREF },
+          : { label: "Pegawai", href: PEGAWAI_HREF },
         { label: pesertaId ? "Daftarkan sebagai Pegawai" : "Tambah Pegawai" },
       ]}
       title={pesertaId ? "Daftarkan sebagai Pegawai" : "Tambah Pegawai Baru"}
@@ -182,7 +182,7 @@ export function TambahPegawaiForm({ pesertaId = null }: TambahPegawaiFormProps) 
                 </Field>
 
                 <Field
-                  label="NIK (No SAP)"
+                  label="NIK (SAP)"
                   required
                   htmlFor="pegawai-nik"
                   error={errors.nik}
@@ -330,7 +330,7 @@ export function TambahPegawaiForm({ pesertaId = null }: TambahPegawaiFormProps) 
               />
               <ChoiceField
                 id="pegawai-subgroup"
-                label="Employee Sub Group"
+                label="Employee Subgroup"
                 value={values.employeeSubgroup}
                 options={pilihan.employeeSubgroup}
                 error={errors.employeeSubgroup}

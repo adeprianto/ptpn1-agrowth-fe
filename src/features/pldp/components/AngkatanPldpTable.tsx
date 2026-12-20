@@ -146,7 +146,17 @@ export function createAngkatanTableConfig({
         id: "total_cost",
         header: "Total Biaya",
         meta: { align: "right", nowrap: true, cellClassName: "font-medium text-slate-800 tabular-nums" },
-        cell: ({ row }) => (punyaBiaya(row.original) ? formatRupiah(row.original.totalBiaya) : "-"),
+        cell: ({ row }) => (
+          <>
+            <p>{punyaBiaya(row.original) ? formatRupiah(row.original.totalBiaya) : "-"}</p>
+            {/* angkatan entity lain: jumlah peserta utuh, biaya hanya karyawan akun */}
+            {!row.original.bisaDiubah && (
+              <p className="text-xs font-normal text-slate-500">
+                Angkatan {row.original.entityPelapor ?? "entity lain"} · biaya karyawan Anda saja
+              </p>
+            )}
+          </>
+        ),
       }),
       actionsColumn<AngkatanPldp>({
         ariaLabel: (row) => `Aksi untuk ${row.programKode} ${row.label}`,

@@ -19,8 +19,10 @@ import {
 } from "@/components/shared/data-table";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
 import { useDeleteConfirm } from "@/hooks/useDeleteConfirm";
 import { formatNumber } from "@/lib/format";
+import { canManageHeadOffice } from "@/types/auth";
 import { RumpunModal } from "./RumpunModal";
 import { deleteKompetensi, getKompetensiList, getRumpunList } from "../api/kompetensi";
 import type { Kompetensi } from "../model/kompetensi";
@@ -31,7 +33,7 @@ const col = createDataTableColumnHelper<Kompetensi>();
  * Kolom tabel kompetensi. Id kolom = nama parameter cari/filter/sort di
  * backend, jadi nilainya bisa langsung diteruskan ke API.
  */
-function buildColumns(startIndex: number, rumpunOptions: FilterOption[], onDelete: (row: Kompetensi) => void) {
+function buildColumns(startIndex: number, rumpunOptions: FilterOption[], onDelete?: (row: Kompetensi) => void) {
   return col.columns([
     rowNumberColumn<Kompetensi>(startIndex),
     col.accessor("kode", {
@@ -64,8 +66,13 @@ function buildColumns(startIndex: number, rumpunOptions: FilterOption[], onDelet
       ariaLabel: (row) => `Aksi untuk ${row.nama}`,
       actions: (row) => [
         { label: "Lihat Detail", icon: Eye, href: `/dashboard/kompetensi/${row.id}` },
-        { label: "Ubah", icon: Pencil, href: `/dashboard/kompetensi/${row.id}/edit` },
-        { label: "Hapus", icon: Trash2, variant: "danger", onClick: () => onDelete(row) },
+        // tanpa onDelete = akun bukan Head Office; backend menolak ubah/hapus lewat head.office
+        ...(onDelete
+          ? [
+              { label: "Ubah", icon: Pencil, href: `/dashboard/kompetensi/${row.id}/edit` },
+              { label: "Hapus", icon: Trash2, variant: "danger" as const, onClick: () => onDelete(row) },
+            ]
+          : []),
       ],
     }),
   ]);
@@ -77,6 +84,7 @@ function buildColumns(startIndex: number, rumpunOptions: FilterOption[], onDelet
  */
 export function KompetensiList() {
   const [kelolaRumpun, setKelolaRumpun] = useState(false);
+  const canManage = canManageHeadOffice(useAuth().user);
 
   const rumpun = useAsyncData(getRumpunList);
 
@@ -123,9 +131,9 @@ export function KompetensiList() {
         tableClassName: "min-w-240",
         globalSearch: { placeholder: "Cari kode, nama, definisi, skill, atau knowledge...", label: "Cari kompetensi" },
         emptyMessage: "Belum ada kompetensi yang cocok dengan pencarian atau filter.",
-        columns: buildColumns(startIndex, rumpunOptions, ask),
+        columns: buildColumns(startIndex, rumpunOptions, canManage ? ask : undefined),
       }),
-    [startIndex, rumpunOptions, ask],
+    [startIndex, rumpunOptions, ask, canManage],
   );
 
   return (
@@ -136,14 +144,16 @@ export function KompetensiList() {
         title="Master Kompetensi"
         description="Kamus kompetensi teknis PTPN I: rumpun, skill, knowledge, dan uraian level 1–6"
         action={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="lg" icon={FolderTree} onClick={() => setKelolaRumpun(true)}>
-              Kelola Rumpun
-            </Button>
-            <ButtonLink href="/dashboard/kompetensi/create" size="lg" icon={Plus}>
-              Tambah Kompetensi
-            </ButtonLink>
-          </div>
+          canManage && (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="lg" icon={FolderTree} onClick={() => setKelolaRumpun(true)}>
+                Kelola Rumpun
+              </Button>
+              <ButtonLink href="/dashboard/kompetensi/create" size="lg" icon={Plus}>
+                Tambah Kompetensi
+              </ButtonLink>
+            </div>
+          )
         }
       />
 
@@ -176,11 +186,11 @@ export function KompetensiList() {
           none: {
             title: "Belum ada kompetensi",
             description: "Kompetensi dikelompokkan per rumpun dan dipakai untuk memetakan jabatan.",
-            action: (
+            action: canManage ? (
               <ButtonLink href="/dashboard/kompetensi/create" size="sm" icon={Plus}>
                 Tambah Kompetensi
               </ButtonLink>
-            ),
+            ) : undefined,
           },
         }}
       />

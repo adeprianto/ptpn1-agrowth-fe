@@ -73,4 +73,6 @@ export interface UnregisteredParticipantRelink {
   moved: number;
   /** Id laporan yang sudah memuat karyawan itu (tidak dipindahkan) */
   conflicts: number[];
+  /** Id kegiatan assessment yang sudah memuat karyawan itu (tidak dipindahkan) */
+  assessment_conflicts: number[];
 }

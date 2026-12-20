@@ -6,13 +6,8 @@ import {
   BudgetAvailableSummary,
   BudgetCategoryList,
 } from "./charts/BudgetCategoryList";
-import {
-  ENTITIES,
-  formatEntityName,
-  kategoriKonsolidasi,
-  kategoriPerEntity,
-  type Entity,
-} from "./charts/dashboardDummyData";
+import { formatEntityName, type Entity } from "./charts/dashboardConstants";
+import { useDashboard } from "./DashboardDataContext";
 
 type Pilihan = Entity | "ALL";
 
@@ -21,6 +16,7 @@ const labelPilihan = (value: Pilihan) =>
 
 /** Kartu 14 kategori RKAP + total anggaran tersedia, keduanya ikut dropdown entity */
 export function BudgetCategoryPanel() {
+  const { ENTITIES, kategoriKonsolidasi, kategoriPerEntity } = useDashboard();
   const [entity, setEntity] = useState<Pilihan>("ALL");
   const data =
     entity === "ALL" ? kategoriKonsolidasi : kategoriPerEntity[entity];

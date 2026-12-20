@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { cn } from "cn";
+import { TruncatedText } from "@/components/ui";
 import type { FilterOption } from "./ColumnHeader";
 
 // daftar dibatasi supaya kolom dengan ratusan nilai tetap ringan
@@ -120,11 +121,11 @@ export function FilterChecklist({
                   type="checkbox"
                   checked={selectedSet.has(option.value)}
                   onChange={() => toggle(option.value)}
-                  className="h-3.5 w-3.5 rounded border-slate-300 text-primary-600 focus:ring-primary-500/30"
+                  className="h-3.5 w-3.5"
                 />
-                <span className="truncate text-sm text-slate-700">
+                <TruncatedText className="text-sm text-slate-700">
                   {option.label}
-                </span>
+                </TruncatedText>
               </label>
             </div>
           );

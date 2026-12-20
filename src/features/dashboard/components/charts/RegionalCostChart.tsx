@@ -14,14 +14,15 @@ import {
   type BarShapeProps,
 } from "recharts";
 import { formatRupiah } from "@/lib/format";
+import { TabBar } from "@/components/ui";
 import type { ChartTooltipProps } from "./chartTooltip";
 import { formatCompact, formatPercent } from "./format";
 import {
   BIAYA_SERIES,
-  biayaPerRegional as data,
   formatEntityName,
   type BiayaRegionalDatum,
-} from "./dashboardDummyData";
+} from "./dashboardConstants";
+import { useDashboard } from "../DashboardDataContext";
 import {
   ChartLegend,
   OVER_COLOR,
@@ -58,7 +59,7 @@ const formatAxisTick = (value: number) => {
  * Tick sumbu X: nama entity + pil serapan RKAP di bawahnya, supaya serapan
  * terbaca tanpa perlu hover. Entity terpilih ditebalkan, lainnya dipudarkan.
  */
-function serapanTick(selected: string | null) {
+function serapanTick(data: BiayaRegionalDatum[], selected: string | null) {
   function SerapanTick(props: {
     x?: number | string;
     y?: number | string;
@@ -114,7 +115,12 @@ function serapanTick(selected: string | null) {
   return SerapanTick;
 }
 
-function CustomTooltip({ active, payload, label }: ChartTooltipProps) {
+function CustomTooltip({
+  active,
+  payload,
+  label,
+  data,
+}: ChartTooltipProps & { data: BiayaRegionalDatum[] }) {
   if (!active || !payload?.length) {
     return null;
   }
@@ -168,7 +174,24 @@ function CustomTooltip({ active, payload, label }: ChartTooltipProps) {
   );
 }
 
+type Dasar = "peserta" | "alokasi";
+
+const DASAR_TABS: { value: Dasar; label: string }[] = [
+  { value: "peserta", label: "Per Regional Peserta" },
+  { value: "alokasi", label: "Per Alokasi Laporan" },
+];
+
+const DASAR_KETERANGAN: Record<Dasar, string> = {
+  peserta:
+    "Biaya laporan PSDM dan PLDP dibagi ke regional asal tiap peserta. Kegiatan lain ikut entitas bebannya.",
+  alokasi:
+    "Seluruh biaya laporan PSDM masuk ke Alokasi Biaya laporannya (kosong = Head Office), PLDP ke Head Office. Kegiatan lain ikut entitas bebannya.",
+};
+
 export function RegionalCostChart() {
+  const { biayaPerRegional, biayaPerAlokasi } = useDashboard();
+  const [dasar, setDasar] = useState<Dasar>("peserta");
+  const data = dasar === "peserta" ? biayaPerRegional : biayaPerAlokasi;
   const [selectedRegional, setSelectedRegional] = useState<string | null>(null);
 
   const selectedData = data.find((item) => item.regional === selectedRegional);
@@ -195,6 +218,10 @@ export function RegionalCostChart() {
 
   return (
     <div className="w-full">
+      <div className="mb-4 flex flex-col gap-2">
+        <TabBar tabs={DASAR_TABS} value={dasar} onChange={setDasar} />
+        <p className="text-xs text-slate-500">{DASAR_KETERANGAN[dasar]}</p>
+      </div>
       <OverTargetNotice
         subject="RKAP"
         hint="Bar oranye = realisasi di atas RKAP."
@@ -249,7 +276,7 @@ export function RegionalCostChart() {
               tickLine={false}
               height={44}
               interval={0}
-              tick={serapanTick(selectedRegional)}
+              tick={serapanTick(data, selectedRegional)}
             />
 
             <YAxis
@@ -263,7 +290,7 @@ export function RegionalCostChart() {
             />
 
             <Tooltip
-              content={<CustomTooltip />}
+              content={<CustomTooltip data={data} />}
               cursor={{
                 fill: "#f8fafc",
               }}

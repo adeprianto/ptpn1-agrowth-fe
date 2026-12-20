@@ -17,7 +17,7 @@ export interface CompetencyRow {
   dibutuhkan: CompetencyLevel;
 }
 
-// DUMMY DATA — master kompetensi & penilaian belum ada di backend. Nanti
+// Data contoh: master kompetensi & penilaian belum ada di backend. Nanti
 // requirement diambil per position_title_id, level aktual dari hasil penilaian.
 export const kompetensiDummy: CompetencyRow[] = [
   {

@@ -1,3 +1,4 @@
+import type { ReportSharePayload, ReportShareResource } from "@/lib/akses-laporan";
 import type { EntityType } from "./entity";
 import type { UnregisteredParticipantStatus } from "./unregistered-participant";
 
@@ -87,9 +88,15 @@ export interface ProgramBatchResource {
    * hanya lihat, peserta & total sudah dibatasi ke karyawan akun
    */
   can_edit: boolean;
+  /** Hanya di detail, untuk akun bukan pemilik: boleh menambah/mengeluarkan karyawannya sendiri */
+  can_manage_own_participants?: boolean;
+  /** Hanya di detail, untuk pemilik: entity lain yang diberi akses */
+  shares?: ReportShareResource[];
   entity?: { id: number; code: string; name: string } | null;
   /** Hanya ikut di GET /program-batches/{id} */
   vendor?: { id: number; name: string } | null;
+  /** Versi angkatan; dikirim balik saat simpan form, backend menolak 409 bila sudah diubah orang lain */
+  updated_at: string | null;
   pre_learning_start: string | null;
   pre_learning_end: string | null;
   offline_class_start: string | null;
@@ -192,6 +199,8 @@ export interface ProgramBatchPayload {
   cost_amount: number | null;
   service_fee: number | null;
   participants: ProgramBatchParticipantPayload[];
+  /** Entity lain yang diberi akses; tidak dikirim = akses lama tetap */
+  shares?: ReportSharePayload[];
 }
 
 /** GET /program-batches/summary — angka kartu ringkasan */

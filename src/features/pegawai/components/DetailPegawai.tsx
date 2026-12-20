@@ -1,22 +1,7 @@
 "use client";
 
-import {
-  Award,
-  BadgeCheck,
-  BookOpenCheck,
-  Briefcase,
-  Building2,
-  Cake,
-  CalendarClock,
-  CalendarDays,
-  Clock,
-  GraduationCap,
-  Layers,
-  ShieldCheck,
-  User,
-} from "lucide-react";
+import { Award, BookOpenCheck, Briefcase, Clock } from "lucide-react";
 import { Breadcrumb } from "@/components/shared/Breadcrumb";
-import { DataContohNotice } from "@/components/shared/DataContohNotice";
 import { DetailPageState } from "@/components/shared/DetailPageState";
 import { MetricCard } from "@/components/shared/MetricCard";
 import { useAsyncData } from "@/hooks/useAsyncData";
@@ -41,7 +26,6 @@ interface DetailPegawaiProps {
 function buildPersonalInfoItems(pegawai: Pegawai): InfoItem[] {
   return [
     {
-      icon: Cake,
       label: "Tempat, Tanggal Lahir",
       value: joinOrDash(
         [pegawai.tempatLahir, pegawai.tanggalLahir && formatDate(pegawai.tanggalLahir)],
@@ -49,7 +33,6 @@ function buildPersonalInfoItems(pegawai: Pegawai): InfoItem[] {
       ),
     },
     {
-      icon: User,
       label: "Usia · Jenis Kelamin",
       value: joinOrDash([
         pegawai.usia !== null ? `${pegawai.usia} Tahun` : null,
@@ -57,7 +40,6 @@ function buildPersonalInfoItems(pegawai: Pegawai): InfoItem[] {
       ]),
     },
     {
-      icon: GraduationCap,
       label: "Pendidikan Terakhir",
       value: joinOrDash([pegawai.pendidikan, pegawai.jurusan]),
     },
@@ -67,23 +49,19 @@ function buildPersonalInfoItems(pegawai: Pegawai): InfoItem[] {
 function buildEmploymentInfoItems(pegawai: Pegawai): InfoItem[] {
   return [
     {
-      icon: Briefcase,
       label: "Status Kepegawaian",
       value: joinOrDash([pegawai.status, pegawai.penugasan]),
     },
     {
-      icon: Briefcase,
       label: "Employee Group / Subgroup",
       value: joinOrDash([pegawai.employeeGroup, pegawai.employeeSubgroup], " / "),
     },
     {
-      icon: Layers,
       label: "Job Group / Job Function",
       value: joinOrDash([pegawai.jobGroup, pegawai.jobFunction], " / "),
     },
     {
-      icon: Building2,
-      label: "Personnel Area",
+      label: "Entity",
       value: joinOrDash([
         pegawai.penempatanNama,
         pegawai.penempatanInduk,
@@ -91,22 +69,18 @@ function buildEmploymentInfoItems(pegawai: Pegawai): InfoItem[] {
       ]),
     },
     {
-      icon: ShieldCheck,
       label: "Status KSO",
       value: pegawai.ksoNonKso ?? "-",
     },
     {
-      icon: BadgeCheck,
       label: "Person Grade · Gol. PHDP",
       value: joinOrDash([pegawai.personGrade, pegawai.golonganPhdp]),
     },
     {
-      icon: CalendarDays,
       label: "Tanggal Acuan Masa Kerja",
       value: formatDate(pegawai.tanggalAcuanMasaKerja),
     },
     {
-      icon: CalendarClock,
       label: "Tanggal Pensiun",
       value: formatDate(pegawai.tanggalPensiun),
     },
@@ -184,14 +158,11 @@ export function DetailPegawai({ id }: DetailPegawaiProps) {
           />
         </div>
 
-        <div className="space-y-5">
-          {/* DUMMY — master kompetensi & penilaian belum ada di backend */}
-          <DataContohNotice bagian="Profil kompetensi" />
-          <ProfilKompetensiCard
-            standarJabatan={pegawai.jabatan ?? "-"}
-            rows={kompetensiDummy}
-          />
-        </div>
+        {/* data contoh: master kompetensi dan penilaian belum ada di backend */}
+        <ProfilKompetensiCard
+          standarJabatan={pegawai.jabatan ?? "-"}
+          rows={kompetensiDummy}
+        />
       </div>
     </div>
   );

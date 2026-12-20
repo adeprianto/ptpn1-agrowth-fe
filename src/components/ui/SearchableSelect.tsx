@@ -11,6 +11,7 @@ import { Check, ChevronDown, Search } from "lucide-react";
 import { cn } from "cn";
 import { controlClasses } from "./Field";
 import type { SelectOption } from "./Select";
+import { TruncatedText } from "./TruncatedText";
 
 interface SearchableSelectProps {
   value: string;
@@ -195,9 +196,9 @@ export function SearchableSelect({
           "flex items-center justify-between gap-2 text-left",
         )}
       >
-        <span className={cn("truncate", !label && "text-slate-500")}>
+        <TruncatedText className={cn(!label && "text-slate-500")}>
           {label ?? placeholder}
-        </span>
+        </TruncatedText>
         <ChevronDown aria-hidden className="h-4 w-4 shrink-0 text-slate-500" />
       </button>
 
@@ -265,7 +266,8 @@ export function SearchableSelect({
                       option.disabled && "cursor-not-allowed opacity-50",
                     )}
                   >
-                    <span className="truncate">{option.label}</span>
+                    {/* nama panjang (mis. penyelenggara) dibungkus ke baris baru, bukan dipotong */}
+                    <span className="min-w-0 break-words">{option.label}</span>
                     {selected && <Check aria-hidden className="h-4 w-4 shrink-0 text-primary-700" />}
                   </li>
                 );

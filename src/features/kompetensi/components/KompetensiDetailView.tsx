@@ -7,6 +7,8 @@ import { DetailPageState } from "@/components/shared/DetailPageState";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Badge, ButtonLink, Card, CardHeader, StaticValue, TagChipList } from "@/components/ui";
 import { useAsyncData } from "@/hooks/useAsyncData";
+import { useAuth } from "@/hooks/useAuth";
+import { canManageHeadOffice } from "@/types/auth";
 import { getKompetensi } from "../api/kompetensi";
 
 /** Satu nilai hanya-baca di dalam `<dl>`: tampilannya sama dengan label isian form. */
@@ -40,6 +42,7 @@ function Butir({ judul, items }: { judul: string; items: string[] }) {
 export function KompetensiDetailView({ kompetensiId }: { kompetensiId: string }) {
   const query = useAsyncData((signal) => getKompetensi(kompetensiId, signal), { deps: [kompetensiId] });
   const data = query.data;
+  const canManage = canManageHeadOffice(useAuth().user);
 
   return (
     <div className="space-y-5">
@@ -64,9 +67,11 @@ export function KompetensiDetailView({ kompetensiId }: { kompetensiId: string })
             title={data.nama}
             description={data.namaEn ?? undefined}
             action={
-              <ButtonLink href={`/dashboard/kompetensi/${data.id}/edit`} size="lg" icon={Pencil}>
-                Ubah Kompetensi
-              </ButtonLink>
+              canManage && (
+                <ButtonLink href={`/dashboard/kompetensi/${data.id}/edit`} size="lg" icon={Pencil}>
+                  Ubah Kompetensi
+                </ButtonLink>
+              )
             }
           />
 

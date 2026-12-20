@@ -1,25 +1,21 @@
 import type { ReactNode } from "react";
+import { SlidingNumber } from "@/components/ui";
 import { BudgetBreakdown } from "./BudgetBreakdown";
 import { MiniTable, Stacked } from "./MiniTable";
 import { CapaianValue, capaian } from "./charts/overTarget";
 import { formatNumber, formatRupiah } from "@/lib/format";
 import { formatMiliar, formatPercent, percentOf } from "./charts/format";
 import {
-  BULAN_BERJALAN,
   LEVELS,
   LEVEL_COLORS,
   PESERTA_SERIES,
-  TAHUN_ANGGARAN,
   formatEntityName,
-  jamPerBidang,
-  jamPerRegional,
   levelKey,
   levelLabel,
-  pesertaPerRegional,
-  ringkasanBiaya,
-  targetJamPerLevel,
+  type JamDatum,
   type Level,
-} from "./charts/dashboardDummyData";
+} from "./charts/dashboardConstants";
+import { useDashboard } from "./DashboardDataContext";
 
 // hijau realisasi biaya (primary-700), sama dengan BIAYA_SERIES
 const GAUGE_COLOR = "#007a55";
@@ -48,7 +44,7 @@ function LevelName({ level }: { level: Level }) {
 }
 
 // Jam realisasi per level BOD, dijumlah dari seluruh entity
-const jamPerLevel = (level: Level) =>
+const jamPerLevel = (jamPerRegional: JamDatum[], level: Level) =>
   sumBy(jamPerRegional, (row) => row[levelKey(level)]);
 
 function SummaryCard({
@@ -109,7 +105,7 @@ function NeedleGauge({ percent }: { percent: number }) {
       </svg>
       <div className="mt-1 text-center">
         <p className="text-lg font-bold text-slate-800">
-          {formatPercent(percent)}
+          <SlidingNumber value={percent} format={formatPercent} />
         </p>
         <p className="text-[11px] text-slate-500">dari RKAP terpakai</p>
       </div>
@@ -118,6 +114,7 @@ function NeedleGauge({ percent }: { percent: number }) {
 }
 
 function BudgetSummaryCard() {
+  const { ringkasanBiaya, TAHUN_ANGGARAN } = useDashboard();
   const { anggaran, realisasi, entityTertinggi } = ringkasanBiaya;
 
   return (
@@ -128,7 +125,7 @@ function BudgetSummaryCard() {
         <div>
           <p className="text-[11px] text-slate-500">Realisasi Penyerapan</p>
           <p className="mt-0.5 text-sm font-bold text-slate-800">
-            {formatMiliar(realisasi)}
+            <SlidingNumber value={realisasi} format={formatMiliar} />
           </p>
           <p className="whitespace-nowrap text-[11px] text-slate-500">
             {formatRupiah(realisasi)}
@@ -137,7 +134,7 @@ function BudgetSummaryCard() {
         <div className="@[16rem]:text-right">
           <p className="text-[11px] text-slate-500">RKAP</p>
           <p className="mt-0.5 text-sm font-bold text-slate-800">
-            {formatMiliar(anggaran)}
+            <SlidingNumber value={anggaran} format={formatMiliar} />
           </p>
           <p className="whitespace-nowrap text-[11px] text-slate-500">
             {formatRupiah(anggaran)}
@@ -161,8 +158,9 @@ function BudgetSummaryCard() {
             <span className="text-slate-500">Penyerap tertinggi</span>
           </div>
           <span className="ml-auto whitespace-nowrap font-semibold text-slate-800">
-            {formatEntityName(entityTertinggi.regional)} (
-            {formatMiliar(entityTertinggi.realisasi)})
+            {entityTertinggi
+              ? `${formatEntityName(entityTertinggi.regional)} (${formatMiliar(entityTertinggi.realisasi)})`
+              : "-"}
           </span>
         </div>
       </div>
@@ -183,6 +181,7 @@ function BudgetBreakdownCard() {
 }
 
 function ParticipantSummaryCard() {
+  const { pesertaPerRegional } = useDashboard();
   const total = sumBy(pesertaPerRegional, (row) => row.total);
   const karpim = sumBy(pesertaPerRegional, (row) => row.karpim);
   const karpel = sumBy(pesertaPerRegional, (row) => row.karpel);
@@ -209,7 +208,9 @@ function ParticipantSummaryCard() {
   return (
     <SummaryCard eyebrow="Kepesertaan" title="Konsolidasi Peserta Pelatihan">
       <p className="text-[11px] text-slate-500">Cakupan Karyawan Terlatih</p>
-      <p className="text-2xl font-bold text-slate-800">{formatNumber(total)}</p>
+      <p className="text-2xl font-bold text-slate-800">
+        <SlidingNumber value={total} />
+      </p>
 
       <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-slate-200">
         {segments.map((segment) => (
@@ -301,6 +302,13 @@ function ParticipantSummaryCard() {
 }
 
 function TrainingHourSummaryCard() {
+  const {
+    jamPerRegional,
+    pesertaPerRegional,
+    jamPerBidang,
+    targetJamPerLevel,
+    BULAN_BERJALAN,
+  } = useDashboard();
   const target = sumBy(jamPerRegional, (row) => row.target);
   const realisasi = sumBy(jamPerRegional, (row) => row.realisasi);
   const peserta = sumBy(pesertaPerRegional, (row) => row.total);
@@ -318,7 +326,7 @@ function TrainingHourSummaryCard() {
     ),
     rkapJam: targetJamPerLevel[level],
     peserta: sumBy(pesertaPerRegional, (row) => row[levelKey(level)]),
-    jam: jamPerLevel(level),
+    jam: jamPerLevel(jamPerRegional, level),
   }));
   const jamTotal = {
     key: "total",
@@ -333,7 +341,7 @@ function TrainingHourSummaryCard() {
     <SummaryCard eyebrow="Kapabilitas" title="Konsolidasi Jam Pembelajaran">
       <p className="text-[11px] text-slate-500">Volume Pelaksanaan Jam</p>
       <p className="text-2xl font-bold text-slate-800">
-        {formatNumber(realisasi)}
+        <SlidingNumber value={realisasi} />
         <span className="text-xs font-normal text-slate-500">
           {" "}
           / {formatNumber(target)} Jam

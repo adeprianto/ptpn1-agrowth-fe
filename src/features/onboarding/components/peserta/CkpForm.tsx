@@ -454,7 +454,7 @@ export function CkpForm({ initialBatchId, participantId }: CkpFormProps) {
                     setManual(e.target.checked);
                     if (e.target.checked) clearEmployeeError();
                   }}
-                  className="h-4 w-4 rounded border-slate-300 text-primary-600 focus:ring-primary-500/30"
+                  className="h-4 w-4"
                 />
                 Pegawai tidak ditemukan, isi data asal secara manual
               </label>
